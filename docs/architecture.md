@@ -207,6 +207,9 @@ redact:
 ```
 
 A step has a `name` and exactly one of `http`, `exec` or `sql`.
+The health gate reruns checks in order until all pass or its timeout expires.
+It stops each attempt at the first failure and retries with capped exponential
+backoff; the timeout reports the last failing check and message.
 
 Validation reports every problem with its YAML field path. Versions and
 explicit source versions are listed oldest first; source versions and required

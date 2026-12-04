@@ -124,6 +124,9 @@ and guidance on choosing a strategy.
 `sql`. A SQL action uses exactly one of `file` or `query`.
 SQL runs PostgreSQL `psql` inside the named service. A file is streamed to
 standard input; a query's trimmed output is compared with `expect`.
+The health gate reruns its checks in order until all pass or `health.timeout`
+expires. It stops each attempt at the first failing check, waits with capped
+exponential backoff, and reports that check's last message on timeout.
 An HTTP step sends one request and may follow redirects on the same host; it
 blocks redirects to another host. Health retries happen outside the step.
 An exec step runs inside `service` when it is set, or on the host when omitted.
