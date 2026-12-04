@@ -103,7 +103,7 @@ func (c *Compose) deploy(ctx context.Context, version string, timeout time.Durat
 	c.lastVersion = version
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	if _, err := c.run(ctx, nil, "pull"); err != nil {
+	if _, err := c.run(ctx, nil, "pull", "--policy", "missing"); err != nil {
 		return &target.Failure{Kind: target.EnvironmentFailure, Operation: operation + " image pull", Err: fmt.Errorf("version %q: %w", version, err)}
 	}
 	result, err := c.run(ctx, nil, "up", "-d", "--wait")

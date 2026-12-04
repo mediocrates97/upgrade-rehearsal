@@ -72,9 +72,9 @@ func TestComposeCommands(t *testing.T) {
 	}
 	prefix := []string{"compose", "-p", "rehearse-path-0-1-test", "-f", "/tmp/rehearsal/compose.yaml", "--project-directory", "/tmp/rehearsal"}
 	wantActions := [][]string{
-		{"pull"},
+		{"pull", "--policy", "missing"},
 		{"up", "-d", "--wait"},
-		{"pull"},
+		{"pull", "--policy", "missing"},
 		{"up", "-d", "--wait"},
 		{"exec", "-T", "app", "cat", "/data/versions"},
 		{"logs", "--no-color", "--timestamps"},
