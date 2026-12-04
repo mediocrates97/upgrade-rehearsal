@@ -1,0 +1,1 @@
+manifest: decode manifest testdata/invalid/unknown-field.yaml: yaml: construct errors: line 10: field unknownKey not found in type manifest.Paths

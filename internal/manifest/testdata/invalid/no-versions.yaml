@@ -1,0 +1,11 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: no-versions
+target:
+  type: other
+paths:
+  from:
+    last: -1
+assertions:
+  - name: empty action

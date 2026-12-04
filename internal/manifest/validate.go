@@ -1,0 +1,247 @@
+// Copyright The Upgrade Rehearsal Authors
+// SPDX-License-Identifier: Apache-2.0
+
+package manifest
+
+import (
+	"fmt"
+	"net/url"
+	"os"
+	"strings"
+	"time"
+)
+
+// Problem identifies one manifest field and explains how to fix it.
+type Problem struct {
+	Path    string
+	Message string
+}
+
+// Error formats a problem for command-line diagnostics.
+func (p Problem) Error() string { return p.Path + ": " + p.Message }
+
+// Validate reports every semantic problem in a loaded manifest.
+func (m *Manifest) Validate() []Problem {
+	v := validator{positions: make(map[string]int)}
+	if m.APIVersion != "rehearsal/v1alpha1" {
+		v.add("apiVersion", "set to rehearsal/v1alpha1")
+	}
+	if m.Kind != "Rehearsal" {
+		v.add("kind", "set to Rehearsal")
+	}
+	if strings.TrimSpace(m.Metadata.Name) == "" {
+		v.add("metadata.name", "provide a scenario name")
+	}
+	v.versions(m)
+	v.target(m.Target)
+	v.paths(m.Paths)
+	v.duration("health.timeout", m.Health.Timeout)
+	v.steps("health.checks", m.Health.Checks)
+	v.steps("seed", m.Seed)
+	v.steps("hooks.beforeUpgrade", m.Hooks.BeforeUpgrade)
+	v.steps("hooks.afterUpgrade", m.Hooks.AfterUpgrade)
+	v.steps("assertions", m.Assertions)
+	v.duration("timeouts.install", m.Timeouts.Install)
+	v.duration("timeouts.upgrade", m.Timeouts.Upgrade)
+	v.duration("timeouts.path", m.Timeouts.Path)
+	return v.problems
+}
+
+type validator struct {
+	problems  []Problem
+	positions map[string]int
+}
+
+func (v *validator) add(path, message string) {
+	v.problems = append(v.problems, Problem{Path: path, Message: message})
+}
+
+func (v *validator) versions(m *Manifest) {
+	if len(m.Versions) == 0 {
+		v.add("versions", "list at least one version, oldest first")
+	}
+	for i, version := range m.Versions {
+		path := fmt.Sprintf("versions[%d]", i)
+		if strings.TrimSpace(version) == "" {
+			v.add(path, "provide a non-empty version")
+		} else if first, exists := v.positions[version]; exists {
+			v.add(path, fmt.Sprintf("version %q duplicates versions[%d]; remove the duplicate", version, first))
+		} else {
+			v.positions[version] = i
+		}
+	}
+}
+
+func (v *validator) target(target Target) {
+	blocks := 0
+	if target.Compose != nil {
+		blocks++
+	}
+	if target.Helm != nil {
+		blocks++
+	}
+	if blocks != 1 {
+		v.add("target", "provide exactly one of compose or helm")
+	}
+	switch target.Type {
+	case "compose":
+		if target.Compose == nil {
+			v.add("target.compose", "provide the compose block for target.type compose")
+		} else {
+			if target.Compose.File == "" {
+				v.add("target.compose.file", "provide a Compose file path")
+			} else {
+				v.file("target.compose.file", target.Compose.File)
+			}
+			if target.Compose.VersionEnv == "" {
+				v.add("target.compose.versionEnv", "provide the version environment variable name")
+			}
+		}
+		if target.Helm != nil {
+			v.add("target.helm", "remove the helm block when target.type is compose")
+		}
+	case "helm":
+		if target.Helm == nil {
+			v.add("target.helm", "provide the helm block for target.type helm")
+		}
+		if target.Compose != nil {
+			v.add("target.compose", "remove the compose block when target.type is helm")
+		}
+		v.add("target.type", "helm is not yet supported; use compose")
+	default:
+		v.add("target.type", "choose compose or helm")
+	}
+}
+
+func (v *validator) paths(paths Paths) {
+	to, toExists := v.positions[paths.To]
+	if !toExists {
+		v.add("paths.to", fmt.Sprintf("version %q is not in versions; choose a listed version", paths.To))
+	}
+	if paths.Strategy != "direct" && paths.Strategy != "stepwise" {
+		v.add("paths.strategy", "choose direct or stepwise")
+	}
+	selectors := 0
+	if paths.From.All {
+		selectors++
+	}
+	if paths.From.Last != 0 {
+		selectors++
+	}
+	if len(paths.From.Versions) > 0 {
+		selectors++
+	}
+	if selectors != 1 {
+		v.add("paths.from", "choose exactly one of all, last, or versions")
+	}
+	if paths.From.Last < 0 || (toExists && paths.From.Last > to) {
+		v.add("paths.from.last", "choose a positive count no greater than the versions before paths.to")
+	}
+	if paths.From.All && toExists && to == 0 {
+		v.add("paths.from.all", "choose a paths.to with at least one older version")
+	}
+	selected := make(map[string]bool)
+	previousSource := -1
+	for i, version := range paths.From.Versions {
+		path := fmt.Sprintf("paths.from.versions[%d]", i)
+		position, exists := v.positions[version]
+		if !exists {
+			v.add(path, fmt.Sprintf("version %q is not in versions; choose a listed version", version))
+		} else if toExists && position >= to {
+			v.add(path, fmt.Sprintf("version %q must come before paths.to in versions", version))
+		}
+		if exists {
+			if position < previousSource {
+				v.add(path, "list source versions in the same order as versions")
+			}
+			previousSource = position
+		}
+		if selected[version] {
+			v.add(path, fmt.Sprintf("version %q is repeated; remove the duplicate", version))
+		}
+		selected[version] = true
+	}
+	previous := -1
+	stops := make(map[string]bool)
+	for i, version := range paths.RequiredStops {
+		path := fmt.Sprintf("paths.requiredStops[%d]", i)
+		position, exists := v.positions[version]
+		if !exists {
+			v.add(path, fmt.Sprintf("version %q is not in versions; choose a listed version", version))
+		} else {
+			if toExists && position >= to {
+				v.add(path, fmt.Sprintf("version %q must come before paths.to in versions", version))
+			}
+			if position <= previous {
+				v.add(path, "list required stops in the same order as versions, without duplicates")
+			}
+			previous = position
+		}
+		if stops[version] {
+			v.add(path, fmt.Sprintf("version %q is repeated; remove the duplicate", version))
+		}
+		stops[version] = true
+	}
+}
+
+func (v *validator) duration(path string, value *Duration) {
+	if value == nil || time.Duration(*value) <= 0 {
+		v.add(path, "use a positive Go duration such as 2m")
+	}
+}
+
+func (v *validator) file(path, file string) {
+	info, err := os.Stat(file)
+	if err != nil {
+		v.add(path, fmt.Sprintf("file %q cannot be read; provide an existing file", file))
+	} else if info.IsDir() {
+		v.add(path, fmt.Sprintf("%q is a directory; provide a file", file))
+	}
+}
+
+func (v *validator) steps(path string, steps []Step) {
+	for i, step := range steps {
+		prefix := fmt.Sprintf("%s[%d]", path, i)
+		if strings.TrimSpace(step.Name) == "" {
+			v.add(prefix+".name", "provide a step name")
+		}
+		blocks := 0
+		if step.HTTP != nil {
+			blocks++
+		}
+		if step.Exec != nil {
+			blocks++
+		}
+		if step.SQL != nil {
+			blocks++
+		}
+		if blocks != 1 {
+			v.add(prefix, "provide exactly one of http, exec, or sql")
+		}
+		if step.HTTP != nil {
+			parsed, err := url.Parse(step.HTTP.URL)
+			if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+				v.add(prefix+".http.url", "provide an absolute http or https URL")
+			}
+		}
+		if step.Exec != nil {
+			if step.Exec.Service == "" {
+				v.add(prefix+".exec.service", "provide a service name")
+			}
+			if len(step.Exec.Command) == 0 {
+				v.add(prefix+".exec.command", "provide a command argument list")
+			}
+		}
+		if step.SQL != nil {
+			if step.SQL.Service == "" {
+				v.add(prefix+".sql.service", "provide a service name")
+			}
+			if (step.SQL.File == "") == (step.SQL.Query == "") {
+				v.add(prefix+".sql", "provide exactly one of file or query")
+			}
+			if step.SQL.File != "" {
+				v.file(prefix+".sql.file", step.SQL.File)
+			}
+		}
+	}
+}

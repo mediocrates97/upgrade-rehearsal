@@ -1,0 +1,47 @@
+apiVersion: rehearsal/v0
+kind: Demo
+metadata: {}
+versions: ["1", "2", "2", "3"]
+target:
+  type: compose
+  compose:
+    file: absent-compose.yaml
+  helm:
+    chart: demo
+paths:
+  to: "3"
+  from:
+    versions: ["3", "missing", "3"]
+  strategy: random
+  requiredStops: ["2", "1", "missing"]
+health:
+  timeout: 0s
+  checks:
+    - name: ""
+      http:
+        url: ://broken
+seed:
+  - name: load
+    sql:
+      service: db
+      file: absent.sql
+      query: select 1
+hooks:
+  beforeUpgrade:
+    - name: run
+      exec:
+        service: app
+  afterUpgrade:
+    - name: duplicate
+      http:
+        url: https://example.com
+      exec:
+        service: app
+        command: [echo]
+assertions:
+  - http:
+      url: /relative
+timeouts:
+  install: -1s
+  upgrade: 0s
+  path: 1m

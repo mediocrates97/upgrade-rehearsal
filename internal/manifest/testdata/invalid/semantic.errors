@@ -1,0 +1,26 @@
+apiVersion: set to rehearsal/v1alpha1
+kind: set to Rehearsal
+metadata.name: provide a scenario name
+versions[2]: version "2" duplicates versions[1]; remove the duplicate
+target: provide exactly one of compose or helm
+target.compose.file: file "absent-compose.yaml" cannot be read; provide an existing file
+target.compose.versionEnv: provide the version environment variable name
+target.helm: remove the helm block when target.type is compose
+paths.strategy: choose direct or stepwise
+paths.from.versions[0]: version "3" must come before paths.to in versions
+paths.from.versions[1]: version "missing" is not in versions; choose a listed version
+paths.from.versions[2]: version "3" must come before paths.to in versions
+paths.from.versions[2]: version "3" is repeated; remove the duplicate
+paths.requiredStops[1]: list required stops in the same order as versions, without duplicates
+paths.requiredStops[2]: version "missing" is not in versions; choose a listed version
+health.timeout: use a positive Go duration such as 2m
+health.checks[0].name: provide a step name
+health.checks[0].http.url: provide an absolute http or https URL
+seed[0].sql: provide exactly one of file or query
+seed[0].sql.file: file "absent.sql" cannot be read; provide an existing file
+hooks.beforeUpgrade[0].exec.command: provide a command argument list
+hooks.afterUpgrade[0]: provide exactly one of http, exec, or sql
+assertions[0].name: provide a step name
+assertions[0].http.url: provide an absolute http or https URL
+timeouts.install: use a positive Go duration such as 2m
+timeouts.upgrade: use a positive Go duration such as 2m

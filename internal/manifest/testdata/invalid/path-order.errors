@@ -1,0 +1,2 @@
+paths.from.last: choose a positive count no greater than the versions before paths.to
+paths.requiredStops[0]: version "3" must come before paths.to in versions

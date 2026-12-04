@@ -1,0 +1,6 @@
+versions: list at least one version, oldest first
+target: provide exactly one of compose or helm
+target.type: choose compose or helm
+paths.to: version "" is not in versions; choose a listed version
+paths.from.last: choose a positive count no greater than the versions before paths.to
+assertions[0]: provide exactly one of http, exec, or sql
