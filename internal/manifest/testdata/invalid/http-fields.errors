@@ -1,0 +1,4 @@
+health.checks[0].http.method: provide a valid HTTP method
+health.checks[0].http.status: use a status code from 100 to 599
+health.checks[0].http.timeout: use a positive Go duration such as 2m
+health.checks[0].http.bodyMatches: provide a valid regular expression: error parsing regexp: missing closing ]: `[`

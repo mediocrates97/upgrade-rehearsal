@@ -46,7 +46,7 @@ func TestPublishedSchema(t *testing.T) {
 		})
 	}
 	// These fixtures have structural defects that an editor can detect.
-	invalid := []string{"bad-duration.yaml", "no-versions.yaml", "semantic.yaml", "unknown-field.yaml"}
+	invalid := []string{"bad-duration.yaml", "http-fields.yaml", "no-versions.yaml", "semantic.yaml", "unknown-field.yaml"}
 	for _, name := range invalid {
 		t.Run("invalid/"+name, func(t *testing.T) {
 			if err := schema.Validate(yamlFixture(t, filepath.Join("testdata/invalid", name))); err == nil {

@@ -1,0 +1,19 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: bad-http
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: ../valid/compose.yaml
+    versionEnv: APP_VERSION
+health:
+  checks:
+    - name: bad request
+      http:
+        url: http://localhost:8080
+        method: "BAD METHOD"
+        status: 700
+        timeout: 0s
+        bodyMatches: "["

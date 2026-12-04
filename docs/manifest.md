@@ -96,6 +96,11 @@ and guidance on choosing a strategy.
 | `*.http.url` | absolute HTTP(S) URL | conditional: HTTP | — | `http://localhost:8080/healthz` |
 | `*.http.status` | integer | no | `0` | `200` |
 | `*.http.bodyContains` | string | no | empty | `ready` |
+| `*.http.method` | HTTP method | no | `GET` | `POST` |
+| `*.http.headers` | string map | no | empty | `{Accept: application/json}` |
+| `*.http.body` | string | no | empty | `{"ready":true}` |
+| `*.http.timeout` | positive Go duration | no | parent deadline | `5s` |
+| `*.http.bodyMatches` | regular expression | no | empty | `^ready` |
 | `*.exec` | object | one action per step | — | `service: app` |
 | `*.exec.service` | string | no | host command when omitted | `app` |
 | `*.exec.command` | nonempty string list | conditional: exec | — | `["/app/demo", "status"]` |
@@ -116,6 +121,8 @@ and guidance on choosing a strategy.
 `*` stands for an item in `health.checks`, `seed`, either hook list, or
 `assertions`. Each step needs a name and exactly one of `http`, `exec`, or
 `sql`. A SQL action uses exactly one of `file` or `query`.
+An HTTP step sends one request and may follow redirects on the same host; it
+blocks redirects to another host. Health retries happen outside the step.
 An exec step runs inside `service` when it is set, or on the host when omitted.
 Its `env` values are passed as command environment additions on the host or
 through the container's `env` executable; no shell interprets the command.

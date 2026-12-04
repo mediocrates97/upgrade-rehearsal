@@ -120,6 +120,9 @@ in order and stop at the first non-passing outcome.
 An exec step without `service` runs on the host through `execx`. In-service
 environment additions use an `env` argument vector through `Target.Exec`;
 host additions use the command environment. Neither path invokes a shell.
+HTTP steps send one request with an optional per-request timeout. They may
+follow same-host redirects but never follow redirects to another host. Health
+retries are handled by the gate, not by an individual HTTP step.
 
 ## Manifest
 
