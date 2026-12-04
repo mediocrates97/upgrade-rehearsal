@@ -1,2 +1,54 @@
-# upgrade-rehearsal
-Rehearse upgrades of self-hosted software from older releases, with data, before your customers do.
+# Upgrade Rehearsal
+
+Upgrade Rehearsal is a planned Go command-line tool for testing upgrades of self-hosted software with data before customers encounter broken paths.
+
+**Status: Pre-alpha. There is nothing to install yet.**
+
+## The problem
+
+A release can pass its tests and still fail for customers upgrading from older versions. Customers may skip releases and carry years of data, while maintainers often test only the previous version on an empty database. The upgrade paths customers actually take can therefore go untested. A repeatable rehearsal could show which paths work and where a failure occurs.
+
+## How it will work
+
+The planned `rehearse` command will read a versioned manifest, install an older release in an isolated environment, load seed data, upgrade, run assertions, and report the result. Docker Compose will be the first target; Helm support is planned later. A manifest will look like this shortened example from the [architecture](docs/architecture.md#manifest):
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: demo-app
+versions: ["1.0.0", "1.1.0", "2.0.0"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  to: "2.0.0"
+  from:
+    last: 2
+  strategy: direct
+health:
+  timeout: 2m
+  checks:
+    - name: api is up
+      http:
+        url: http://localhost:8080/healthz
+        status: 200
+```
+
+The planned reports will distinguish a product failure from an environment error and state the exact scenario tested. A passing scenario will not guarantee every customer environment.
+
+## Project documents
+
+- [Charter](docs/charter.md): the problem, audience, goals, and limits.
+- [Architecture](docs/architecture.md): the planned design and manifest.
+- [Roadmap](docs/roadmap.md): segments and milestones.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing a change. Please report security concerns through the [private reporting route](SECURITY.md).
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
