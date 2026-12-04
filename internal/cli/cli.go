@@ -9,8 +9,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/mediocrates97/upgrade-rehearsal/internal/buildinfo"
 	"github.com/spf13/cobra"
+
+	"github.com/mediocrates97/upgrade-rehearsal/internal/buildinfo"
 )
 
 // Run executes the CLI with explicit streams and returns a process exit code.
@@ -39,7 +40,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, info buil
 		},
 	})
 	if err := root.ExecuteContext(ctx); err != nil {
-		fmt.Fprintln(stderr, "error:", err)
+		if _, writeErr := fmt.Fprintln(stderr, "error:", err); writeErr != nil {
+			return 3
+		}
 		return 2
 	}
 	return 0
