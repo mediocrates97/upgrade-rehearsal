@@ -306,6 +306,10 @@ Exit codes:
 ## Reports
 
 `result.json` is the source of truth and carries a `reportVersion`. Every other format is rendered from it, so a report can be regenerated without rerunning the rehearsal.
+Version 1 records the tool version, UTC start and end times, SHA-256 of the
+input manifest, scenario, ordered paths and per-phase outcomes. Phase and step
+durations in JSON are nanoseconds. The public shape is checked against
+[`schemas/result.v1.schema.json`](../schemas/result.v1.schema.json).
 
 - **JUnit XML:** one test case per path, for CI test summaries.
 - **HTML:** one self-contained file with no external assets. A from-by-to matrix with a text label in every cell, and a drill-down per path with phases, timings and the failing step.

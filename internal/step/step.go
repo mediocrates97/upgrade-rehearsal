@@ -33,11 +33,11 @@ const MaxExcerptBytes = 512
 
 // Outcome describes one step, with a bounded excerpt of its output.
 type Outcome struct {
-	Name     string
-	Status   Status
-	Duration time.Duration
-	Message  string
-	Excerpt  string
+	Name     string        `json:"name"`
+	Status   Status        `json:"status"`
+	Duration time.Duration `json:"duration"`
+	Message  string        `json:"message"`
+	Excerpt  string        `json:"excerpt"`
 }
 
 // Clock supplies time and cancellable waits for steps and the health gate.
