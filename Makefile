@@ -6,8 +6,9 @@ VERSION ?= dev
 COMMIT ?= $(shell git rev-parse --short HEAD)
 BUILD_DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS := -X $(MODULE)/internal/buildinfo.Version=$(VERSION) -X $(MODULE)/internal/buildinfo.Commit=$(COMMIT) -X $(MODULE)/internal/buildinfo.Date=$(BUILD_DATE)
+LINT_VERSION := $(shell cat .golangci-version)
 
-.PHONY: help build test tidy clean
+.PHONY: help build test tidy clean fmt format-check lint verify
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "%-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -24,3 +25,20 @@ tidy: ## Tidy Go module dependencies
 
 clean: ## Remove generated binaries
 	rm -rf bin
+
+fmt: ## Format Go source files
+	golangci-lint fmt
+
+format-check: ## Check Go formatting without changing files
+	@diff="$$(golangci-lint fmt --diff)"; if [ -n "$$diff" ]; then printf '%s\n' "$$diff"; exit 1; fi
+
+lint: ## Run the pinned golangci-lint version
+	@installed="$$(golangci-lint version | awk '{print $$4}')"; test "$$installed" = "$(LINT_VERSION)" || { echo "golangci-lint $(LINT_VERSION) required, found $$installed" >&2; exit 1; }
+	golangci-lint run ./...
+
+verify: ## Run all checks that do not require Docker
+	@$(MAKE) format-check lint test
+	@./hack/verify-tidy.sh
+	@./hack/verify-headers.sh
+	@./hack/verify-commits.sh
+	@./hack/verify-actions-pinned.sh
