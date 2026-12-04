@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mediocrates97/upgrade-rehearsal/main/schemas/rehearsal.v1alpha1.schema.json
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: demo-app
+versions: ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  to: "2.0.0"
+  from:
+    last: 3
+  strategy: direct
+  requiredStops: []
+health:
+  timeout: 1m
+  checks:
+    - name: api is up
+      http:
+        url: http://127.0.0.1:18080/healthz
+        status: 200
+seed:
+  - name: create customers
+    sql:
+      service: db
+      user: demo
+      database: demo
+      file: seed/customers.sql
+hooks:
+  beforeUpgrade: []
+  afterUpgrade: []
+assertions:
+  - name: customers survived
+    sql:
+      service: db
+      user: demo
+      database: demo
+      query: select count(*) from customers
+      expect: "3"
+  - name: api lists customers
+    http:
+      url: http://127.0.0.1:18080/customers
+      status: 200
+      bodyContains: ada@example.com
+  - name: schema version is current
+    exec:
+      service: app
+      command: ["/app/demo", "schema-version"]
+      stdoutEquals: "2.0.0"
+timeouts:
+  install: 2m
+  upgrade: 2m
+  path: 10m

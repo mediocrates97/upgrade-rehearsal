@@ -362,6 +362,7 @@ Each row is an ADR in `docs/adr/`.
 | 9 | Use YAML organization Go YAML v4 | Maintained strict YAML decoding |
 | 10 | Use jsonschema v6 in schema tests | Check published editor schemas without a runtime dependency |
 | 11 | Always write `result.json` for a run | Preserve the source of truth when callers select only CI or human-readable exports |
+| 12 | Use pgx only in the standalone demo module | Exercise real PostgreSQL migrations without adding a database driver to `rehearse` |
 
 ## Out of scope for now
 

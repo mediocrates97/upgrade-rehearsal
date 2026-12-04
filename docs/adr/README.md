@@ -13,3 +13,4 @@ Accepted decisions are listed in the order of the [architecture decisions](../ar
 9. [Use YAML organization Go YAML v4](0009-use-go-yaml-v4.md)
 10. [Use jsonschema v6 in schema tests](0010-use-jsonschema-v6-in-tests.md)
 11. [Always write result.json for a run](0011-always-write-result-json.md)
+12. [Use pgx in the standalone demo module](0012-use-pgx-in-demo.md)
