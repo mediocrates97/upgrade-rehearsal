@@ -1,0 +1,86 @@
+// Copyright The Upgrade Rehearsal Authors
+// SPDX-License-Identifier: Apache-2.0
+
+package runner
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"go.yaml.in/yaml/v4"
+
+	"github.com/mediocrates97/upgrade-rehearsal/internal/manifest"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/target"
+)
+
+type snapshotter interface {
+	Snapshot(context.Context) ([]byte, error)
+}
+
+// CollectFailure captures diagnostics while the target still exists. It
+// returns the bundle directory even when one diagnostic cannot be captured.
+func CollectFailure(ctx context.Context, outDir string, result PathResult, m *manifest.Manifest, instance target.Target) (string, error) {
+	dir := filepath.Join(outDir, result.ID)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", fmt.Errorf("create failure bundle: %w", err)
+	}
+	var problems []error
+	if instance != nil {
+		var logs bytes.Buffer
+		if err := instance.Logs(ctx, &logs); err != nil {
+			problems = append(problems, fmt.Errorf("capture logs: %w", err))
+		}
+		if err := writeBundleFile(dir, "logs.txt", logs.Bytes()); err != nil {
+			problems = append(problems, err)
+		}
+	}
+	if snapshot, ok := instance.(snapshotter); ok {
+		status, err := snapshot.Snapshot(ctx)
+		if err != nil {
+			problems = append(problems, fmt.Errorf("capture compose ps: %w", err))
+		}
+		if err := writeBundleFile(dir, "compose-ps.txt", status); err != nil {
+			problems = append(problems, err)
+		}
+	}
+	resolved, err := yaml.Marshal(m)
+	if err != nil {
+		problems = append(problems, fmt.Errorf("encode resolved manifest: %w", err))
+	} else if err := writeBundleFile(dir, "resolved-manifest.yaml", resolved); err != nil {
+		problems = append(problems, err)
+	}
+	if err := WriteTimeline(dir, result.Phases); err != nil {
+		problems = append(problems, err)
+	}
+	for phaseIndex, phase := range result.Phases {
+		for stepIndex, outcome := range phase.Steps {
+			name := fmt.Sprintf("step-%02d-%02d.txt", phaseIndex, stepIndex)
+			content := outcome.Name + "\n" + string(outcome.Status) + "\n" + outcome.Message + "\n" + outcome.Excerpt + "\n"
+			if err := writeBundleFile(dir, name, []byte(content)); err != nil {
+				problems = append(problems, err)
+			}
+		}
+	}
+	return dir, errors.Join(problems...)
+}
+
+// WriteTimeline updates the bundle's timeline after teardown has completed.
+func WriteTimeline(dir string, phases []PhaseResult) error {
+	var lines []string
+	for _, phase := range phases {
+		lines = append(lines, fmt.Sprintf("%s\t%s\t%d\t%s\t%s\t%s", phase.Name, phase.Version, phase.Hop, phase.Status, phase.Duration, phase.Message))
+	}
+	return writeBundleFile(dir, "timeline.tsv", []byte(strings.Join(lines, "\n")+"\n"))
+}
+
+func writeBundleFile(dir, name string, data []byte) error {
+	if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
+		return fmt.Errorf("write bundle %s: %w", name, err)
+	}
+	return nil
+}

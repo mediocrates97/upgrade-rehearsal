@@ -45,6 +45,10 @@ The first failing step stops the path. The result records the phase, the hop and
 The runner records skipped later phases after a failure and uses a separate
 cleanup context for teardown, including when the path context has timed out.
 Install, upgrade and whole-path timeouts are enforced with contexts.
+On a failed path, diagnostics are collected before teardown into
+`<out>/<path-id>/`: logs, Compose service status, the resolved manifest,
+phase timeline and step excerpts. Collection has its own short timeout and
+its errors are recorded without replacing the path failure.
 
 A path ends in one of four states:
 

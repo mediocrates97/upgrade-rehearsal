@@ -22,6 +22,21 @@ func testConfig() Config {
 	return Config{ManifestDir: "/tmp/rehearsal", File: "compose.yaml", VersionEnv: "APP_VERSION", PathID: "path-0-1", InstallTimeout: time.Minute, UpgradeTimeout: 2 * time.Minute}
 }
 
+func TestSnapshotUsesComposePs(t *testing.T) {
+	fake := &execx.Fake{Responses: []execx.Response{{Result: execx.Result{Stdout: []byte("db running\n")}}}}
+	instance, err := newWithProject(fake, testConfig(), "rehearse-path-0-1-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := instance.Snapshot(context.Background())
+	if err != nil || string(got) != "db running\n" {
+		t.Errorf("snapshot = %q, %v", got, err)
+	}
+	if len(fake.Calls) != 1 || !cmp.Equal(fake.Calls[0].Args[len(fake.Calls[0].Args)-2:], []string{"ps", "--all"}) {
+		t.Errorf("calls = %+v", fake.Calls)
+	}
+}
+
 func TestComposeCommands(t *testing.T) {
 	fake := &execx.Fake{Responses: []execx.Response{
 		{Result: execx.Result{ExitCode: 0}}, // install pull
