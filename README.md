@@ -4,7 +4,7 @@
 
 Upgrade Rehearsal is an early Go command-line project intended to test upgrades of self-hosted software with data before customers encounter broken paths.
 
-**Status: Pre-alpha. `version` and `validate` are available; upgrade rehearsals are not implemented yet.**
+**Status: Pre-alpha. `version`, `validate`, and `plan` are available; upgrade rehearsals are not implemented yet.**
 
 ## The problem
 
@@ -46,6 +46,7 @@ The planned reports will distinguish a product failure from an environment error
 - [Charter](docs/charter.md): the problem, audience, goals, and limits.
 - [Architecture](docs/architecture.md): the planned design and manifest.
 - [Manifest reference](docs/manifest.md): every field, default, and a minimal example.
+- [Upgrade paths](docs/concepts/paths.md): strategy choices and worked plans.
 - [Roadmap](docs/roadmap.md): segments and milestones.
 - [Development guide](docs/development.md): local commands, tests, CI, and dependencies.
 
