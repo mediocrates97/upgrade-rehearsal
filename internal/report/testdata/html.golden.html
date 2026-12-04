@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Upgrade rehearsal — sample app</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, -apple-system, sans-serif; color: #18232e; background: #f5f7f9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1120px; margin: auto; padding: 2rem 1.25rem 4rem; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.15; margin: 0 0 .45rem; }
+    h2 { margin: 2.4rem 0 .7rem; font-size: 1.45rem; }
+    h3 { margin: 0; font-size: 1.1rem; }
+    p { margin: .45rem 0 1rem; }
+    .muted { color: #425466; }
+    .card { background: white; border: 1px solid #cbd5df; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 4px #1425360d; }
+    .scenario dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1.25rem; margin: .7rem 0; }
+    dt { font-weight: 650; } dd { margin: 0; overflow-wrap: anywhere; }
+    .scope { border-left: 4px solid #185b94; padding-left: .8rem; margin-top: 1rem; }
+    .summary { font-weight: 650; margin: 1.2rem 0; }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; background: white; }
+    th, td { border-bottom: 1px solid #dbe2e8; padding: .65rem .7rem; text-align: left; vertical-align: top; }
+    th { background: #eaf0f5; font-weight: 650; }
+    .matrix td, .matrix th { white-space: nowrap; }
+    a { color: #124e83; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+    a:focus-visible { outline: 3px solid #f3a712; outline-offset: 2px; }
+    .state { display: inline-block; border: 1px solid currentColor; border-radius: 999px; padding: .07rem .6rem; font-weight: 650; text-transform: capitalize; }
+    .state.passed { color: #075b39; background: #e3f4e9; }
+    .state.failed { color: #8b1e26; background: #fde9e8; }
+    .state.error { color: #674400; background: #fff1ce; }
+    .state.skipped { color: #465365; background: #edf0f3; }
+    .path { margin-top: 1rem; }
+    .path-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+    .path-meta { margin: .4rem 0 1rem; }
+    .failure { background: #fff3f2; border-left: 4px solid #a8272f; padding: .7rem 1rem; margin: 1rem 0; overflow-wrap: anywhere; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    code { overflow-wrap: anywhere; }
+    .steps { margin: .2rem 0; padding-left: 1.1rem; }
+    .steps li { margin: .1rem 0; }
+    @media (max-width: 620px) {
+      main { padding: 1.25rem .7rem 3rem; }
+      .card { padding: .9rem; }
+      .scenario dl { grid-template-columns: 1fr; gap: 0; }
+      .scenario dd { margin-bottom: .5rem; }
+      .timeline th:nth-child(2), .timeline td:nth-child(2) { display: none; }
+      th, td { padding: .45rem; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Upgrade rehearsal</h1>
+    <p class="muted">5 December 2026, 12:01 UTC · v0.1.0</p>
+  </header>
+  <section class="card scenario" aria-labelledby="scenario-heading">
+    <h2 id="scenario-heading">Scenario</h2>
+    <dl>
+      <dt>Application</dt><dd>sample app</dd>
+      <dt>Target</dt><dd>compose</dd>
+      <dt>Strategy</dt><dd>direct</dd>
+      <dt>Listed versions</dt><dd>1 → 1.5 → 2</dd>
+    </dl>
+    <p class="scope">A pass covers this scenario only. It does not guarantee other versions, environments or data.</p>
+  </section>
+  <p class="summary">2 paths: 1 passed, 1 failed, 0 errors, 0 skipped</p>
+  <section aria-labelledby="matrix-heading">
+    <h2 id="matrix-heading">Upgrade path matrix</h2>
+    <div class="scroll card">
+      <table class="matrix">
+        <thead><tr><th scope="col">From ↓ / To →</th><th scope="col">2</th></tr></thead>
+        <tbody><tr><th scope="row">1</th><td><a href="#path-path-0-2"><span class="state failed">failed</span></a></td></tr><tr><th scope="row">1.5</th><td><a href="#path-path-1-2"><span class="state passed">passed</span></a></td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <section aria-labelledby="paths-heading">
+    <h2 id="paths-heading">Path details</h2>
+    
+    <article class="card path" id="path-path-0-2" aria-labelledby="heading-path-0-2">
+      <div class="path-head"><h3 id="heading-path-0-2">1 → 2</h3><span class="state failed">failed</span></div>
+      <p class="path-meta"><strong>ID:</strong> <code>path-0-2</code> · <strong>Stops:</strong> 1.5</p>
+      <div class="failure"><strong>Failure:</strong> assertions at hop 2, step row count. expected 3, got 2</div>
+      <div class="scroll">
+        <table class="timeline">
+          <thead><tr><th scope="col">Phase</th><th scope="col">Version</th><th scope="col">State and steps</th><th scope="col">Duration</th></tr></thead>
+          <tbody><tr><th scope="row">assertions · hop 2</th><td>2</td><td><span class="state failed">failed</span><ul class="steps"><li>row count: failed — expected 3, got 2</li></ul></td><td>1s</td></tr></tbody>
+        </table>
+      </div>
+      <p class="muted">Failure bundle: <code>out/path-0-2</code></p>
+    </article>
+    
+    <article class="card path" id="path-path-1-2" aria-labelledby="heading-path-1-2">
+      <div class="path-head"><h3 id="heading-path-1-2">1.5 → 2</h3><span class="state passed">passed</span></div>
+      <p class="path-meta"><strong>ID:</strong> <code>path-1-2</code> · <strong>Stops:</strong> None</p>
+      
+      <div class="scroll">
+        <table class="timeline">
+          <thead><tr><th scope="col">Phase</th><th scope="col">Version</th><th scope="col">State and steps</th><th scope="col">Duration</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      
+    </article>
+    
+  </section>
+</main>
+</body>
+</html>
