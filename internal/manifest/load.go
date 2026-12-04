@@ -66,6 +66,9 @@ func (m *Manifest) resolveFiles(path string) error {
 	}
 	for _, steps := range [][]Step{m.Seed, m.Hooks.BeforeUpgrade, m.Hooks.AfterUpgrade, m.Assertions, m.Health.Checks} {
 		for i := range steps {
+			if steps[i].Exec != nil {
+				steps[i].Exec.StdinFile = resolveFile(dir, steps[i].Exec.StdinFile)
+			}
 			if steps[i].SQL != nil {
 				steps[i].SQL.File = resolveFile(dir, steps[i].SQL.File)
 			}
