@@ -1,0 +1,223 @@
+// Copyright The Upgrade Rehearsal Authors
+// SPDX-License-Identifier: Apache-2.0
+
+// Package runner executes upgrade paths and records each phase.
+package runner
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/mediocrates97/upgrade-rehearsal/internal/manifest"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/plan"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/step"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/target"
+)
+
+// Status is the result of a path or phase.
+type Status string
+
+const (
+	// Passed means the phase or path completed successfully.
+	Passed Status = "passed"
+	// Failed means the application or an assertion did not meet expectations.
+	Failed Status = "failed"
+	// Error means the environment prevented evaluation.
+	Error Status = "error"
+	// Skipped means the phase or path did not run.
+	Skipped Status = "skipped"
+)
+
+// PhaseResult records one stage of a path.
+type PhaseResult struct {
+	Name     string         `json:"name"`
+	Version  string         `json:"version,omitempty"`
+	Hop      int            `json:"hop,omitempty"`
+	Status   Status         `json:"status"`
+	Duration time.Duration  `json:"duration"`
+	Message  string         `json:"message,omitempty"`
+	Steps    []step.Outcome `json:"steps,omitempty"`
+}
+
+// PathResult records every phase, including skipped phases after a failure.
+type PathResult struct {
+	ID           string        `json:"id"`
+	From         string        `json:"from"`
+	To           string        `json:"to"`
+	Status       Status        `json:"status"`
+	Phases       []PhaseResult `json:"phases"`
+	FailurePhase string        `json:"failurePhase,omitempty"`
+	FailureHop   int           `json:"failureHop,omitempty"`
+	FailureStep  string        `json:"failureStep,omitempty"`
+	Message      string        `json:"message,omitempty"`
+}
+
+// Factory creates one isolated target for a path.
+type Factory func(plan.Path) (target.Target, error)
+
+// Config supplies dependencies and timeouts for one path.
+type Config struct {
+	Manifest    *manifest.Manifest
+	Factory     Factory
+	Env         step.Env
+	OnPhase     func(PhaseResult)
+	StepFactory func(manifest.Step) (step.Step, error)
+	HealthGate  func(context.Context, manifest.Health, step.Env) ([]step.Outcome, error)
+}
+
+// Run executes one path and always attempts teardown after target creation.
+func Run(ctx context.Context, path plan.Path, config Config) PathResult {
+	result := PathResult{ID: path.ID, From: path.From, To: path.To, Status: Passed}
+	if config.Manifest == nil || config.Factory == nil {
+		result.Status, result.Message = Error, "runner needs a manifest and target factory"
+		return result
+	}
+	limit := duration(config.Manifest.Timeouts.Path, 30*time.Minute)
+	pathCtx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	phases := phasePlan(path)
+	instance, err := config.Factory(path)
+	if err != nil {
+		phases[0].Status, phases[0].Message = Error, "create target: "+err.Error()
+		result.Status, result.Message, result.FailurePhase = Error, phases[0].Message, phases[0].Name
+		result.Phases = phases
+		return result
+	}
+	env := config.Env
+	env.Target = instance
+	stepFactory := config.StepFactory
+	if stepFactory == nil {
+		stepFactory = step.New
+	}
+	healthGate := config.HealthGate
+	if healthGate == nil {
+		healthGate = step.RunHealth
+	}
+	failed := false
+	for i := range phases[:len(phases)-1] {
+		phase := &phases[i]
+		if failed {
+			break
+		}
+		started := time.Now()
+		switch phase.Name {
+		case "install", "upgrade":
+			stageLimit := duration(config.Manifest.Timeouts.Install, 5*time.Minute)
+			if phase.Name == "upgrade" {
+				stageLimit = duration(config.Manifest.Timeouts.Upgrade, 10*time.Minute)
+			}
+			stageCtx, stageCancel := context.WithTimeout(pathCtx, stageLimit)
+			if phase.Name == "install" {
+				err = instance.Install(stageCtx, phase.Version)
+			} else {
+				err = instance.Upgrade(stageCtx, phase.Version)
+			}
+			phase.Status, phase.Message = classify(err, stageCtx.Err())
+			stageCancel()
+		case "health":
+			phase.Steps, err = healthGate(pathCtx, config.Manifest.Health, env)
+			phase.Status, phase.Message = classifySteps(phase.Steps, err)
+		case "seed", "beforeUpgrade", "afterUpgrade", "assertions":
+			phase.Steps, err = runSteps(pathCtx, phase.Name, config.Manifest, stepFactory, env)
+			phase.Status, phase.Message = classifySteps(phase.Steps, err)
+		}
+		if pathCtx.Err() != nil {
+			phase.Status, phase.Message = Error, pathCtx.Err().Error()
+		}
+		phase.Duration = time.Since(started)
+		if phase.Status != Passed {
+			failed = true
+			result.Status, result.Message = phase.Status, phase.Message
+			result.FailurePhase, result.FailureHop = phase.Name, phase.Hop
+			if len(phase.Steps) > 0 {
+				result.FailureStep = phase.Steps[len(phase.Steps)-1].Name
+			}
+		}
+		if config.OnPhase != nil {
+			config.OnPhase(*phase)
+		}
+	}
+	teardown := &phases[len(phases)-1]
+	started := time.Now()
+	cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 30*time.Second)
+	err = instance.Teardown(cleanupCtx)
+	teardown.Status, teardown.Message = classify(err, cleanupCtx.Err())
+	teardown.Duration = time.Since(started)
+	cleanupCancel()
+	if teardown.Status != Passed && result.Status == Passed {
+		result.Status, result.Message, result.FailurePhase = teardown.Status, teardown.Message, teardown.Name
+	}
+	if config.OnPhase != nil {
+		config.OnPhase(*teardown)
+	}
+	result.Phases = phases
+	return result
+}
+
+func duration(value *manifest.Duration, fallback time.Duration) time.Duration {
+	if value == nil {
+		return fallback
+	}
+	return time.Duration(*value)
+}
+
+func phasePlan(path plan.Path) []PhaseResult {
+	phases := []PhaseResult{{Name: "install", Version: path.From, Status: Skipped}, {Name: "health", Version: path.From, Status: Skipped}, {Name: "seed", Version: path.From, Status: Skipped}}
+	for i, hop := range path.Hops {
+		phases = append(phases, PhaseResult{Name: "beforeUpgrade", Version: hop, Hop: i + 1, Status: Skipped}, PhaseResult{Name: "upgrade", Version: hop, Hop: i + 1, Status: Skipped}, PhaseResult{Name: "health", Version: hop, Hop: i + 1, Status: Skipped}, PhaseResult{Name: "afterUpgrade", Version: hop, Hop: i + 1, Status: Skipped})
+	}
+	return append(phases, PhaseResult{Name: "assertions", Version: path.To, Status: Skipped}, PhaseResult{Name: "teardown", Status: Skipped})
+}
+
+func classify(err, contextErr error) (Status, string) {
+	if contextErr != nil {
+		return Error, contextErr.Error()
+	}
+	if err == nil {
+		return Passed, ""
+	}
+	var failure *target.Failure
+	if errors.As(err, &failure) && failure.Kind == target.ApplicationFailure {
+		return Failed, err.Error()
+	}
+	return Error, err.Error()
+}
+
+func classifySteps(outcomes []step.Outcome, err error) (Status, string) {
+	if err != nil {
+		if len(outcomes) > 0 && outcomes[len(outcomes)-1].Status == step.Failed {
+			return Failed, err.Error()
+		}
+		return Error, err.Error()
+	}
+	if len(outcomes) == 0 {
+		return Passed, ""
+	}
+	last := outcomes[len(outcomes)-1]
+	return Status(last.Status), last.Message
+}
+
+func runSteps(ctx context.Context, phase string, m *manifest.Manifest, factory func(manifest.Step) (step.Step, error), env step.Env) ([]step.Outcome, error) {
+	var specs []manifest.Step
+	switch phase {
+	case "seed":
+		specs = m.Seed
+	case "beforeUpgrade":
+		specs = m.Hooks.BeforeUpgrade
+	case "afterUpgrade":
+		specs = m.Hooks.AfterUpgrade
+	case "assertions":
+		specs = m.Assertions
+	}
+	steps := make([]step.Step, 0, len(specs))
+	for i, spec := range specs {
+		item, err := factory(spec)
+		if err != nil {
+			return nil, fmt.Errorf("%s[%d]: %w", phase, i, err)
+		}
+		steps = append(steps, item)
+	}
+	return step.RunAll(ctx, steps, env), nil
+}
