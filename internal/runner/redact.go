@@ -100,6 +100,8 @@ func (r *Redactor) RedactResult(result *PathResult) {
 		return
 	}
 	result.Message = r.Clean(result.Message)
+	result.From = r.Clean(result.From)
+	result.To = r.Clean(result.To)
 	result.FailureStep = r.Clean(result.FailureStep)
 	result.CollectionError = r.Clean(result.CollectionError)
 	for i := range result.Phases {
@@ -113,6 +115,7 @@ func (r *Redactor) RedactPhase(phase *PhaseResult) {
 		return
 	}
 	phase.Message = r.Clean(phase.Message)
+	phase.Version = r.Clean(phase.Version)
 	for i := range phase.Steps {
 		phase.Steps[i].Name = r.Clean(phase.Steps[i].Name)
 		phase.Steps[i].Message = r.Clean(phase.Steps[i].Message)
