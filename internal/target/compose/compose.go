@@ -147,6 +147,15 @@ func (c *Compose) Logs(ctx context.Context, w io.Writer) error {
 	return nil
 }
 
+// Snapshot captures Compose service status for a failure bundle.
+func (c *Compose) Snapshot(ctx context.Context) ([]byte, error) {
+	result, err := c.run(ctx, nil, "ps", "--all")
+	if err != nil {
+		return nil, fmt.Errorf("capture compose status: %w", err)
+	}
+	return result.Stdout, nil
+}
+
 // Teardown removes the project's containers, networks, and volumes. Repeated
 // calls are safe, including after a failed Install.
 func (c *Compose) Teardown(ctx context.Context) error {

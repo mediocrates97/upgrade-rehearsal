@@ -43,15 +43,17 @@ type PhaseResult struct {
 
 // PathResult records every phase, including skipped phases after a failure.
 type PathResult struct {
-	ID           string        `json:"id"`
-	From         string        `json:"from"`
-	To           string        `json:"to"`
-	Status       Status        `json:"status"`
-	Phases       []PhaseResult `json:"phases"`
-	FailurePhase string        `json:"failurePhase,omitempty"`
-	FailureHop   int           `json:"failureHop,omitempty"`
-	FailureStep  string        `json:"failureStep,omitempty"`
-	Message      string        `json:"message,omitempty"`
+	ID              string        `json:"id"`
+	From            string        `json:"from"`
+	To              string        `json:"to"`
+	Status          Status        `json:"status"`
+	Phases          []PhaseResult `json:"phases"`
+	FailurePhase    string        `json:"failurePhase,omitempty"`
+	FailureHop      int           `json:"failureHop,omitempty"`
+	FailureStep     string        `json:"failureStep,omitempty"`
+	Message         string        `json:"message,omitempty"`
+	BundleDir       string        `json:"bundleDir,omitempty"`
+	CollectionError string        `json:"collectionError,omitempty"`
 }
 
 // Factory creates one isolated target for a path.
@@ -65,6 +67,7 @@ type Config struct {
 	OnPhase     func(PhaseResult)
 	StepFactory func(manifest.Step) (step.Step, error)
 	HealthGate  func(context.Context, manifest.Health, step.Env) ([]step.Outcome, error)
+	OutDir      string
 }
 
 // Run executes one path and always attempts teardown after target creation.
@@ -83,6 +86,9 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 		phases[0].Status, phases[0].Message = Error, "create target: "+err.Error()
 		result.Status, result.Message, result.FailurePhase = Error, phases[0].Message, phases[0].Name
 		result.Phases = phases
+		if config.OutDir != "" {
+			collect(&result, config.OutDir, config.Manifest, nil)
+		}
 		return result
 	}
 	env := config.Env
@@ -139,6 +145,10 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 			config.OnPhase(*phase)
 		}
 	}
+	if failed && config.OutDir != "" {
+		result.Phases = phases
+		collect(&result, config.OutDir, config.Manifest, instance)
+	}
 	teardown := &phases[len(phases)-1]
 	started := time.Now()
 	cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -153,7 +163,28 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 		config.OnPhase(*teardown)
 	}
 	result.Phases = phases
+	if result.Status != Passed && result.BundleDir == "" && config.OutDir != "" {
+		collect(&result, config.OutDir, config.Manifest, instance)
+	}
+	if result.BundleDir != "" {
+		if err := WriteTimeline(result.BundleDir, result.Phases); err != nil {
+			if result.CollectionError != "" {
+				result.CollectionError += "; "
+			}
+			result.CollectionError += err.Error()
+		}
+	}
 	return result
+}
+
+func collect(result *PathResult, outDir string, m *manifest.Manifest, instance target.Target) {
+	collectionCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	var err error
+	result.BundleDir, err = CollectFailure(collectionCtx, outDir, *result, m, instance)
+	if err != nil {
+		result.CollectionError = err.Error()
+	}
 }
 
 func duration(value *manifest.Duration, fallback time.Duration) time.Duration {
