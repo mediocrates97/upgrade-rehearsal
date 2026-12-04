@@ -104,6 +104,10 @@ type Step interface {
 ```
 
 `Teardown` must be safe to call more than once and after a failed `Install`.
+`execx` invokes programs with argument slices, never a shell. A normal nonzero
+exit is a result with its exit code; failure to start or cancellation is a
+runner error. It caps each captured output stream at 1 MiB. On cancellation,
+it sends an interrupt and kills the process after a two-second grace period.
 
 ## Manifest
 
