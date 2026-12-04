@@ -169,8 +169,8 @@ func (v *validator) paths(paths Paths) {
 		if !exists {
 			v.add(path, fmt.Sprintf("version %q is not in versions; choose a listed version", version))
 		} else {
-			if toExists && position >= to {
-				v.add(path, fmt.Sprintf("version %q must come before paths.to in versions", version))
+			if toExists && position > to {
+				v.add(path, fmt.Sprintf("version %q must not come after paths.to in versions", version))
 			}
 			if position <= previous {
 				v.add(path, "list required stops in the same order as versions, without duplicates")

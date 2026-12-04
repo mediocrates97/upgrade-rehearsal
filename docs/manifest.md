@@ -74,7 +74,7 @@ reports that Helm is not yet supported.
 
 Use one `paths.from` selector. Every source must precede `paths.to`. Explicit
 source versions and required stops follow the order of `versions`; required
-stops also precede the target. `direct` hops from each source toward the
+stops can equal the target but cannot come after it. `direct` hops from each source toward the
 target, including required stops. `stepwise` visits each intermediate version.
 
 ## Health, steps and hooks
