@@ -6,6 +6,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 
@@ -39,7 +40,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, info buil
 			return err
 		},
 	})
+	root.AddCommand(newValidateCommand())
 	if err := root.ExecuteContext(ctx); err != nil {
+		var result validationExit
+		if errors.As(err, &result) {
+			return int(result)
+		}
 		if _, writeErr := fmt.Fprintln(stderr, "error:", err); writeErr != nil {
 			return 3
 		}
