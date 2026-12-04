@@ -250,8 +250,9 @@ stop equal to a path's source or target does not add a duplicate hop.
 
 - Every command is `docker compose -p <project> -f <file> --project-directory <manifest dir> ...`. The project name is unique per path (`rehearse-<slug>-<random>`), which isolates containers, networks and volumes.
 - The version is passed through the environment variable named by `versionEnv`. Nothing is written to the user's files.
-- Install and upgrade run `pull` before `up`, under the operation timeout. A
-  pull failure, including a missing image tag, is an environment error that
+- Install and upgrade run `pull --policy missing` before `up`, under the
+  operation timeout. An existing local image is reused. A pull failure,
+  including a missing image tag, is an environment error that
   names the requested version.
 - Install and upgrade are the same command with a different version value: `up -d --wait`. Compose recreates the services whose configuration changed and keeps the volumes, which is how data survives the upgrade.
 - `Exec` uses `exec -T <service>`. `Logs` uses `logs --no-color --timestamps`.
@@ -363,6 +364,7 @@ Each row is an ADR in `docs/adr/`.
 | 10 | Use jsonschema v6 in schema tests | Check published editor schemas without a runtime dependency |
 | 11 | Always write `result.json` for a run | Preserve the source of truth when callers select only CI or human-readable exports |
 | 12 | Use pgx only in the standalone demo module | Exercise real PostgreSQL migrations without adding a database driver to `rehearse` |
+| 13 | Reuse local Compose images before pulling | Support images built from source without hiding missing tags |
 
 ## Out of scope for now
 
