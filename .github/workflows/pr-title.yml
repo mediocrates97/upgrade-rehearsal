@@ -1,0 +1,28 @@
+name: Pull request title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Conventional Commit title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          pattern='^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert)(\([[:alnum:]_./-]+\))?!?: [^[:space:]].*$'
+          if [[ ! "$PR_TITLE" =~ $pattern || "$PR_TITLE" == *. ]]; then
+            echo 'Pull request title must be a Conventional Commit summary without a trailing period.' >&2
+            exit 1
+          fi
+          if [[ "$PR_AUTHOR" != 'dependabot[bot]' && ${#PR_TITLE} -gt 65 ]]; then
+            echo 'Pull request title must be at most 65 characters.' >&2
+            exit 1
+          fi
