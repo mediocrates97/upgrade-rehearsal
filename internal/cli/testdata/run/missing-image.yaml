@@ -1,0 +1,10 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: integration missing image
+versions: ["1.36", "this-tag-does-not-exist-20261205"]
+target:
+  type: compose
+  compose:
+    file: compose-missing.yaml
+    versionEnv: APP_VERSION
