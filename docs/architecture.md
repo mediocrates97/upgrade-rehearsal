@@ -312,6 +312,8 @@ durations in JSON are nanoseconds. The public shape is checked against
 [`schemas/result.v1.schema.json`](../schemas/result.v1.schema.json).
 
 - **JUnit XML:** one test case per path, for CI test summaries.
+  `failed` becomes a failure, `error` an error, and `skipped` a skipped case.
+  The diagnostic names the failed phase, hop and step before its message.
 - **HTML:** one self-contained file with no external assets. A from-by-to matrix with a text label in every cell, and a drill-down per path with phases, timings and the failing step.
 - **Markdown:** a "supported upgrade paths" table that a project can paste into its documentation.
 
