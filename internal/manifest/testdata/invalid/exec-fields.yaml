@@ -1,0 +1,16 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: bad-exec
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: ../valid/compose.yaml
+    versionEnv: APP_VERSION
+assertions:
+  - name: bad matcher
+    exec:
+      command: ["echo", "ok"]
+      stdinFile: absent.txt
+      stdoutMatches: "["

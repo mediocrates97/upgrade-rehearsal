@@ -1,0 +1,2 @@
+assertions[0].exec.stdinFile: file "absent.txt" cannot be read; provide an existing file
+assertions[0].exec.stdoutMatches: provide a valid regular expression: error parsing regexp: missing closing ]: `[`

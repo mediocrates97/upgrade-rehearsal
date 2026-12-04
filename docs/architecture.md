@@ -117,6 +117,9 @@ Step outcomes use `passed` when expectations match, `failed` when a completed
 check has the wrong answer, and `error` when the check cannot run. They carry
 duration, a message, and at most 512 bytes of output excerpt. Step lists run
 in order and stop at the first non-passing outcome.
+An exec step without `service` runs on the host through `execx`. In-service
+environment additions use an `env` argument vector through `Target.Exec`;
+host additions use the command environment. Neither path invokes a shell.
 
 ## Manifest
 

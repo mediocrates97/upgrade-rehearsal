@@ -48,7 +48,7 @@ func TestNewRequiresOneNamedAction(t *testing.T) {
 		spec    manifest.Step
 		wantErr bool
 	}{
-		{name: "exec", spec: manifest.Step{Name: "command", Exec: &manifest.Exec{}}},
+		{name: "exec", spec: manifest.Step{Name: "command", Exec: &manifest.Exec{Command: []string{"true"}}}},
 		{name: "http", spec: manifest.Step{Name: "request", HTTP: &manifest.HTTP{}}},
 		{name: "sql", spec: manifest.Step{Name: "query", SQL: &manifest.SQL{}}},
 		{name: "missing name", spec: manifest.Step{Exec: &manifest.Exec{}}, wantErr: true},

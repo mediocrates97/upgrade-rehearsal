@@ -97,10 +97,14 @@ and guidance on choosing a strategy.
 | `*.http.status` | integer | no | `0` | `200` |
 | `*.http.bodyContains` | string | no | empty | `ready` |
 | `*.exec` | object | one action per step | — | `service: app` |
-| `*.exec.service` | string | conditional: exec | — | `app` |
+| `*.exec.service` | string | no | host command when omitted | `app` |
 | `*.exec.command` | nonempty string list | conditional: exec | — | `["/app/demo", "status"]` |
 | `*.exec.exitCode` | integer | no | `0` | `0` |
 | `*.exec.stdoutContains` | string | no | empty | `ready` |
+| `*.exec.stdoutEquals` | string, trimmed comparison | no | empty | `ready` |
+| `*.exec.stdoutMatches` | regular expression | no | empty | `^ready` |
+| `*.exec.stdinFile` | file path | no | — | `seed/input.txt` |
+| `*.exec.env` | string map | no | empty | `{MODE: check}` |
 | `*.sql` | object | one action per step | — | `service: db` |
 | `*.sql.service` | string | conditional: SQL | — | `db` |
 | `*.sql.user` | string | no | empty | `app` |
@@ -112,6 +116,9 @@ and guidance on choosing a strategy.
 `*` stands for an item in `health.checks`, `seed`, either hook list, or
 `assertions`. Each step needs a name and exactly one of `http`, `exec`, or
 `sql`. A SQL action uses exactly one of `file` or `query`.
+An exec step runs inside `service` when it is set, or on the host when omitted.
+Its `env` values are passed as command environment additions on the host or
+through the container's `env` executable; no shell interprets the command.
 
 ## Timeouts and redaction
 

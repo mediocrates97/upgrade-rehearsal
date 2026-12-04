@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -225,11 +226,21 @@ func (v *validator) steps(path string, steps []Step) {
 			}
 		}
 		if step.Exec != nil {
-			if step.Exec.Service == "" {
-				v.add(prefix+".exec.service", "provide a service name")
-			}
 			if len(step.Exec.Command) == 0 {
 				v.add(prefix+".exec.command", "provide a command argument list")
+			}
+			if step.Exec.StdinFile != "" {
+				v.file(prefix+".exec.stdinFile", step.Exec.StdinFile)
+			}
+			if step.Exec.StdoutMatches != "" {
+				if _, err := regexp.Compile(step.Exec.StdoutMatches); err != nil {
+					v.add(prefix+".exec.stdoutMatches", "provide a valid regular expression: "+err.Error())
+				}
+			}
+			for name := range step.Exec.Env {
+				if name == "" || strings.ContainsAny(name, "=\x00") {
+					v.add(prefix+".exec.env", "use environment variable names without = or null bytes")
+				}
 			}
 		}
 		if step.SQL != nil {

@@ -120,7 +120,11 @@ func New(spec manifest.Step) (Step, error) {
 	step := &namedStep{name: spec.Name}
 	switch {
 	case spec.Exec != nil:
-		step.action = execAction{spec: *spec.Exec}
+		var err error
+		step.action, err = newExecAction(*spec.Exec)
+		if err != nil {
+			return nil, err
+		}
 	case spec.HTTP != nil:
 		step.action = httpAction{spec: *spec.HTTP}
 	case spec.SQL != nil:

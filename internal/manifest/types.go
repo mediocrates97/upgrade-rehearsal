@@ -97,10 +97,14 @@ type HTTP struct {
 
 // Exec describes a command in a target service.
 type Exec struct {
-	Service        string   `yaml:"service"`
-	Command        []string `yaml:"command"`
-	ExitCode       int      `yaml:"exitCode"`
-	StdoutContains string   `yaml:"stdoutContains"`
+	Service        string            `yaml:"service"`
+	Command        []string          `yaml:"command"`
+	ExitCode       int               `yaml:"exitCode"`
+	StdoutContains string            `yaml:"stdoutContains"`
+	StdoutEquals   string            `yaml:"stdoutEquals"`
+	StdoutMatches  string            `yaml:"stdoutMatches"`
+	StdinFile      string            `yaml:"stdinFile"`
+	Env            map[string]string `yaml:"env"`
 }
 
 // SQL describes a statement or file run inside a database service.
