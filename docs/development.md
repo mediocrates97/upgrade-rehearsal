@@ -7,8 +7,8 @@
 - Git and GitHub CLI for the issue and pull request workflow.
 
 Docker with the Compose plugin and a running daemon is needed for integration
-tests. Unit tests do not need Docker or network access. The integration fixture
-uses one small official BusyBox image, `busybox:1.36`.
+tests. Unit tests do not need Docker or network access. The Compose lifecycle
+fixture uses `busybox:1.36`; SQL integration uses `postgres:17-alpine`.
 
 After cloning, run `make help` to see the available targets. The CLI currently
 provides `version`, `validate`, `plan`, and `doctor`; it does not run upgrades yet.

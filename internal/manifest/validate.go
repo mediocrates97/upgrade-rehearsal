@@ -270,6 +270,11 @@ func (v *validator) steps(path string, steps []Step) {
 			if step.SQL.File != "" {
 				v.file(prefix+".sql.file", step.SQL.File)
 			}
+			for name := range step.SQL.Env {
+				if name == "" || strings.ContainsAny(name, "=\x00") {
+					v.add(prefix+".sql.env", "use environment variable names without = or null bytes")
+				}
+			}
 		}
 	}
 }
