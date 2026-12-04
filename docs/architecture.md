@@ -315,6 +315,8 @@ durations in JSON are nanoseconds. The public shape is checked against
   `failed` becomes a failure, `error` an error, and `skipped` a skipped case.
   The diagnostic names the failed phase, hop and step before its message.
 - **HTML:** one self-contained file with no external assets. A from-by-to matrix with a text label in every cell, and a drill-down per path with phases, timings and the failing step.
+  The scenario box states that a pass covers that scenario only. Text labels
+  accompany state colours, and template escaping covers manifest and step text.
 - **Markdown:** a "supported upgrade paths" table that a project can paste into its documentation.
 
 Every report states the scenario it covers, so a pass is not mistaken for a general guarantee.
