@@ -5,7 +5,8 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
@@ -16,9 +17,11 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/mediocrates97/upgrade-rehearsal/internal/buildinfo"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/execx"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/manifest"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/plan"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/report"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/runner"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/step"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/target"
@@ -34,10 +37,7 @@ type runOptions struct {
 
 type targetMaker func(*manifest.Manifest, plan.Path, string) (target.Target, error)
 
-type runResult struct {
-	ReportVersion string              `json:"reportVersion"`
-	Paths         []runner.PathResult `json:"paths"`
-}
+type runResult = report.Result
 
 func newRunCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "run", Short: "Run upgrade rehearsal paths", Args: cobra.NoArgs}
@@ -110,7 +110,14 @@ func runFile(ctx context.Context, file string, opts runOptions, stdout, stderr i
 		_, _ = fmt.Fprintf(stderr, "resolve manifest directory: %v\n", err)
 		return 3
 	}
-	results := runResult{ReportVersion: "v1alpha1", Paths: make([]runner.PathResult, 0, len(paths))}
+	manifestBytes, err := os.ReadFile(file) //nolint:gosec // The validated caller-selected manifest is hashed for provenance.
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "hash manifest: %v\n", err)
+		return 3
+	}
+	hash := sha256.Sum256(manifestBytes)
+	started := time.Now().UTC()
+	pathResults := make([]runner.PathResult, 0, len(paths))
 	redactor := runner.NewRedactor(m, os.Environ())
 	stop := false
 	for _, path := range paths {
@@ -118,33 +125,34 @@ func runFile(ctx context.Context, file string, opts runOptions, stdout, stderr i
 			continue
 		}
 		if stop || ctx.Err() != nil {
-			results.Paths = append(results.Paths, runner.PathResult{ID: path.ID, From: redactor.Clean(path.From), To: redactor.Clean(path.To), Status: runner.Skipped})
+			pathResults = append(pathResults, runner.PathResult{ID: path.ID, From: redactor.Clean(path.From), To: redactor.Clean(path.To), Status: runner.Skipped})
 			continue
 		}
 		result := runner.Run(ctx, path, runner.Config{Manifest: m, Factory: func(path plan.Path) (target.Target, error) { return maker(m, path, dir) }, Env: step.Env{ManifestDir: dir, Host: execx.Real{}}, OutDir: opts.out, Redactor: redactor, KeepOnFailure: opts.keepOnFailure, OnPhase: func(phase runner.PhaseResult) {
 			_, _ = fmt.Fprintf(stderr, "%s %s %s %s\n", path.ID, phase.Name, phase.Version, phase.Status)
 		}})
-		results.Paths = append(results.Paths, result)
+		pathResults = append(pathResults, result)
 		if (opts.failFast && result.Status != runner.Passed) || ctx.Err() != nil {
 			stop = true
 		}
 	}
+	results := report.New(m, paths, pathResults, buildinfo.Current().Version, hex.EncodeToString(hash[:]), started, time.Now().UTC(), redactor)
 	if err := writeRunResult(opts.out, results); err != nil {
 		_, _ = fmt.Fprintf(stderr, "write result.json: %v\n", err)
 		return 3
 	}
-	if err := printRunSummary(stdout, results.Paths); err != nil {
+	if err := printRunSummary(stdout, pathResults); err != nil {
 		return 3
 	}
-	return exitForPaths(results.Paths, ctx.Err())
+	return exitForPaths(pathResults, ctx.Err())
 }
 
 func writeRunResult(out string, result runResult) error {
-	data, err := json.MarshalIndent(result, "", "  ")
+	data, err := report.JSON(result)
 	if err != nil {
 		return fmt.Errorf("encode result: %w", err)
 	}
-	if err := os.WriteFile(filepath.Join(out, "result.json"), append(data, '\n'), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(out, "result.json"), data, 0o600); err != nil { //nolint:gosec // The output directory is explicitly selected by the caller.
 		return fmt.Errorf("write result.json: %w", err)
 	}
 	return nil
