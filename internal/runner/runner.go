@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/mediocrates97/upgrade-rehearsal/internal/manifest"
@@ -68,6 +69,7 @@ type Config struct {
 	StepFactory func(manifest.Step) (step.Step, error)
 	HealthGate  func(context.Context, manifest.Health, step.Env) ([]step.Outcome, error)
 	OutDir      string
+	Redactor    *Redactor
 }
 
 // Run executes one path and always attempts teardown after target creation.
@@ -77,6 +79,10 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 		result.Status, result.Message = Error, "runner needs a manifest and target factory"
 		return result
 	}
+	redactor := config.Redactor
+	if redactor == nil {
+		redactor = NewRedactor(config.Manifest, os.Environ())
+	}
 	limit := duration(config.Manifest.Timeouts.Path, 30*time.Minute)
 	pathCtx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
@@ -84,11 +90,13 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 	instance, err := config.Factory(path)
 	if err != nil {
 		phases[0].Status, phases[0].Message = Error, "create target: "+err.Error()
+		redactor.RedactPhase(&phases[0])
 		result.Status, result.Message, result.FailurePhase = Error, phases[0].Message, phases[0].Name
 		result.Phases = phases
 		if config.OutDir != "" {
-			collect(&result, config.OutDir, config.Manifest, nil)
+			collect(&result, config.OutDir, config.Manifest, nil, redactor)
 		}
+		redactor.RedactResult(&result)
 		return result
 	}
 	env := config.Env
@@ -133,6 +141,7 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 			phase.Status, phase.Message = Error, pathCtx.Err().Error()
 		}
 		phase.Duration = time.Since(started)
+		redactor.RedactPhase(phase)
 		if phase.Status != Passed {
 			failed = true
 			result.Status, result.Message = phase.Status, phase.Message
@@ -147,7 +156,7 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 	}
 	if failed && config.OutDir != "" {
 		result.Phases = phases
-		collect(&result, config.OutDir, config.Manifest, instance)
+		collect(&result, config.OutDir, config.Manifest, instance, redactor)
 	}
 	teardown := &phases[len(phases)-1]
 	started := time.Now()
@@ -155,6 +164,7 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 	err = instance.Teardown(cleanupCtx)
 	teardown.Status, teardown.Message = classify(err, cleanupCtx.Err())
 	teardown.Duration = time.Since(started)
+	redactor.RedactPhase(teardown)
 	cleanupCancel()
 	if teardown.Status != Passed && result.Status == Passed {
 		result.Status, result.Message, result.FailurePhase = teardown.Status, teardown.Message, teardown.Name
@@ -164,24 +174,25 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 	}
 	result.Phases = phases
 	if result.Status != Passed && result.BundleDir == "" && config.OutDir != "" {
-		collect(&result, config.OutDir, config.Manifest, instance)
+		collect(&result, config.OutDir, config.Manifest, instance, redactor)
 	}
 	if result.BundleDir != "" {
-		if err := WriteTimeline(result.BundleDir, result.Phases); err != nil {
+		if err := WriteTimeline(result.BundleDir, result.Phases, redactor); err != nil {
 			if result.CollectionError != "" {
 				result.CollectionError += "; "
 			}
 			result.CollectionError += err.Error()
 		}
 	}
+	redactor.RedactResult(&result)
 	return result
 }
 
-func collect(result *PathResult, outDir string, m *manifest.Manifest, instance target.Target) {
+func collect(result *PathResult, outDir string, m *manifest.Manifest, instance target.Target, redactor *Redactor) {
 	collectionCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	var err error
-	result.BundleDir, err = CollectFailure(collectionCtx, outDir, *result, m, instance)
+	result.BundleDir, err = CollectFailure(collectionCtx, outDir, *result, m, instance, redactor)
 	if err != nil {
 		result.CollectionError = err.Error()
 	}

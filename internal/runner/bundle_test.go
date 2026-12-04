@@ -74,7 +74,7 @@ func TestTeardownFailureAlsoGetsBundle(t *testing.T) {
 }
 
 func TestBundleIncludesStepOutput(t *testing.T) {
-	dir, err := CollectFailure(context.Background(), t.TempDir(), PathResult{ID: "p", Phases: []PhaseResult{{Name: "assertions", Status: Failed, Steps: []step.Outcome{{Name: "row count", Status: step.Failed, Message: "expected 3", Excerpt: "2"}}}}}, &manifest.Manifest{}, &bundleTarget{})
+	dir, err := CollectFailure(context.Background(), t.TempDir(), PathResult{ID: "p", Phases: []PhaseResult{{Name: "assertions", Status: Failed, Steps: []step.Outcome{{Name: "row count", Status: step.Failed, Message: "expected 3", Excerpt: "2"}}}}}, &manifest.Manifest{}, &bundleTarget{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
