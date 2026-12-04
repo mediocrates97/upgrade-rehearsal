@@ -10,3 +10,4 @@ Accepted decisions are listed in the order of the [architecture decisions](../ar
 6. [Make result.json the source of truth](0006-use-result-json.md)
 7. [Run SQL through the database CLI](0007-use-database-cli.md)
 8. [Make no unrequested network calls](0008-avoid-unrequested-network-calls.md)
+9. [Use YAML organization Go YAML v4](0009-use-go-yaml-v4.md)

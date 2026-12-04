@@ -1,0 +1,9 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+versions: ["1", "2"]
+target:
+  type: helm
+  helm:
+    chart: ./chart
+    context: kind-rehearse
+    versionMode: chart
