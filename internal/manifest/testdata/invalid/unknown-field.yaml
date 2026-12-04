@@ -1,0 +1,10 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  unknownKey: direct

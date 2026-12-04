@@ -1,0 +1,68 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: demo-app
+
+# Released versions, oldest first.
+versions: ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]
+
+target:
+  type: compose
+  compose:
+    file: compose.yaml        # uses ${APP_VERSION} in image tags
+    versionEnv: APP_VERSION
+
+paths:
+  to: "2.0.0"                 # default: the last entry in versions
+  from:
+    last: 3                   # or `all: true`, or `versions: ["1.0.0"]`
+  strategy: direct            # direct | stepwise
+  requiredStops: []           # versions every path must stop at
+
+health:
+  timeout: 2m
+  checks:
+    - name: api is up
+      http:
+        url: http://localhost:8080/healthz
+        status: 200
+
+seed:
+  - name: create customers
+    sql:
+      service: db
+      user: app
+      database: app
+      file: seed/customers.sql
+
+hooks:
+  beforeUpgrade: []
+  afterUpgrade: []
+
+assertions:
+  - name: customers survived
+    sql:
+      service: db
+      user: app
+      database: app
+      query: select count(*) from customers
+      expect: "3"
+  - name: api lists customers
+    http:
+      url: http://localhost:8080/customers
+      status: 200
+      bodyContains: ada@example.com
+  - name: schema version is current
+    exec:
+      service: app
+      command: ["/app/demo", "schema-version"]
+      exitCode: 0
+      stdoutContains: "4"
+
+timeouts:
+  install: 5m
+  upgrade: 10m
+  path: 30m
+
+redact:
+  - POSTGRES_PASSWORD
