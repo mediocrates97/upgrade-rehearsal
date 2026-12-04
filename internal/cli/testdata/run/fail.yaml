@@ -1,0 +1,22 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: integration assertion failure
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+seed:
+  - name: seed volume
+    exec:
+      service: app
+      command: ["sh", "-c", "cat > /data/seed"]
+      stdinFile: seed.txt
+assertions:
+  - name: wrong expected seed
+    exec:
+      service: app
+      command: ["cat", "/data/seed"]
+      stdoutEquals: absent

@@ -9,9 +9,12 @@
 Docker with the Compose plugin and a running daemon is needed for integration
 tests. Unit tests do not need Docker or network access. The Compose lifecycle
 fixture uses `busybox:1.36`; SQL integration uses `postgres:17-alpine`.
+The runner integration scenarios use the BusyBox image for pass, assertion
+failure, and missing image tag cases, and verify that Docker resources are
+removed after each run.
 
-After cloning, run `make help` to see the available targets. The CLI currently
-provides `version`, `validate`, `plan`, and `doctor`; it does not run upgrades yet.
+After cloning, run `make help` to see the available targets. The CLI provides
+`version`, `validate`, `plan`, `doctor`, and `run`.
 
 ## Make targets
 

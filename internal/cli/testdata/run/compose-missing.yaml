@@ -1,0 +1,8 @@
+services:
+  app:
+    image: busybox:${APP_VERSION}
+    command: ["sh", "-c", "sleep 3600"]
+    volumes:
+      - data:/data
+volumes:
+  data:
