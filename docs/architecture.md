@@ -260,6 +260,9 @@ error and exits with code 2 for an invalid manifest.
 `rehearse plan` has the same file default and diagnostics. Its text output is
 an aligned table with ID, FROM, TO, and HOPS columns. `-o json` emits an array
 of objects with `id`, `from`, `to`, and `hops` fields.
+`rehearse doctor` checks the Docker CLI, Compose plugin, and daemon separately.
+It prints each check and a remedy for failures, exiting 0 only when all three
+work and 3 otherwise.
 
 Results go to standard output, diagnostics to standard error.
 

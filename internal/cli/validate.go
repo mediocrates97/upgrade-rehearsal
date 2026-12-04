@@ -14,9 +14,9 @@ import (
 	"github.com/mediocrates97/upgrade-rehearsal/internal/manifest"
 )
 
-type validationExit int
+type commandExit int
 
-func (e validationExit) Error() string { return "manifest validation failed" }
+func (e commandExit) Error() string { return "command failed" }
 
 func newValidateCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -32,7 +32,7 @@ func newValidateCommand() *cobra.Command {
 		}
 		code := validateFile(cmd.Context(), path, cmd.ErrOrStderr())
 		if code != 0 {
-			return validationExit(code)
+			return commandExit(code)
 		}
 		return nil
 	}

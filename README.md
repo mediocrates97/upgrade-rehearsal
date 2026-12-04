@@ -4,7 +4,7 @@
 
 Upgrade Rehearsal is an early Go command-line project intended to test upgrades of self-hosted software with data before customers encounter broken paths.
 
-**Status: Pre-alpha. `version`, `validate`, and `plan` are available; upgrade rehearsals are not implemented yet.**
+**Status: Pre-alpha. `version`, `validate`, `plan`, and `doctor` are available; upgrade rehearsals are not implemented yet.**
 
 ## The problem
 

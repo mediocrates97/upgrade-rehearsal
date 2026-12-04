@@ -11,7 +11,7 @@ tests. Unit tests do not need Docker or network access. The integration fixture
 uses one small official BusyBox image, `busybox:1.36`.
 
 After cloning, run `make help` to see the available targets. The CLI currently
-provides `version`, `validate`, and `plan`; it does not run upgrades yet.
+provides `version`, `validate`, `plan`, and `doctor`; it does not run upgrades yet.
 
 ## Make targets
 
