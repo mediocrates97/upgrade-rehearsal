@@ -8,7 +8,7 @@ BUILD_DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS := -X $(MODULE)/internal/buildinfo.Version=$(VERSION) -X $(MODULE)/internal/buildinfo.Commit=$(COMMIT) -X $(MODULE)/internal/buildinfo.Date=$(BUILD_DATE)
 LINT_VERSION := $(shell cat .golangci-version)
 
-.PHONY: help build test tidy clean fmt format-check lint verify
+.PHONY: help build test test-integration tidy clean fmt format-check lint verify
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "%-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -19,6 +19,9 @@ build: ## Build the CLI into bin/rehearse
 
 test: ## Run all unit tests with the race detector
 	go test -race ./...
+
+test-integration: ## Run Docker Compose integration tests
+	go test -race -tags integration ./internal/target/compose/...
 
 tidy: ## Tidy Go module dependencies
 	go mod tidy

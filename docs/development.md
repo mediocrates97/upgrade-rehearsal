@@ -6,9 +6,12 @@
 - `make` and the version of `golangci-lint` in [`.golangci-version`](../.golangci-version) (currently 2.15.0).
 - Git and GitHub CLI for the issue and pull request workflow.
 
-Docker with Compose v2 will be needed for integration and end-to-end tests in later segments. The current unit tests do not need Docker or network access.
+Docker with the Compose plugin and a running daemon is needed for integration
+tests. Unit tests do not need Docker or network access. The integration fixture
+uses one small official BusyBox image, `busybox:1.36`.
 
-After cloning, run `make help` to see the available targets. The CLI currently provides only `rehearse version`; it does not run upgrades yet.
+After cloning, run `make help` to see the available targets. The CLI currently
+provides `version`, `validate`, and `plan`; it does not run upgrades yet.
 
 ## Make targets
 
@@ -17,6 +20,7 @@ After cloning, run `make help` to see the available targets. The CLI currently p
 | `help` | List targets; this is the default target. |
 | `build` | Build `bin/rehearse` with version, commit, and UTC build date. |
 | `test` | Run `go test -race ./...`. |
+| `test-integration` | Run the tagged Docker Compose tests with the race detector. |
 | `tidy` | Update `go.mod` and `go.sum` with `go mod tidy`. |
 | `clean` | Remove the generated `bin/` directory. |
 | `fmt` | Apply the configured gofumpt and goimports formatters. |
@@ -24,19 +28,27 @@ After cloning, run `make help` to see the available targets. The CLI currently p
 | `lint` | Require the pinned golangci-lint version and run its configured linters. |
 | `verify` | Run format check, lint, race tests, tidy check, license-header check, commit-subject check, and action-pin check. |
 
-Run `make fmt` after editing Go files and `make verify` before pushing. The `verify` target checks commit subjects in `origin/main..HEAD` locally. CI supplies the pull request's base-to-head range so GitHub's synthetic merge commit is not checked. `make test-integration` and `make e2e` are planned for later segments.
+Run `make fmt` after editing Go files and `make verify` before pushing. The
+`verify` target checks commit subjects in `origin/main..HEAD` locally. CI
+supplies the pull request's base-to-head range so GitHub's synthetic merge
+commit is not checked. Run `make test-integration` when Docker is available.
+`make e2e` belongs to a later segment.
 
 ## Tests and CI
 
-Unit tests live beside the code in `*_test.go`. They use the standard `testing` package and must not require Docker or network access. Integration tests will use an `integration` build tag when a Docker target exists; end-to-end tests will live under `test/e2e`.
+Unit tests live beside the code in `*_test.go`. They use the standard `testing`
+package and must not require Docker or network access. Docker tests use the
+`integration` build tag, register cleanup before creating resources, and run
+on Ubuntu in CI. End-to-end tests will live under `test/e2e`.
 
 | CI job | Local equivalent or purpose |
 |---|---|
 | `lint` | `make lint` on Ubuntu. |
 | `test` | `make test` on Ubuntu and macOS. |
 | `build` | `make build`, then `bin/rehearse version`. |
+| `integration` | `make test-integration` against Docker on Ubuntu. |
 | `verify` | `make verify` with full Git history and the pull request commit range. |
-| `ci-ok` | Required aggregate check; passes only when all four jobs pass. |
+| `ci-ok` | Required aggregate check; passes only when lint, test, build, integration, and verify pass. |
 | `pr-title` | Required Conventional Commit title check, at most 65 characters. |
 | `govulncheck` | Vulnerability scan on pull requests and weekly; not required for merging. |
 | `dependency-review` | Review dependency changes on pull requests. |
