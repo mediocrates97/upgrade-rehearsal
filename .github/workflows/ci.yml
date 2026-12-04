@@ -57,6 +57,18 @@ jobs:
       - name: Smoke test
         run: bin/rehearse version
 
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Docker Compose integration tests
+        run: make test-integration
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -77,7 +89,7 @@ jobs:
 
   ci-ok:
     if: ${{ always() }}
-    needs: [lint, test, build, verify]
+    needs: [lint, test, build, integration, verify]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -86,9 +98,11 @@ jobs:
           LINT_RESULT: ${{ needs.lint.result }}
           TEST_RESULT: ${{ needs.test.result }}
           BUILD_RESULT: ${{ needs.build.result }}
+          INTEGRATION_RESULT: ${{ needs.integration.result }}
           VERIFY_RESULT: ${{ needs.verify.result }}
         run: |
           test "$LINT_RESULT" = success
           test "$TEST_RESULT" = success
           test "$BUILD_RESULT" = success
+          test "$INTEGRATION_RESULT" = success
           test "$VERIFY_RESULT" = success

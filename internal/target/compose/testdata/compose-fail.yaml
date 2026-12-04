@@ -1,0 +1,15 @@
+services:
+  app:
+    image: busybox:1.36
+    environment:
+      APP_VERSION: ${APP_VERSION}
+    command: ["sh", "-c", "echo \"$$APP_VERSION\" >> /data/versions; sleep 3600"]
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "false"]
+      interval: 1s
+      timeout: 1s
+      retries: 1
+volumes:
+  data:
