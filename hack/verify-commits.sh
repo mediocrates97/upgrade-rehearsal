@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-range=${1:-origin/main..HEAD}
+range=${1:-${COMMIT_RANGE:-origin/main..HEAD}}
 pattern='^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert)(\([[:alnum:]_./-]+\))?!?: [^[:space:]].*$'
 status=0
 
