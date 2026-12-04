@@ -14,7 +14,7 @@ failure, and missing image tag cases, and verify that Docker resources are
 removed after each run.
 
 After cloning, run `make help` to see the available targets. The CLI provides
-`version`, `validate`, `plan`, `doctor`, and `run`.
+`version`, `validate`, `plan`, `doctor`, `run`, and `report`.
 
 ## Make targets
 

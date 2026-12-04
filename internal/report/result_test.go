@@ -76,3 +76,9 @@ func TestJSONConformsToPublishedSchema(t *testing.T) {
 		t.Errorf("written result violates schema: %v", err)
 	}
 }
+
+func TestDecodeRejectsUnknownVersion(t *testing.T) {
+	if _, err := Decode([]byte(`{"reportVersion":42}`)); err == nil || !strings.Contains(err.Error(), "reportVersion 42 is not supported") {
+		t.Errorf("Decode() error = %v", err)
+	}
+}

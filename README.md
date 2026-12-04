@@ -4,7 +4,7 @@
 
 Upgrade Rehearsal is an early Go command-line project intended to test upgrades of self-hosted software with data before customers encounter broken paths.
 
-**Status: Pre-alpha. `version`, `validate`, `plan`, and `doctor` are available; upgrade rehearsals are not implemented yet.**
+**Status: Pre-alpha. `version`, `validate`, `plan`, `doctor`, `run`, and `report` are available.**
 
 ## The problem
 
@@ -12,7 +12,7 @@ A release can pass its tests and still fail for customers upgrading from older v
 
 ## How it will work
 
-The planned `rehearse` command will read a versioned manifest, install an older release in an isolated environment, load seed data, upgrade, run assertions, and report the result. Docker Compose will be the first target; Helm support is planned later. A manifest will look like this shortened example from the [architecture](docs/architecture.md#manifest):
+`rehearse run` reads a versioned manifest, installs an older release in an isolated environment, loads seed data, upgrades, runs assertions, and reports the result. Docker Compose is the first target; Helm support is planned later. A manifest looks like this shortened example from the [architecture](docs/architecture.md#manifest):
 
 ```yaml
 apiVersion: rehearsal/v1alpha1
@@ -39,7 +39,7 @@ health:
         status: 200
 ```
 
-The planned reports will distinguish a product failure from an environment error and state the exact scenario tested. A passing scenario will not guarantee every customer environment.
+Reports distinguish a product failure from an environment error and state the exact scenario tested. A passing scenario does not guarantee every customer environment.
 
 ## Project documents
 
@@ -47,6 +47,7 @@ The planned reports will distinguish a product failure from an environment error
 - [Architecture](docs/architecture.md): the planned design and manifest.
 - [Manifest reference](docs/manifest.md): every field, default, and a minimal example.
 - [Upgrade paths](docs/concepts/paths.md): strategy choices and worked plans.
+- [Reports](docs/reports.md): JSON, JUnit, HTML and Markdown outputs.
 - [Roadmap](docs/roadmap.md): segments and milestones.
 - [Development guide](docs/development.md): local commands, tests, CI, and dependencies.
 

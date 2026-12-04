@@ -48,7 +48,7 @@ func TestRunDockerScenarios(t *testing.T) {
 			})
 			out := filepath.Join(t.TempDir(), "results")
 			var stdout, stderr bytes.Buffer
-			code := runFile(t.Context(), filepath.Join("testdata", "run", tt.file), runOptions{out: out}, &stdout, &stderr, func(m *manifest.Manifest, path plan.Path, dir string) (target.Target, error) {
+			code := runFile(t.Context(), filepath.Join("testdata", "run", tt.file), runOptions{out: out, formats: "json,junit,html,markdown"}, &stdout, &stderr, func(m *manifest.Manifest, path plan.Path, dir string) (target.Target, error) {
 				instance, err := composeTarget(m, path, dir)
 				if err == nil {
 					instances = append(instances, instance.(*compose.Compose))
@@ -57,6 +57,11 @@ func TestRunDockerScenarios(t *testing.T) {
 			})
 			if code != tt.code {
 				t.Errorf("exit = %d, want %d; stdout = %q, stderr = %q", code, tt.code, stdout.String(), stderr.String())
+			}
+			for _, name := range []string{"result.json", "junit.xml", "report.html", "supported-paths.md"} {
+				if _, err := os.Stat(filepath.Join(out, name)); err != nil {
+					t.Errorf("missing %s: %v", name, err)
+				}
 			}
 			data, err := os.ReadFile(filepath.Join(out, "result.json")) //nolint:gosec // The test reads its own result file.
 			if err != nil {

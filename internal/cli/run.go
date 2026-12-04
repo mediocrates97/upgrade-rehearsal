@@ -33,6 +33,7 @@ type runOptions struct {
 	paths         []string
 	failFast      bool
 	keepOnFailure bool
+	formats       string
 }
 
 type targetMaker func(*manifest.Manifest, plan.Path, string) (target.Target, error)
@@ -46,13 +47,15 @@ func newRunCommand() *cobra.Command {
 	cmd.Flags().StringArray("path", nil, "run only this path ID; repeat to select more")
 	cmd.Flags().Bool("fail-fast", false, "skip remaining paths after a failure")
 	cmd.Flags().Bool("keep-on-failure", false, "keep a failed target for inspection")
+	cmd.Flags().String("format", "json,html", "comma-separated reports: json,junit,html,markdown")
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		file, _ := cmd.Flags().GetString("file")
 		out, _ := cmd.Flags().GetString("out")
 		paths, _ := cmd.Flags().GetStringArray("path")
 		failFast, _ := cmd.Flags().GetBool("fail-fast")
 		keep, _ := cmd.Flags().GetBool("keep-on-failure")
-		code := runFile(cmd.Context(), file, runOptions{out: out, paths: paths, failFast: failFast, keepOnFailure: keep}, cmd.OutOrStdout(), cmd.ErrOrStderr(), composeTarget)
+		formats, _ := cmd.Flags().GetString("format")
+		code := runFile(cmd.Context(), file, runOptions{out: out, paths: paths, failFast: failFast, keepOnFailure: keep, formats: formats}, cmd.OutOrStdout(), cmd.ErrOrStderr(), composeTarget)
 		if code != 0 {
 			return commandExit(code)
 		}
@@ -76,6 +79,11 @@ func runnerTimeout(value *manifest.Duration) time.Duration {
 }
 
 func runFile(ctx context.Context, file string, opts runOptions, stdout, stderr io.Writer, maker targetMaker) int {
+	formats, err := runFormats(opts.formats)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 2
+	}
 	m, code := validatedManifest(ctx, file, stderr)
 	if code != 0 {
 		return code
@@ -139,6 +147,10 @@ func runFile(ctx context.Context, file string, opts runOptions, stdout, stderr i
 	results := report.New(m, paths, pathResults, buildinfo.Current().Version, hex.EncodeToString(hash[:]), started, time.Now().UTC(), redactor)
 	if err := writeRunResult(opts.out, results); err != nil {
 		_, _ = fmt.Fprintf(stderr, "write result.json: %v\n", err)
+		return 3
+	}
+	if err := writeRunFormats(opts.out, results, formats); err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
 		return 3
 	}
 	if err := printRunSummary(stdout, pathResults); err != nil {
