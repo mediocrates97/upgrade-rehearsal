@@ -191,7 +191,7 @@ A step has a `name` and exactly one of `http`, `exec` or `sql`.
 
 Validation reports every problem with its YAML field path. Versions and
 explicit source versions are listed oldest first; source versions and required
-stops must precede `paths.to`. Required stops are listed in the same order as
+stops must be at or before `paths.to`. Required stops are listed in the same order as
 `versions`. A SQL step uses exactly one of `file` or `query`, and local files
 must exist. HTTP steps use absolute `http` or `https` URLs. All timeouts must
 be positive.
@@ -211,6 +211,9 @@ With versions `1.0.0, 1.1.0, 1.2.0, 2.0.0`, target `2.0.0` and all older version
 | `stepwise` | `1.0.0 → 1.1.0 → 1.2.0 → 2.0.0`, `1.1.0 → 1.2.0 → 2.0.0`, `1.2.0 → 2.0.0` |
 
 Version order comes from the manifest list. The planner never parses version strings, so tags that are not semantic versions work.
+Each path has a stable ID based on source and target positions and a `hops`
+list of visited versions after the source, including the target. A required
+stop equal to a path's source or target does not add a duplicate hop.
 
 ## Docker Compose target
 
