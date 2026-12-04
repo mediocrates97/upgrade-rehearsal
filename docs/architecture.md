@@ -1,0 +1,280 @@
+# Architecture
+
+This document is the design the code must follow. When the design changes, change this file in the same pull request and record the reason in an ADR under `docs/adr/`.
+
+## Overview
+
+`rehearse` is a single Go binary. It reads a manifest, expands it into upgrade paths, runs each path in an isolated environment, and writes a result file from which every report is rendered.
+
+```mermaid
+flowchart LR
+  M[rehearsal.yaml] --> L[manifest: load and validate]
+  L --> P[plan: expand paths]
+  P --> R[runner: one path at a time]
+  R --> T[target: compose or helm]
+  R --> S[steps: http, exec, sql]
+  R --> J[result.json]
+  J --> H[HTML matrix]
+  J --> X[JUnit XML]
+  J --> D[Markdown table]
+```
+
+## Vocabulary
+
+| Term | Meaning |
+|---|---|
+| Version | A released version of the application under test. The manifest lists versions oldest first; that order defines "older" |
+| Path | One rehearsal: start at a `from` version and end at the `to` version |
+| Hop | One upgrade inside a path, from one version to the next stop |
+| Phase | A stage of a path: `install`, `seed`, `upgrade`, `assert`, `teardown` |
+| Step | One action inside a phase: an `http` request, an `exec` command or a `sql` statement |
+| Target | The thing that can install and upgrade the application: Docker Compose first, Helm second |
+| Result | The machine-readable record of a run. Reports are views of it |
+
+## Life of a path
+
+1. **Prepare.** Create a unique environment name and an output directory.
+2. **Install.** Bring the application up at the `from` version. Wait for the health gate.
+3. **Seed.** Run the seed steps to load data.
+4. **Upgrade.** For each hop: run `beforeUpgrade` hooks, switch the target to the next version, wait for the health gate, run `afterUpgrade` hooks.
+5. **Assert.** Run the assertions.
+6. **Collect.** On failure, save logs, container status and step output into a failure bundle.
+7. **Teardown.** Always remove the environment, including volumes, unless the user passed `--keep-on-failure` and the path failed.
+
+The first failing step stops the path. The result records the phase, the hop and the step.
+
+A path ends in one of four states:
+
+| State | Meaning |
+|---|---|
+| `passed` | Every phase succeeded |
+| `failed` | The application, the upgrade or an assertion failed. This is a finding about the product under test |
+| `error` | The rehearsal could not be evaluated: Docker missing, image not found, timeout before install. This is a problem with the environment |
+| `skipped` | Not run, for example after `--fail-fast` |
+
+## Package layout
+
+The layout follows the official [Organizing a Go module](https://go.dev/doc/modules/layout) guidance: one command under `cmd/`, everything else under `internal/`.
+
+```
+cmd/rehearse/          main package; wiring only
+internal/buildinfo/    version, commit, build date
+internal/cli/          cobra commands, flags, exit codes
+internal/manifest/     types, YAML loading, defaults, validation
+internal/plan/         expands a manifest into paths
+internal/execx/        the only place that runs external commands; has a fake
+internal/target/       Target interface and shared types
+internal/target/compose/
+internal/target/helm/
+internal/step/         http, exec and sql steps; health gate
+internal/runner/       runs one path through its phases; failure bundles; redaction
+internal/report/       result model; JSON, JUnit, HTML, Markdown renderers
+schemas/               JSON Schema for the manifest
+examples/demo-app/     small versioned application used in docs and e2e tests
+test/e2e/              end-to-end tests that run the built binary
+hack/                  verification scripts used by make and CI
+docs/                  charter, architecture, ADRs, guides
+```
+
+Dependency direction: `cli` depends on everything; `runner` depends on `plan`, `target`, `step` and `report`; `manifest`, `plan`, `execx` and `report` depend on nothing else in the module. No package imports `cli`.
+
+## Key interfaces
+
+These are sketches. Names may change; the shape should not without an ADR.
+
+```go
+// Package execx
+type Runner interface {
+    Run(ctx context.Context, cmd Cmd) (Result, error)
+}
+
+// Package target
+type Target interface {
+    Install(ctx context.Context, version string) error
+    Upgrade(ctx context.Context, version string) error
+    Exec(ctx context.Context, service string, argv []string, stdin io.Reader) (ExecResult, error)
+    Logs(ctx context.Context, w io.Writer) error
+    Teardown(ctx context.Context) error
+}
+
+// Package step
+type Step interface {
+    Run(ctx context.Context, env Env) Outcome
+}
+```
+
+`Teardown` must be safe to call more than once and after a failed `Install`.
+
+## Manifest
+
+File name: `rehearsal.yaml`. API version: `rehearsal/v1alpha1`. Decoding is strict: an unknown field is an error. Relative file paths are resolved against the manifest's directory. Durations use Go syntax (`90s`, `5m`).
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: demo-app
+
+# Released versions, oldest first.
+versions: ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]
+
+target:
+  type: compose
+  compose:
+    file: compose.yaml        # uses ${APP_VERSION} in image tags
+    versionEnv: APP_VERSION
+
+paths:
+  to: "2.0.0"                 # default: the last entry in versions
+  from:
+    last: 3                   # or `all: true`, or `versions: ["1.0.0"]`
+  strategy: direct            # direct | stepwise
+  requiredStops: []           # versions every path must stop at
+
+health:
+  timeout: 2m
+  checks:
+    - name: api is up
+      http:
+        url: http://localhost:8080/healthz
+        status: 200
+
+seed:
+  - name: create customers
+    sql:
+      service: db
+      user: app
+      database: app
+      file: seed/customers.sql
+
+hooks:
+  beforeUpgrade: []
+  afterUpgrade: []
+
+assertions:
+  - name: customers survived
+    sql:
+      service: db
+      user: app
+      database: app
+      query: select count(*) from customers
+      expect: "3"
+  - name: api lists customers
+    http:
+      url: http://localhost:8080/customers
+      status: 200
+      bodyContains: ada@example.com
+  - name: schema version is current
+    exec:
+      service: app
+      command: ["/app/demo", "schema-version"]
+      exitCode: 0
+      stdoutContains: "4"
+
+timeouts:
+  install: 5m
+  upgrade: 10m
+  path: 30m
+
+redact:
+  - POSTGRES_PASSWORD
+```
+
+A step has a `name` and exactly one of `http`, `exec` or `sql`.
+
+### Path strategies
+
+With versions `1.0.0, 1.1.0, 1.2.0, 2.0.0`, target `2.0.0` and all older versions selected:
+
+| Strategy | Paths |
+|---|---|
+| `direct` | `1.0.0 → 2.0.0`, `1.1.0 → 2.0.0`, `1.2.0 → 2.0.0` |
+| `direct` with `requiredStops: ["1.2.0"]` | `1.0.0 → 1.2.0 → 2.0.0`, `1.1.0 → 1.2.0 → 2.0.0`, `1.2.0 → 2.0.0` |
+| `stepwise` | `1.0.0 → 1.1.0 → 1.2.0 → 2.0.0`, `1.1.0 → 1.2.0 → 2.0.0`, `1.2.0 → 2.0.0` |
+
+Version order comes from the manifest list. The planner never parses version strings, so tags that are not semantic versions work.
+
+## Docker Compose target
+
+- Every command is `docker compose -p <project> -f <file> --project-directory <manifest dir> ...`. The project name is unique per path (`rehearse-<slug>-<random>`), which isolates containers, networks and volumes.
+- The version is passed through the environment variable named by `versionEnv`. Nothing is written to the user's files.
+- Install and upgrade are the same command with a different version value: `up -d --wait`. Compose recreates the services whose configuration changed and keeps the volumes, which is how data survives the upgrade.
+- `Exec` uses `exec -T <service>`. `Logs` uses `logs --no-color --timestamps`.
+- `Teardown` is `down --volumes --remove-orphans`.
+- Paths run one after another in the first releases, so a compose file may publish fixed host ports.
+
+## Helm target (second)
+
+- Runs only against a kube context named explicitly in the manifest or on the command line. It never uses the current context implicitly.
+- Creates a fresh namespace per path, labels it, and deletes only namespaces carrying that label.
+- Install and upgrade are `helm upgrade --install --wait`. The version maps either to the chart version or to an image-tag value, as the manifest declares.
+- `Exec` and `Logs` use `kubectl`. HTTP steps reach services through a port-forward managed by the target.
+
+## Command line
+
+| Command | Purpose |
+|---|---|
+| `rehearse validate -f rehearsal.yaml` | Check a manifest and print every problem with its field path |
+| `rehearse plan -f rehearsal.yaml [-o text\|json]` | Show the paths that would run |
+| `rehearse run -f rehearsal.yaml [--out DIR] [--path ID] [--fail-fast] [--keep-on-failure] [--format LIST]` | Run the rehearsal |
+| `rehearse report --from result.json --format html\|junit\|markdown` | Render a report from an earlier run |
+| `rehearse doctor` | Check that the required tools are installed and working |
+| `rehearse version` | Print version, commit, build date and Go version |
+
+Results go to standard output, diagnostics to standard error.
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | Every path passed |
+| 1 | At least one path failed |
+| 2 | Invalid usage or invalid manifest |
+| 3 | No path failed, but at least one ended in `error` |
+
+## Reports
+
+`result.json` is the source of truth and carries a `reportVersion`. Every other format is rendered from it, so a report can be regenerated without rerunning the rehearsal.
+
+- **JUnit XML:** one test case per path, for CI test summaries.
+- **HTML:** one self-contained file with no external assets. A from-by-to matrix with a text label in every cell, and a drill-down per path with phases, timings and the failing step.
+- **Markdown:** a "supported upgrade paths" table that a project can paste into its documentation.
+
+Every report states the scenario it covers, so a pass is not mistaken for a general guarantee.
+
+## Safety and security
+
+- External commands run only through `internal/execx`, as argument slices. Manifest values are never interpolated into a shell string.
+- Captured output and failure bundles pass through redaction for the names listed under `redact` and for common secret patterns.
+- No telemetry. The tool makes no network calls of its own; images are pulled by Docker and HTTP steps go where the manifest points.
+- Teardown runs on success, failure, timeout and interrupt.
+- The Helm target refuses to run without an explicit kube context.
+
+## Testing strategy
+
+| Level | What it proves | Needs |
+|---|---|---|
+| Unit | Logic in `manifest`, `plan`, `report`, `step`, and the exact commands built by targets, using the `execx` fake | Nothing |
+| Integration | Targets and steps against a real Docker daemon, with a tiny fixture | Docker |
+| End to end | The built binary against `examples/demo-app`, asserting the known broken paths | Docker |
+
+Aim for high coverage in the pure-logic packages. Do not chase a number in glue code.
+
+## Decisions
+
+Each row is an ADR in `docs/adr/`.
+
+| # | Decision | Main reason |
+|---|---|---|
+| 1 | Record architecture decisions as ADRs | Decisions outlive memory and chat logs |
+| 2 | Go, shipped as a single static binary | One file to drop into CI; the ecosystem this tool drives is written in Go |
+| 3 | Drive Docker Compose, Helm and kubectl through their CLIs, not their Go libraries | Stable interfaces, small dependency tree, identical to what users run by hand |
+| 4 | A declarative YAML manifest, versioned and strictly decoded | Reviewable in pull requests; typos fail loudly |
+| 5 | One isolated environment per path; sequential by default | Correctness and simple port handling first; parallelism later |
+| 6 | `result.json` is the source of truth; other formats render from it | Reports can be regenerated and new formats added without rerunning |
+| 7 | SQL steps run through the database's own CLI inside its container, PostgreSQL first | No database drivers in the binary and no published database port |
+| 8 | No telemetry and no network calls beyond the manifest | Trust; the tool runs inside other people's CI |
+
+## Out of scope for now
+
+Cloud provisioning, multi-node topologies, automatic fixes, production data, a hosted service, and parallel execution. See `docs/roadmap.md` for what may come later.
