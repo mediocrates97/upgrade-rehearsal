@@ -1,0 +1,15 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: bad-path
+versions: ["1", "2", "3"]
+target:
+  type: compose
+  compose:
+    file: ../valid/compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  to: "2"
+  from:
+    last: 3
+  requiredStops: ["3"]

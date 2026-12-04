@@ -182,6 +182,13 @@ redact:
 
 A step has a `name` and exactly one of `http`, `exec` or `sql`.
 
+Validation reports every problem with its YAML field path. Versions and
+explicit source versions are listed oldest first; source versions and required
+stops must precede `paths.to`. Required stops are listed in the same order as
+`versions`. A SQL step uses exactly one of `file` or `query`, and local files
+must exist. HTTP steps use absolute `http` or `https` URLs. All timeouts must
+be positive.
+
 When omitted, `paths.to` defaults to the last listed version, `paths.strategy` to `direct`, and `paths.from` to all older versions. Default timeouts are `health.timeout: 2m`, `timeouts.install: 5m`, `timeouts.upgrade: 10m`, and `timeouts.path: 30m`.
 
 The reserved Helm target block uses `chart`, `context`, `versionMode` (`chart` or `image-tag`), and `imageTagKey` (the Helm value name when using an image tag). Manifests with `target.type: helm` can be decoded but validation rejects them until the Helm target is implemented.

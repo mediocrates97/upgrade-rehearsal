@@ -1,0 +1,2 @@
+metadata.name: provide a scenario name
+target.type: helm is not yet supported; use compose
