@@ -1,5 +1,7 @@
 apiVersion: rehearsal/v1alpha1
 kind: Rehearsal
+metadata:
+  name: helm-reserved
 versions: ["1", "2"]
 target:
   type: helm

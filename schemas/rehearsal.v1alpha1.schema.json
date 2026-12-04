@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/mediocrates97/upgrade-rehearsal/main/schemas/rehearsal.v1alpha1.schema.json",
+  "title": "Upgrade Rehearsal manifest v1alpha1",
+  "description": "Editor checks for rehearsal.yaml. Run rehearse validate for semantic and file checks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata", "versions", "target"],
+  "properties": {
+    "apiVersion": {"const": "rehearsal/v1alpha1"},
+    "kind": {"const": "Rehearsal"},
+    "metadata": {
+      "type": "object", "additionalProperties": false, "required": ["name"],
+      "properties": {"name": {"type": "string", "minLength": 1}}
+    },
+    "versions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "target": {"$ref": "#/$defs/target"},
+    "paths": {"$ref": "#/$defs/paths"},
+    "health": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "timeout": {"$ref": "#/$defs/duration"},
+        "checks": {"$ref": "#/$defs/steps"}
+      }
+    },
+    "seed": {"$ref": "#/$defs/steps"},
+    "hooks": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "beforeUpgrade": {"$ref": "#/$defs/steps"},
+        "afterUpgrade": {"$ref": "#/$defs/steps"}
+      }
+    },
+    "assertions": {"$ref": "#/$defs/steps"},
+    "timeouts": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "install": {"$ref": "#/$defs/duration"},
+        "upgrade": {"$ref": "#/$defs/duration"},
+        "path": {"$ref": "#/$defs/duration"}
+      }
+    },
+    "redact": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "duration": {
+      "type": "string",
+      "pattern": "^(?:-?(?:[0-9]+(?:\\.[0-9]+)?(?:ns|us|µs|μs|ms|s|m|h))+|0)$",
+      "examples": ["90s", "5m", "1h30m"]
+    },
+    "target": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "properties": {
+        "type": {"enum": ["compose", "helm"]},
+        "compose": {
+          "type": "object", "additionalProperties": false, "required": ["file", "versionEnv"],
+          "properties": {
+            "file": {"type": "string", "minLength": 1},
+            "versionEnv": {"type": "string", "minLength": 1}
+          }
+        },
+        "helm": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "chart": {"type": "string"},
+            "context": {"type": "string"},
+            "versionMode": {"enum": ["chart", "image-tag"]},
+            "imageTagKey": {"type": "string"}
+          }
+        }
+      },
+      "oneOf": [
+        {"properties": {"type": {"const": "compose"}}, "required": ["compose"], "not": {"required": ["helm"]}},
+        {"properties": {"type": {"const": "helm"}}, "required": ["helm"], "not": {"required": ["compose"]}}
+      ]
+    },
+    "paths": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "to": {"type": "string"},
+        "from": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "last": {"type": "integer", "minimum": 1},
+            "all": {"type": "boolean"},
+            "versions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}
+          },
+          "maxProperties": 1
+        },
+        "strategy": {"enum": ["direct", "stepwise"]},
+        "requiredStops": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}},
+    "step": {
+      "type": "object", "additionalProperties": false, "required": ["name"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "http": {
+          "type": "object", "additionalProperties": false, "required": ["url"],
+          "properties": {
+            "url": {"type": "string", "minLength": 1, "format": "uri"},
+            "status": {"type": "integer", "minimum": 100, "maximum": 599},
+            "bodyContains": {"type": "string"}
+          }
+        },
+        "exec": {
+          "type": "object", "additionalProperties": false, "required": ["service", "command"],
+          "properties": {
+            "service": {"type": "string", "minLength": 1},
+            "command": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+            "exitCode": {"type": "integer"},
+            "stdoutContains": {"type": "string"}
+          }
+        },
+        "sql": {
+          "type": "object", "additionalProperties": false, "required": ["service"],
+          "properties": {
+            "service": {"type": "string", "minLength": 1},
+            "user": {"type": "string"},
+            "database": {"type": "string"},
+            "file": {"type": "string", "minLength": 1},
+            "query": {"type": "string", "minLength": 1},
+            "expect": {"type": "string"}
+          },
+          "oneOf": [
+            {"required": ["file"], "not": {"required": ["query"]}},
+            {"required": ["query"], "not": {"required": ["file"]}}
+          ]
+        }
+      },
+      "oneOf": [
+        {"required": ["http"], "not": {"anyOf": [{"required": ["exec"]}, {"required": ["sql"]}]}},
+        {"required": ["exec"], "not": {"anyOf": [{"required": ["http"]}, {"required": ["sql"]}]}},
+        {"required": ["sql"], "not": {"anyOf": [{"required": ["http"]}, {"required": ["exec"]}]}}
+      ]
+    }
+  }
+}

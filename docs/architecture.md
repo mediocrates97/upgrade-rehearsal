@@ -109,6 +109,13 @@ type Step interface {
 
 File name: `rehearsal.yaml`. API version: `rehearsal/v1alpha1`. Decoding is strict: an unknown field is an error. Relative file paths are resolved against the manifest's directory. Durations use Go syntax (`90s`, `5m`).
 
+Editors can use `schemas/rehearsal.v1alpha1.schema.json`. Add this as the first
+line of a manifest to enable YAML Language Server completion and checks:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mediocrates97/upgrade-rehearsal/main/schemas/rehearsal.v1alpha1.schema.json
+```
+
 ```yaml
 apiVersion: rehearsal/v1alpha1
 kind: Rehearsal
