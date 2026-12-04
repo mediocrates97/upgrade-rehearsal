@@ -42,6 +42,9 @@ flowchart LR
 7. **Teardown.** Always remove the environment, including volumes, unless the user passed `--keep-on-failure` and the path failed.
 
 The first failing step stops the path. The result records the phase, the hop and the step.
+The runner records skipped later phases after a failure and uses a separate
+cleanup context for teardown, including when the path context has timed out.
+Install, upgrade and whole-path timeouts are enforced with contexts.
 
 A path ends in one of four states:
 
