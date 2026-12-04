@@ -113,6 +113,10 @@ failure.
 exit is a result with its exit code; failure to start or cancellation is a
 runner error. It caps each captured output stream at 1 MiB. On cancellation,
 it sends an interrupt and kills the process after a two-second grace period.
+Step outcomes use `passed` when expectations match, `failed` when a completed
+check has the wrong answer, and `error` when the check cannot run. They carry
+duration, a message, and at most 512 bytes of output excerpt. Step lists run
+in order and stop at the first non-passing outcome.
 
 ## Manifest
 
