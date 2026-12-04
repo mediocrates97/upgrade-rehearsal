@@ -145,3 +145,9 @@ through the container's `env` executable; no shell interprets the command.
 
 All durations, including `health.timeout`, must be positive. The strings in
 `redact` name sensitive values to remove from captured output and reports.
+The runner masks the current values of those environment variables, values
+whose variable names contain `PASSWORD`, `SECRET`, `TOKEN`, or `KEY`, and URL
+user information in progress messages, results, logs, and failure bundles.
+It also checks environment maps in manifest steps. This is best-effort exact
+value matching: transformed, encoded, or unknown secrets may remain. Avoid
+putting credentials in commands and query text.

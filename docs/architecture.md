@@ -49,6 +49,8 @@ On a failed path, diagnostics are collected before teardown into
 `<out>/<path-id>/`: logs, Compose service status, the resolved manifest,
 phase timeline and step excerpts. Collection has its own short timeout and
 its errors are recorded without replacing the path failure.
+Captured messages, target logs, step output and serialized bundles pass through
+the same redactor before they are emitted or written.
 
 A path ends in one of four states:
 
