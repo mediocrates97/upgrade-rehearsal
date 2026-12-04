@@ -1,8 +1,10 @@
 # Upgrade Rehearsal
 
-Upgrade Rehearsal is a planned Go command-line tool for testing upgrades of self-hosted software with data before customers encounter broken paths.
+[![CI](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml/badge.svg)](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-**Status: Pre-alpha. There is nothing to install yet.**
+Upgrade Rehearsal is an early Go command-line project intended to test upgrades of self-hosted software with data before customers encounter broken paths.
+
+**Status: Pre-alpha. Only the `version` command exists; upgrade rehearsals are not implemented yet.**
 
 ## The problem
 
@@ -44,6 +46,7 @@ The planned reports will distinguish a product failure from an environment error
 - [Charter](docs/charter.md): the problem, audience, goals, and limits.
 - [Architecture](docs/architecture.md): the planned design and manifest.
 - [Roadmap](docs/roadmap.md): segments and milestones.
+- [Development guide](docs/development.md): local commands, tests, CI, and dependencies.
 
 ## Contributing
 
