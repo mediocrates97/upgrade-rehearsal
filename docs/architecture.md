@@ -232,6 +232,10 @@ Version order comes from the manifest list. The planner never parses version str
 | `rehearse doctor` | Check that the required tools are installed and working |
 | `rehearse version` | Print version, commit, build date and Go version |
 
+`rehearse validate` uses `rehearsal.yaml` in the current directory when `-f`
+is omitted. It prints one `path: message` diagnostic per problem to standard
+error and exits with code 2 for an invalid manifest.
+
 Results go to standard output, diagnostics to standard error.
 
 Exit codes:
