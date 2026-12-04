@@ -41,6 +41,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, info buil
 		},
 	})
 	root.AddCommand(newValidateCommand())
+	root.AddCommand(newPlanCommand())
 	if err := root.ExecuteContext(ctx); err != nil {
 		var result validationExit
 		if errors.As(err, &result) {

@@ -245,6 +245,9 @@ stop equal to a path's source or target does not add a duplicate hop.
 `rehearse validate` uses `rehearsal.yaml` in the current directory when `-f`
 is omitted. It prints one `path: message` diagnostic per problem to standard
 error and exits with code 2 for an invalid manifest.
+`rehearse plan` has the same file default and diagnostics. Its text output is
+an aligned table with ID, FROM, TO, and HOPS columns. `-o json` emits an array
+of objects with `id`, `from`, `to`, and `hops` fields.
 
 Results go to standard output, diagnostics to standard error.
 
