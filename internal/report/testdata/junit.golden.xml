@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="sample app" tests="4" failures="1" errors="1" skipped="1" time="60.000" timestamp="2026-12-05T12:00:00Z">
+    <properties>
+      <property name="toolVersion" value="v0.1.0"></property>
+      <property name="targetType" value="compose"></property>
+      <property name="strategy" value="direct"></property>
+      <property name="versions" value="1, 1.5, 2"></property>
+      <property name="manifestSHA256" value="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"></property>
+    </properties>
+    <testcase name="path-0-2" classname="sample app" time="1.000">
+      <failure message="assertions hop 2 step row count: expected 3, got 2">expected 3, got 2</failure>
+    </testcase>
+    <testcase name="path-1-2" classname="sample app" time="0.000"></testcase>
+    <testcase name="path-error" classname="sample app" time="0.000">
+      <error message="upgrade hop 1: image unavailable">image unavailable</error>
+    </testcase>
+    <testcase name="path-skipped" classname="sample app" time="0.000">
+      <skipped></skipped>
+    </testcase>
+  </testsuite>
+</testsuites>
