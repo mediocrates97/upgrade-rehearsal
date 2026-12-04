@@ -34,7 +34,7 @@ func newPlanCommand() *cobra.Command {
 		}
 		code := planFile(cmd.Context(), path, format, cmd.OutOrStdout(), cmd.ErrOrStderr())
 		if code != 0 {
-			return validationExit(code)
+			return commandExit(code)
 		}
 		return nil
 	}

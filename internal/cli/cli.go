@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/mediocrates97/upgrade-rehearsal/internal/buildinfo"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/execx"
 )
 
 // Run executes the CLI with explicit streams and returns a process exit code.
@@ -42,8 +43,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, info buil
 	})
 	root.AddCommand(newValidateCommand())
 	root.AddCommand(newPlanCommand())
+	root.AddCommand(newDoctorCommand(execx.Real{}))
 	if err := root.ExecuteContext(ctx); err != nil {
-		var result validationExit
+		var result commandExit
 		if errors.As(err, &result) {
 			return int(result)
 		}
