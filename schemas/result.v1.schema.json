@@ -51,12 +51,13 @@
     },
     "path": {
       "type": "object", "additionalProperties": false,
-      "required": ["id", "from", "to", "stops", "state", "phases"],
+      "required": ["id", "from", "to", "stops", "requiredStops", "state", "phases"],
       "properties": {
         "id": {"type": "string"},
         "from": {"type": "string"},
         "to": {"type": "string"},
         "stops": {"type": "array", "items": {"type": "string"}},
+        "requiredStops": {"type": "array", "items": {"type": "string"}},
         "state": {"$ref": "#/$defs/state"},
         "failedPhase": {"type": "string"},
         "failedHop": {"type": "integer"},

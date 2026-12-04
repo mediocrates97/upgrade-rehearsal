@@ -20,7 +20,7 @@ import (
 )
 
 func fixedResult() Result {
-	m := &manifest.Manifest{Metadata: manifest.Metadata{Name: "sample app"}, Target: manifest.Target{Type: "compose"}, Paths: manifest.Paths{Strategy: "direct"}, Versions: []string{"1", "1.5", "2"}}
+	m := &manifest.Manifest{Metadata: manifest.Metadata{Name: "sample app"}, Target: manifest.Target{Type: "compose"}, Paths: manifest.Paths{Strategy: "direct", RequiredStops: []string{"1.5"}}, Versions: []string{"1", "1.5", "2"}}
 	planned := []plan.Path{{ID: "path-0-2", From: "1", To: "2", Hops: []string{"1.5", "2"}}, {ID: "path-1-2", From: "1.5", To: "2", Hops: []string{"2"}}}
 	outcomes := []runner.PathResult{{ID: "path-1-2", From: "1.5", To: "2", Status: runner.Passed}, {ID: "path-0-2", From: "1", To: "2", Status: runner.Failed, FailurePhase: "assertions", FailureHop: 2, FailureStep: "row count", Message: "expected 3, got 2", BundleDir: "out/path-0-2", Phases: []runner.PhaseResult{{Name: "assertions", Version: "2", Hop: 2, Status: runner.Failed, Duration: time.Second, Steps: []step.Outcome{{Name: "row count", Status: step.Failed, Duration: time.Millisecond, Message: "expected 3, got 2", Excerpt: "2"}}}}}}
 	instant := time.Date(2026, time.December, 5, 12, 0, 0, 0, time.UTC)
