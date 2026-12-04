@@ -114,12 +114,13 @@ type Exec struct {
 
 // SQL describes a statement or file run inside a database service.
 type SQL struct {
-	Service  string `yaml:"service"`
-	User     string `yaml:"user"`
-	Database string `yaml:"database"`
-	File     string `yaml:"file"`
-	Query    string `yaml:"query"`
-	Expect   string `yaml:"expect"`
+	Service  string            `yaml:"service"`
+	User     string            `yaml:"user"`
+	Database string            `yaml:"database"`
+	File     string            `yaml:"file"`
+	Query    string            `yaml:"query"`
+	Expect   string            `yaml:"expect"`
+	Env      map[string]string `yaml:"env"`
 }
 
 // Timeouts bound each stage and the whole path.

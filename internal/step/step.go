@@ -127,7 +127,11 @@ func New(spec manifest.Step) (Step, error) {
 			return nil, err
 		}
 	case spec.SQL != nil:
-		step.action = sqlAction{spec: *spec.SQL}
+		var err error
+		step.action, err = newSQLAction(*spec.SQL)
+		if err != nil {
+			return nil, err
+		}
 	}
 	return step, nil
 }

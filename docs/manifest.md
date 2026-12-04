@@ -117,10 +117,13 @@ and guidance on choosing a strategy.
 | `*.sql.file` | file path | one of file or query | — | `seed/customers.sql` |
 | `*.sql.query` | string | one of file or query | — | `select count(*) from customers` |
 | `*.sql.expect` | string | no | empty | `3` |
+| `*.sql.env` | string map | no | empty | `{PGPASSWORD: secret}` |
 
 `*` stands for an item in `health.checks`, `seed`, either hook list, or
 `assertions`. Each step needs a name and exactly one of `http`, `exec`, or
 `sql`. A SQL action uses exactly one of `file` or `query`.
+SQL runs PostgreSQL `psql` inside the named service. A file is streamed to
+standard input; a query's trimmed output is compared with `expect`.
 An HTTP step sends one request and may follow redirects on the same host; it
 blocks redirects to another host. Health retries happen outside the step.
 An exec step runs inside `service` when it is set, or on the host when omitted.
