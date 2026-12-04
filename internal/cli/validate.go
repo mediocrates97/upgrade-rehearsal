@@ -40,28 +40,33 @@ func newValidateCommand() *cobra.Command {
 }
 
 func validateFile(ctx context.Context, path string, stderr io.Writer) int {
+	_, code := validatedManifest(ctx, path, stderr)
+	return code
+}
+
+func validatedManifest(ctx context.Context, path string, stderr io.Writer) (*manifest.Manifest, int) {
 	if err := ctx.Err(); err != nil {
 		if _, writeErr := fmt.Fprintf(stderr, "manifest: %s\n", err); writeErr != nil {
-			return 3
+			return nil, 3
 		}
-		return 2
+		return nil, 2
 	}
 	m, err := manifest.Load(path)
 	if err != nil {
 		message := strings.ReplaceAll(err.Error(), "\n", "; ")
 		if _, writeErr := fmt.Fprintf(stderr, "manifest: %s\n", message); writeErr != nil {
-			return 3
+			return nil, 3
 		}
-		return 2
+		return nil, 2
 	}
 	problems := m.Validate()
 	for _, problem := range problems {
 		if _, err := fmt.Fprintln(stderr, problem.Error()); err != nil {
-			return 3
+			return nil, 3
 		}
 	}
 	if len(problems) > 0 {
-		return 2
+		return nil, 2
 	}
-	return 0
+	return m, 0
 }
