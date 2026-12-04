@@ -1,6 +1,7 @@
 // Copyright The Upgrade Rehearsal Authors
 // SPDX-License-Identifier: Apache-2.0
 
+// Package main connects process I/O to the testable CLI.
 package main
 
 import (
