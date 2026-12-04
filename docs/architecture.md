@@ -318,6 +318,8 @@ durations in JSON are nanoseconds. The public shape is checked against
   The scenario box states that a pass covers that scenario only. Text labels
   accompany state colours, and template escaping covers manifest and step text.
 - **Markdown:** a "supported upgrade paths" table that a project can paste into its documentation.
+  It shows required stops separately from other stepwise hops, plus result
+  and rehearsal date, followed by the generating tool and scenario.
 
 Every report states the scenario it covers, so a pass is not mistaken for a general guarantee.
 
