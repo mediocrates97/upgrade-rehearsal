@@ -30,7 +30,7 @@ fmt: ## Format Go source files
 	golangci-lint fmt
 
 format-check: ## Check Go formatting without changing files
-	@diff="$$(golangci-lint fmt --diff)"; if [ -n "$$diff" ]; then printf '%s\n' "$$diff"; exit 1; fi
+	@diff="$$(golangci-lint fmt --diff)" || exit; if [ -n "$$diff" ]; then printf '%s\n' "$$diff"; exit 1; fi
 
 lint: ## Run the pinned golangci-lint version
 	@installed="$$(golangci-lint version | awk '{print $$4}')"; test "$$installed" = "$(LINT_VERSION)" || { echo "golangci-lint $(LINT_VERSION) required, found $$installed" >&2; exit 1; }
