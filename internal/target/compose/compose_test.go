@@ -1,0 +1,130 @@
+// Copyright The Upgrade Rehearsal Authors
+// SPDX-License-Identifier: Apache-2.0
+
+package compose
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/mediocrates97/upgrade-rehearsal/internal/execx"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/target"
+)
+
+func testConfig() Config {
+	return Config{ManifestDir: "/tmp/rehearsal", File: "compose.yaml", VersionEnv: "APP_VERSION", PathID: "path-0-1", InstallTimeout: time.Minute, UpgradeTimeout: 2 * time.Minute}
+}
+
+func TestComposeCommands(t *testing.T) {
+	fake := &execx.Fake{Responses: []execx.Response{
+		{Result: execx.Result{ExitCode: 0}}, // install pull
+		{Result: execx.Result{ExitCode: 0}}, // install up
+		{Result: execx.Result{ExitCode: 0}}, // upgrade pull
+		{Result: execx.Result{ExitCode: 0}}, // upgrade up
+		{Result: execx.Result{ExitCode: 0, Stdout: []byte("1\n2\n")}},
+		{Result: execx.Result{ExitCode: 0, Stdout: []byte("out\n"), Stderr: []byte("err\n")}},
+		{Result: execx.Result{ExitCode: 0}}, // teardown
+	}}
+	instance, err := newWithProject(fake, testConfig(), "rehearse-path-0-1-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := instance.Install(ctx, "1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := instance.Upgrade(ctx, "2"); err != nil {
+		t.Fatal(err)
+	}
+	stdin := strings.NewReader("input")
+	result, err := instance.Exec(ctx, "app", []string{"cat", "/data/versions"}, stdin)
+	if err != nil || string(result.Stdout) != "1\n2\n" {
+		t.Errorf("Exec result = %+v, err = %v", result, err)
+	}
+	var logs bytes.Buffer
+	if err := instance.Logs(ctx, &logs); err != nil || logs.String() != "out\nerr\n" {
+		t.Errorf("Logs = %q, err = %v", logs.String(), err)
+	}
+	if err := instance.Teardown(ctx); err != nil {
+		t.Fatal(err)
+	}
+	prefix := []string{"compose", "-p", "rehearse-path-0-1-test", "-f", "/tmp/rehearsal/compose.yaml", "--project-directory", "/tmp/rehearsal"}
+	wantActions := [][]string{
+		{"pull"},
+		{"up", "-d", "--wait"},
+		{"pull"},
+		{"up", "-d", "--wait"},
+		{"exec", "-T", "app", "cat", "/data/versions"},
+		{"logs", "--no-color", "--timestamps"},
+		{"down", "--volumes", "--remove-orphans"},
+	}
+	if len(fake.Calls) != len(wantActions) {
+		t.Fatalf("got %d calls, want %d", len(fake.Calls), len(wantActions))
+	}
+	for i, call := range fake.Calls {
+		wantArgs := append(append([]string(nil), prefix...), wantActions[i]...)
+		if diff := cmp.Diff(wantArgs, call.Args); diff != "" {
+			t.Errorf("call %d args mismatch (-want +got):\n%s", i, diff)
+		}
+		version := "1"
+		if i >= 2 {
+			version = "2"
+		}
+		if call.Program != "docker" || call.Dir != "/tmp/rehearsal" || !cmp.Equal(call.Env, []string{"APP_VERSION=" + version}) {
+			t.Errorf("call %d command = %+v", i, call)
+		}
+	}
+	if fake.Calls[4].Stdin != stdin {
+		t.Error("Exec stdin was not forwarded")
+	}
+}
+
+func TestComposeFailureKinds(t *testing.T) {
+	tests := []struct {
+		name      string
+		responses []execx.Response
+		wantKind  target.FailureKind
+		wantText  string
+	}{
+		{name: "missing image", responses: []execx.Response{{Result: execx.Result{ExitCode: 1, Stderr: []byte("image not found")}}}, wantKind: target.EnvironmentFailure, wantText: `version "missing"`},
+		{name: "failed upgrade", responses: []execx.Response{{Result: execx.Result{ExitCode: 0}}, {Result: execx.Result{ExitCode: 1, Stderr: []byte("service unhealthy")}}}, wantKind: target.ApplicationFailure, wantText: "service unhealthy"},
+		{name: "runner error", responses: []execx.Response{{Result: execx.Result{ExitCode: 0}}, {Err: errors.New("docker unavailable")}}, wantKind: target.EnvironmentFailure, wantText: "docker unavailable"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := &execx.Fake{Responses: tt.responses}
+			instance, err := newWithProject(fake, testConfig(), "rehearse-test")
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = instance.Install(context.Background(), "missing")
+			var failure *target.Failure
+			if !errors.As(err, &failure) || failure.Kind != tt.wantKind || !strings.Contains(err.Error(), tt.wantText) {
+				t.Errorf("failure = %v, want kind %q and text %q", err, tt.wantKind, tt.wantText)
+			}
+		})
+	}
+}
+
+func TestProjectNamesAreUniqueAndSafe(t *testing.T) {
+	config := testConfig()
+	config.PathID = "strange/path#1"
+	first, err := New(&execx.Fake{}, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := New(&execx.Fake{}, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.ProjectName() == second.ProjectName() || !regexp.MustCompile(`^rehearse-[a-z0-9-]+$`).MatchString(first.ProjectName()) {
+		t.Errorf("unsafe or repeated project names: %q, %q", first.ProjectName(), second.ProjectName())
+	}
+}
