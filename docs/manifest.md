@@ -1,0 +1,125 @@
+# Manifest reference
+
+Save this complete minimal manifest as `rehearsal.yaml` next to your Compose
+file, then run `rehearse validate`. At least one version must precede the
+target version; the default source selector uses all older versions.
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mediocrates97/upgrade-rehearsal/main/schemas/rehearsal.v1alpha1.schema.json
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: my-app
+versions: ["1.0", "2.0"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+```
+
+The schema header enables YAML Language Server completion and structural
+checks. `rehearse validate` also checks version order, referenced files and
+other semantic rules. Paths in `file` fields are relative to the manifest's
+directory. Durations use Go notation, such as `90s`, `2m`, or `1h30m`.
+
+In the tables, **conditional** means required when the containing block is
+selected. A dash means there is no default; optional fields can be omitted.
+The examples are short values to place at the indicated YAML path.
+
+## Identity and versions
+
+| Field | Type | Required | Default | Example |
+|---|---|---|---|---|
+| `apiVersion` | string | yes | — | `rehearsal/v1alpha1` |
+| `kind` | string | yes | — | `Rehearsal` |
+| `metadata` | object | yes | — | `name: my-app` |
+| `metadata.name` | string | yes | — | `my-app` |
+| `versions` | nonempty list of unique strings | yes | — | `["1.0", "2.0"]` |
+
+List versions oldest first. Version labels are compared by position in this
+list; they do not have to follow semantic version syntax.
+
+## Target
+
+| Field | Type | Required | Default | Example |
+|---|---|---|---|---|
+| `target` | object | yes | — | `type: compose` |
+| `target.type` | `compose` or `helm` | yes | — | `compose` |
+| `target.compose` | object | conditional: Compose | — | `file: compose.yaml` |
+| `target.compose.file` | file path | conditional: Compose | — | `compose.yaml` |
+| `target.compose.versionEnv` | string | conditional: Compose | — | `APP_VERSION` |
+| `target.helm` | object | conditional: Helm | — | `chart: ./chart` |
+| `target.helm.chart` | string or local path | no | — | `./chart` |
+| `target.helm.context` | string | no | — | `kind-rehearse` |
+| `target.helm.versionMode` | `chart` or `image-tag` | no | — | `image-tag` |
+| `target.helm.imageTagKey` | string | no | — | `image.tag` |
+
+Exactly one target block must match `target.type`. The Helm shape is reserved
+for a later release: it decodes and appears in the schema, but validation
+reports that Helm is not yet supported.
+
+## Upgrade paths
+
+| Field | Type | Required | Default | Example |
+|---|---|---|---|---|
+| `paths` | object | no | defaults below | `strategy: stepwise` |
+| `paths.to` | listed version string | no | last `versions` entry | `"2.0"` |
+| `paths.from` | object | no | all older versions | `last: 2` |
+| `paths.from.last` | positive integer | selector | — | `2` |
+| `paths.from.all` | boolean | selector | `true` when no selector is given | `true` |
+| `paths.from.versions` | list of listed version strings | selector | — | `["1.0"]` |
+| `paths.strategy` | `direct` or `stepwise` | no | `direct` | `stepwise` |
+| `paths.requiredStops` | list of listed version strings | no | empty | `["1.5"]` |
+
+Use one `paths.from` selector. Every source must precede `paths.to`. Explicit
+source versions and required stops follow the order of `versions`; required
+stops also precede the target. `direct` hops from each source toward the
+target, including required stops. `stepwise` visits each intermediate version.
+
+## Health, steps and hooks
+
+| Field | Type | Required | Default | Example |
+|---|---|---|---|---|
+| `health` | object | no | defaults below | `timeout: 2m` |
+| `health.timeout` | Go duration | no | `2m` | `90s` |
+| `health.checks` | list of steps | no | empty | `- name: api is up` |
+| `seed` | list of steps | no | empty | `- name: add customers` |
+| `hooks` | object | no | empty | `beforeUpgrade: []` |
+| `hooks.beforeUpgrade` | list of steps | no | empty | `- name: backup` |
+| `hooks.afterUpgrade` | list of steps | no | empty | `- name: migrate` |
+| `assertions` | list of steps | no | empty | `- name: customers survived` |
+| `*.name` | string | conditional: every step | — | `api is up` |
+| `*.http` | object | one action per step | — | `url: http://localhost:8080/healthz` |
+| `*.http.url` | absolute HTTP(S) URL | conditional: HTTP | — | `http://localhost:8080/healthz` |
+| `*.http.status` | integer | no | `0` | `200` |
+| `*.http.bodyContains` | string | no | empty | `ready` |
+| `*.exec` | object | one action per step | — | `service: app` |
+| `*.exec.service` | string | conditional: exec | — | `app` |
+| `*.exec.command` | nonempty string list | conditional: exec | — | `["/app/demo", "status"]` |
+| `*.exec.exitCode` | integer | no | `0` | `0` |
+| `*.exec.stdoutContains` | string | no | empty | `ready` |
+| `*.sql` | object | one action per step | — | `service: db` |
+| `*.sql.service` | string | conditional: SQL | — | `db` |
+| `*.sql.user` | string | no | empty | `app` |
+| `*.sql.database` | string | no | empty | `app` |
+| `*.sql.file` | file path | one of file or query | — | `seed/customers.sql` |
+| `*.sql.query` | string | one of file or query | — | `select count(*) from customers` |
+| `*.sql.expect` | string | no | empty | `3` |
+
+`*` stands for an item in `health.checks`, `seed`, either hook list, or
+`assertions`. Each step needs a name and exactly one of `http`, `exec`, or
+`sql`. A SQL action uses exactly one of `file` or `query`.
+
+## Timeouts and redaction
+
+| Field | Type | Required | Default | Example |
+|---|---|---|---|---|
+| `timeouts` | object | no | defaults below | `path: 45m` |
+| `timeouts.install` | positive Go duration | no | `5m` | `8m` |
+| `timeouts.upgrade` | positive Go duration | no | `10m` | `12m` |
+| `timeouts.path` | positive Go duration | no | `30m` | `45m` |
+| `redact` | list of strings | no | empty | `["POSTGRES_PASSWORD"]` |
+
+All durations, including `health.timeout`, must be positive. The strings in
+`redact` name sensitive values to remove from captured output and reports.
