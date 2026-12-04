@@ -104,6 +104,11 @@ type Step interface {
 ```
 
 `Teardown` must be safe to call more than once and after a failed `Install`.
+Target methods honor context cancellation. A target error carries an
+`application` or `environment` kind: the runner reports the first as `failed`
+and the second as `error`. Command launch failures and missing images are
+environment errors; a running application's failed upgrade is an application
+failure.
 `execx` invokes programs with argument slices, never a shell. A normal nonzero
 exit is a result with its exit code; failure to start or cancellation is a
 runner error. It caps each captured output stream at 1 MiB. On cancellation,
