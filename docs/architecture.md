@@ -182,6 +182,10 @@ redact:
 
 A step has a `name` and exactly one of `http`, `exec` or `sql`.
 
+When omitted, `paths.to` defaults to the last listed version, `paths.strategy` to `direct`, and `paths.from` to all older versions. Default timeouts are `health.timeout: 2m`, `timeouts.install: 5m`, `timeouts.upgrade: 10m`, and `timeouts.path: 30m`.
+
+The reserved Helm target block uses `chart`, `context`, `versionMode` (`chart` or `image-tag`), and `imageTagKey` (the Helm value name when using an image tag). Manifests with `target.type: helm` can be decoded but validation rejects them until the Helm target is implemented.
+
 ### Path strategies
 
 With versions `1.0.0, 1.1.0, 1.2.0, 2.0.0`, target `2.0.0` and all older versions selected:
