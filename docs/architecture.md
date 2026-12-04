@@ -291,6 +291,10 @@ standard error and a summary table to standard output, and writes
 flags select IDs from `plan`; `--fail-fast` skips later paths after a failure.
 `--keep-on-failure` retains a failed target for inspection. Interrupts cancel
 the active path, run teardown, and write the partial result.
+`--format` defaults to `json,html`; JUnit and Markdown are optional exports.
+`result.json` is always written so reports can be regenerated. `rehearse
+report` reads it without Docker, writes to standard output by default, and
+accepts `-o FILE` for file output.
 
 Results go to standard output, diagnostics to standard error.
 
@@ -355,6 +359,9 @@ Each row is an ADR in `docs/adr/`.
 | 6 | `result.json` is the source of truth; other formats render from it | Reports can be regenerated and new formats added without rerunning |
 | 7 | SQL steps run through the database's own CLI inside its container, PostgreSQL first | No database drivers in the binary and no published database port |
 | 8 | No telemetry and no network calls beyond the manifest | Trust; the tool runs inside other people's CI |
+| 9 | Use YAML organization Go YAML v4 | Maintained strict YAML decoding |
+| 10 | Use jsonschema v6 in schema tests | Check published editor schemas without a runtime dependency |
+| 11 | Always write `result.json` for a run | Preserve the source of truth when callers select only CI or human-readable exports |
 
 ## Out of scope for now
 

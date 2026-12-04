@@ -100,3 +100,21 @@ func JSON(result Result) ([]byte, error) {
 	}
 	return append(data, '\n'), nil
 }
+
+// Decode reads a saved result and rejects unsupported report versions.
+func Decode(data []byte) (Result, error) {
+	var header struct {
+		ReportVersion int `json:"reportVersion"`
+	}
+	if err := json.Unmarshal(data, &header); err != nil {
+		return Result{}, fmt.Errorf("decode result.json: %w", err)
+	}
+	if header.ReportVersion != Version {
+		return Result{}, fmt.Errorf("reportVersion %d is not supported; expected %d", header.ReportVersion, Version)
+	}
+	var result Result
+	if err := json.Unmarshal(data, &result); err != nil {
+		return Result{}, fmt.Errorf("decode result.json: %w", err)
+	}
+	return result, nil
+}
