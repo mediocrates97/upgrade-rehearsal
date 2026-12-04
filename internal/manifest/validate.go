@@ -5,6 +5,7 @@ package manifest
 
 import (
 	"fmt"
+	"net/http"
 	"net/url"
 	"os"
 	"regexp"
@@ -223,6 +224,22 @@ func (v *validator) steps(path string, steps []Step) {
 			parsed, err := url.Parse(step.HTTP.URL)
 			if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
 				v.add(prefix+".http.url", "provide an absolute http or https URL")
+			}
+			if step.HTTP.Method != "" {
+				if _, err := http.NewRequest(step.HTTP.Method, "http://example.test", nil); err != nil {
+					v.add(prefix+".http.method", "provide a valid HTTP method")
+				}
+			}
+			if step.HTTP.Status != 0 && (step.HTTP.Status < 100 || step.HTTP.Status > 599) {
+				v.add(prefix+".http.status", "use a status code from 100 to 599")
+			}
+			if step.HTTP.Timeout != nil {
+				v.duration(prefix+".http.timeout", step.HTTP.Timeout)
+			}
+			if step.HTTP.BodyMatches != "" {
+				if _, err := regexp.Compile(step.HTTP.BodyMatches); err != nil {
+					v.add(prefix+".http.bodyMatches", "provide a valid regular expression: "+err.Error())
+				}
 			}
 		}
 		if step.Exec != nil {

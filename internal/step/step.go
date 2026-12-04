@@ -40,11 +40,6 @@ type Outcome struct {
 	Excerpt  string
 }
 
-// HTTPClient is the part of an HTTP client steps need.
-type HTTPClient interface {
-	Do(request *http.Request) (*http.Response, error)
-}
-
 // Clock supplies time and cancellable waits for steps and the health gate.
 type Clock interface {
 	Now() time.Time
@@ -73,7 +68,7 @@ func (RealClock) Sleep(ctx context.Context, delay time.Duration) error {
 type Env struct {
 	Target      target.Target
 	Host        execx.Runner
-	HTTPClient  HTTPClient
+	HTTPClient  *http.Client
 	ManifestDir string
 	Clock       Clock
 }
@@ -126,7 +121,11 @@ func New(spec manifest.Step) (Step, error) {
 			return nil, err
 		}
 	case spec.HTTP != nil:
-		step.action = httpAction{spec: *spec.HTTP}
+		var err error
+		step.action, err = newHTTPAction(*spec.HTTP)
+		if err != nil {
+			return nil, err
+		}
 	case spec.SQL != nil:
 		step.action = sqlAction{spec: *spec.SQL}
 	}

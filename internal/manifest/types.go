@@ -90,9 +90,14 @@ type Step struct {
 
 // HTTP describes a request and its expected response.
 type HTTP struct {
-	URL          string `yaml:"url"`
-	Status       int    `yaml:"status"`
-	BodyContains string `yaml:"bodyContains"`
+	URL          string            `yaml:"url"`
+	Status       int               `yaml:"status"`
+	BodyContains string            `yaml:"bodyContains"`
+	Method       string            `yaml:"method"`
+	Headers      map[string]string `yaml:"headers"`
+	Body         string            `yaml:"body"`
+	Timeout      *Duration         `yaml:"timeout"`
+	BodyMatches  string            `yaml:"bodyMatches"`
 }
 
 // Exec describes a command in a target service.
