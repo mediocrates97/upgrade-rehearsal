@@ -62,14 +62,15 @@ type Factory func(plan.Path) (target.Target, error)
 
 // Config supplies dependencies and timeouts for one path.
 type Config struct {
-	Manifest    *manifest.Manifest
-	Factory     Factory
-	Env         step.Env
-	OnPhase     func(PhaseResult)
-	StepFactory func(manifest.Step) (step.Step, error)
-	HealthGate  func(context.Context, manifest.Health, step.Env) ([]step.Outcome, error)
-	OutDir      string
-	Redactor    *Redactor
+	Manifest      *manifest.Manifest
+	Factory       Factory
+	Env           step.Env
+	OnPhase       func(PhaseResult)
+	StepFactory   func(manifest.Step) (step.Step, error)
+	HealthGate    func(context.Context, manifest.Health, step.Env) ([]step.Outcome, error)
+	OutDir        string
+	Redactor      *Redactor
+	KeepOnFailure bool
 }
 
 // Run executes one path and always attempts teardown after target creation.
@@ -159,6 +160,20 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 		collect(&result, config.OutDir, config.Manifest, instance, redactor)
 	}
 	teardown := &phases[len(phases)-1]
+	if failed && config.KeepOnFailure && ctx.Err() == nil && pathCtx.Err() == nil {
+		teardown.Message = "kept failed target as requested"
+		if config.OnPhase != nil {
+			config.OnPhase(*teardown)
+		}
+		result.Phases = phases
+		if result.BundleDir != "" {
+			if err := WriteTimeline(result.BundleDir, result.Phases, redactor); err != nil {
+				result.CollectionError = redactor.Clean(err.Error())
+			}
+		}
+		redactor.RedactResult(&result)
+		return result
+	}
 	started := time.Now()
 	cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 30*time.Second)
 	err = instance.Teardown(cleanupCtx)

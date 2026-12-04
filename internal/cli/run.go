@@ -1,0 +1,180 @@
+// Copyright The Upgrade Rehearsal Authors
+// SPDX-License-Identifier: Apache-2.0
+
+package cli
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"text/tabwriter"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/mediocrates97/upgrade-rehearsal/internal/execx"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/manifest"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/plan"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/runner"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/step"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/target"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/target/compose"
+)
+
+type runOptions struct {
+	out           string
+	paths         []string
+	failFast      bool
+	keepOnFailure bool
+}
+
+type targetMaker func(*manifest.Manifest, plan.Path, string) (target.Target, error)
+
+type runResult struct {
+	ReportVersion string              `json:"reportVersion"`
+	Paths         []runner.PathResult `json:"paths"`
+}
+
+func newRunCommand() *cobra.Command {
+	cmd := &cobra.Command{Use: "run", Short: "Run upgrade rehearsal paths", Args: cobra.NoArgs}
+	cmd.Flags().StringP("file", "f", "rehearsal.yaml", "manifest file")
+	cmd.Flags().String("out", "./rehearsal-out", "result directory")
+	cmd.Flags().StringArray("path", nil, "run only this path ID; repeat to select more")
+	cmd.Flags().Bool("fail-fast", false, "skip remaining paths after a failure")
+	cmd.Flags().Bool("keep-on-failure", false, "keep a failed target for inspection")
+	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		file, _ := cmd.Flags().GetString("file")
+		out, _ := cmd.Flags().GetString("out")
+		paths, _ := cmd.Flags().GetStringArray("path")
+		failFast, _ := cmd.Flags().GetBool("fail-fast")
+		keep, _ := cmd.Flags().GetBool("keep-on-failure")
+		code := runFile(cmd.Context(), file, runOptions{out: out, paths: paths, failFast: failFast, keepOnFailure: keep}, cmd.OutOrStdout(), cmd.ErrOrStderr(), composeTarget)
+		if code != 0 {
+			return commandExit(code)
+		}
+		return nil
+	}
+	return cmd
+}
+
+func composeTarget(m *manifest.Manifest, path plan.Path, dir string) (target.Target, error) {
+	if m.Target.Compose == nil {
+		return nil, fmt.Errorf("target.compose: provide a Compose target")
+	}
+	return compose.New(execx.Real{}, compose.Config{ManifestDir: dir, File: m.Target.Compose.File, VersionEnv: m.Target.Compose.VersionEnv, PathID: path.ID, InstallTimeout: runnerTimeout(m.Timeouts.Install), UpgradeTimeout: runnerTimeout(m.Timeouts.Upgrade)})
+}
+
+func runnerTimeout(value *manifest.Duration) time.Duration {
+	if value == nil {
+		return 0
+	}
+	return time.Duration(*value)
+}
+
+func runFile(ctx context.Context, file string, opts runOptions, stdout, stderr io.Writer, maker targetMaker) int {
+	m, code := validatedManifest(ctx, file, stderr)
+	if code != 0 {
+		return code
+	}
+	paths, err := plan.Expand(m)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 2
+	}
+	selected := make(map[string]bool, len(opts.paths))
+	available := make(map[string]bool, len(paths))
+	for _, path := range paths {
+		available[path.ID] = true
+	}
+	for _, id := range opts.paths {
+		if !available[id] {
+			_, _ = fmt.Fprintf(stderr, "path: unknown ID %q; use rehearse plan to list paths\n", id)
+			return 2
+		}
+		selected[id] = true
+	}
+	if opts.out == "" {
+		_, _ = fmt.Fprintln(stderr, "out: provide a result directory")
+		return 2
+	}
+	if err := os.MkdirAll(opts.out, 0o700); err != nil {
+		_, _ = fmt.Fprintf(stderr, "create output directory: %v\n", err)
+		return 3
+	}
+	dir, err := filepath.Abs(filepath.Dir(file))
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "resolve manifest directory: %v\n", err)
+		return 3
+	}
+	results := runResult{ReportVersion: "v1alpha1", Paths: make([]runner.PathResult, 0, len(paths))}
+	redactor := runner.NewRedactor(m, os.Environ())
+	stop := false
+	for _, path := range paths {
+		if len(selected) > 0 && !selected[path.ID] {
+			continue
+		}
+		if stop || ctx.Err() != nil {
+			results.Paths = append(results.Paths, runner.PathResult{ID: path.ID, From: redactor.Clean(path.From), To: redactor.Clean(path.To), Status: runner.Skipped})
+			continue
+		}
+		result := runner.Run(ctx, path, runner.Config{Manifest: m, Factory: func(path plan.Path) (target.Target, error) { return maker(m, path, dir) }, Env: step.Env{ManifestDir: dir, Host: execx.Real{}}, OutDir: opts.out, Redactor: redactor, KeepOnFailure: opts.keepOnFailure, OnPhase: func(phase runner.PhaseResult) {
+			_, _ = fmt.Fprintf(stderr, "%s %s %s %s\n", path.ID, phase.Name, phase.Version, phase.Status)
+		}})
+		results.Paths = append(results.Paths, result)
+		if (opts.failFast && result.Status != runner.Passed) || ctx.Err() != nil {
+			stop = true
+		}
+	}
+	if err := writeRunResult(opts.out, results); err != nil {
+		_, _ = fmt.Fprintf(stderr, "write result.json: %v\n", err)
+		return 3
+	}
+	if err := printRunSummary(stdout, results.Paths); err != nil {
+		return 3
+	}
+	return exitForPaths(results.Paths, ctx.Err())
+}
+
+func writeRunResult(out string, result runResult) error {
+	data, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		return fmt.Errorf("encode result: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(out, "result.json"), append(data, '\n'), 0o600); err != nil {
+		return fmt.Errorf("write result.json: %w", err)
+	}
+	return nil
+}
+
+func printRunSummary(out io.Writer, paths []runner.PathResult) error {
+	writer := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	if _, err := fmt.Fprintln(writer, "ID\tFROM\tTO\tSTATUS\tFAILURE"); err != nil {
+		return err
+	}
+	for _, path := range paths {
+		failure := strings.TrimSpace(path.FailurePhase + " " + path.FailureStep)
+		if _, err := fmt.Fprintf(writer, "%s\t%s\t%s\t%s\t%s\n", path.ID, path.From, path.To, path.Status, failure); err != nil {
+			return err
+		}
+	}
+	return writer.Flush()
+}
+
+func exitForPaths(paths []runner.PathResult, interrupted error) int {
+	failed, errors := false, interrupted != nil
+	for _, path := range paths {
+		failed = failed || path.Status == runner.Failed
+		errors = errors || path.Status == runner.Error
+	}
+	if failed {
+		return 1
+	}
+	if errors {
+		return 3
+	}
+	return 0
+}

@@ -285,6 +285,12 @@ of objects with `id`, `from`, `to`, and `hops` fields.
 `rehearse doctor` checks the Docker CLI, Compose plugin, and daemon separately.
 It prints each check and a remedy for failures, exiting 0 only when all three
 work and 3 otherwise.
+`rehearse run` executes selected paths sequentially, prints phase progress to
+standard error and a summary table to standard output, and writes
+`result.json` under `--out` (default `./rehearsal-out`). Repeated `--path`
+flags select IDs from `plan`; `--fail-fast` skips later paths after a failure.
+`--keep-on-failure` retains a failed target for inspection. Interrupts cancel
+the active path, run teardown, and write the partial result.
 
 Results go to standard output, diagnostics to standard error.
 

@@ -43,6 +43,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, info buil
 	})
 	root.AddCommand(newValidateCommand())
 	root.AddCommand(newPlanCommand())
+	root.AddCommand(newRunCommand())
 	root.AddCommand(newDoctorCommand(execx.Real{}))
 	if err := root.ExecuteContext(ctx); err != nil {
 		var result commandExit

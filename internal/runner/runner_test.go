@@ -108,3 +108,11 @@ func TestInstallTimeoutStillTeardown(t *testing.T) {
 		t.Errorf("result = %+v, teardown = %d", result, fake.teardown)
 	}
 }
+
+func TestKeepOnFailureSkipsTeardown(t *testing.T) {
+	fake := &fakeTarget{fail: "install"}
+	result := Run(context.Background(), plan.Path{ID: "p", From: "1", To: "2", Hops: []string{"2"}}, Config{Manifest: &manifest.Manifest{}, Factory: func(plan.Path) (target.Target, error) { return fake, nil }, KeepOnFailure: true})
+	if result.Status != Failed || result.Phases[len(result.Phases)-1].Status != Skipped || fake.teardown != 0 {
+		t.Errorf("result = %+v, teardown = %d", result, fake.teardown)
+	}
+}
