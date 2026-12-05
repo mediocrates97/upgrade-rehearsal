@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Engineering Desk</title>
+    <link>http://fixture:8000/engineering/</link>
+    <description>Synthetic editorial feed</description>
+    <item><guid>http://fixture:8000/articles/engineering/1</guid><link>http://fixture:8000/articles/engineering/1</link><title>東京 bridge inspections</title><description>Field notes 1 — café, 東京.</description></item>
+    <item><guid>http://fixture:8000/articles/engineering/2</guid><link>http://fixture:8000/articles/engineering/2</link><title>Power checks</title><description>Field notes 2 — café, 東京.</description></item>
+    <item><guid>http://fixture:8000/articles/engineering/3</guid><link>http://fixture:8000/articles/engineering/3</link><title>Field notebook</title><description>Field notes 3 — café, 東京.</description></item>
+    <item><guid>http://fixture:8000/articles/engineering/4</guid><link>http://fixture:8000/articles/engineering/4</link><title>Tide measurements</title><description>Field notes 4 — café, 東京.</description></item>
+    <item><guid>http://fixture:8000/articles/engineering/5</guid><link>http://fixture:8000/articles/engineering/5</link><title>Quarterly maintenance</title><description>Field notes 5 — café, 東京.</description></item>
+    <item><guid>http://fixture:8000/articles/engineering/6</guid><link>http://fixture:8000/articles/engineering/6</link><title>Handoff with an intentionally longer title 🚆🚆🚆🚆🚆🚆🚆🚆</title><description></description></item>
+  </channel>
+</rss>

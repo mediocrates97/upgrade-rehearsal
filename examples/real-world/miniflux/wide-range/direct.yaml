@@ -1,0 +1,77 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: miniflux-wide-range
+versions:
+  - "2.2.9"
+  - "2.2.16"
+  - name: "2.2.18"
+    compose: {file: compose-local-feeds.yaml}
+  - name: "2.2.19"
+    compose: {file: compose-local-feeds.yaml}
+  - name: "2.3.0"
+    compose: {file: compose-local-feeds.yaml}
+  - name: "2.3.2"
+    compose: {file: compose-local-feeds.yaml}
+  - name: "2.3.3"
+    compose: {file: compose-local-feeds.yaml}
+  - name: "2.3.4"
+    compose: {file: compose-local-feeds.yaml}
+  - name: "2.3.6"
+    compose: {file: compose-local-feeds.yaml}
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  to: "2.3.6"
+  from: {all: true}
+  strategy: direct
+health:
+  timeout: 3m
+  checks:
+    - name: Miniflux HTTP health check
+      http:
+        url: http://127.0.0.1:18182/healthcheck
+        status: 200
+seed:
+  - name: seed users, subscriptions, categories, entry states and an API key
+    exec:
+      command: [python3, fixture.py, seed]
+  - name: verify old PostgreSQL row counts
+    sql: &counts
+      service: db
+      database: miniflux
+      user: miniflux
+      query: >-
+        SELECT (SELECT count(*) FROM users),
+        (SELECT count(*) FROM categories WHERE title LIKE 'Desk-%'),
+        (SELECT count(*) FROM feeds),
+        (SELECT count(*) FROM entries),
+        (SELECT count(*) FROM entries WHERE status = 'read'),
+        (SELECT count(*) FROM entries WHERE starred),
+        (SELECT count(*) FROM api_keys)
+      expect: "2|2|2|12|2|2|1"
+hooks:
+  beforeUpgrade:
+    - name: capture both users' original API data
+      exec:
+        command: [python3, fixture.py, save]
+assertions:
+  - name: refresh local feeds and compare snapshots using the original key
+    exec:
+      command: [python3, fixture.py, compare]
+  - name: verify upgraded PostgreSQL row counts
+    sql: *counts
+  - name: run Miniflux's built-in health check
+    exec:
+      service: miniflux
+      command: [/usr/bin/miniflux, -healthcheck, auto]
+  - name: confirm the running release
+    exec:
+      command: [python3, fixture.py, version, "2.3.6"]
+timeouts:
+  install: 5m
+  upgrade: 5m
+  path: 50m
