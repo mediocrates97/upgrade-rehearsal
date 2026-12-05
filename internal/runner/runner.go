@@ -5,10 +5,12 @@
 package runner
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/mediocrates97/upgrade-rehearsal/internal/manifest"
@@ -33,13 +35,15 @@ const (
 
 // PhaseResult records one stage of a path.
 type PhaseResult struct {
-	Name     string         `json:"name"`
-	Version  string         `json:"version,omitempty"`
-	Hop      int            `json:"hop,omitempty"`
-	Status   Status         `json:"status"`
-	Duration time.Duration  `json:"duration"`
-	Message  string         `json:"message,omitempty"`
-	Steps    []step.Outcome `json:"steps,omitempty"`
+	Name       string         `json:"name"`
+	Version    string         `json:"version,omitempty"`
+	Hop        int            `json:"hop,omitempty"`
+	Status     Status         `json:"status"`
+	Duration   time.Duration  `json:"duration"`
+	Message    string         `json:"message,omitempty"`
+	Steps      []step.Outcome `json:"steps,omitempty"`
+	Images     []target.Image `json:"images,omitempty"`
+	ImageError string         `json:"imageError,omitempty"`
 }
 
 // PathResult records every phase, including skipped phases after a failure.
@@ -131,6 +135,7 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 			}
 			phase.Status, phase.Message = classify(err, stageCtx.Err())
 			stageCancel()
+			collectImages(pathCtx, instance, phase)
 		case "health":
 			phase.Steps, err = healthGate(pathCtx, config.Manifest.Health, env)
 			phase.Status, phase.Message = classifySteps(phase.Steps, err)
@@ -201,6 +206,23 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 	}
 	redactor.RedactResult(&result)
 	return result
+}
+
+func collectImages(ctx context.Context, instance target.Target, phase *PhaseResult) {
+	inspector, ok := instance.(target.ImageInspector)
+	if !ok || ctx.Err() != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	images, err := inspector.Images(ctx)
+	slices.SortFunc(images, func(a, b target.Image) int {
+		return cmp.Or(cmp.Compare(a.Service, b.Service), cmp.Compare(a.Container, b.Container))
+	})
+	phase.Images = images
+	if err != nil {
+		phase.ImageError = err.Error()
+	}
 }
 
 func collect(result *PathResult, outDir string, m *manifest.Manifest, instance target.Target, redactor *Redactor) {

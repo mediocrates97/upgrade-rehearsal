@@ -86,7 +86,7 @@
       <div class="scroll">
         <table class="timeline">
           <thead><tr><th scope="col">Phase</th><th scope="col">Version</th><th scope="col">State and steps</th><th scope="col">Duration</th></tr></thead>
-          <tbody>{{range .Phases}}<tr><th scope="row">{{.Name}}{{if .Hop}} · hop {{.Hop}}{{end}}</th><td>{{.Version}}</td><td><span class="state {{.Status}}">{{.Status}}</span>{{if .Steps}}<ul class="steps">{{range .Steps}}<li>{{.Name}}: {{.Status}}{{if .Message}} — {{.Message}}{{end}}</li>{{end}}</ul>{{end}}</td><td>{{duration .Duration}}</td></tr>{{end}}</tbody>
+          <tbody>{{range .Phases}}<tr><th scope="row">{{.Name}}{{if .Hop}} · hop {{.Hop}}{{end}}</th><td>{{.Version}}</td><td><span class="state {{.Status}}">{{.Status}}</span>{{if .Steps}}<ul class="steps">{{range .Steps}}<li>{{.Name}}: {{.Status}}{{if .Message}} — {{.Message}}{{end}}</li>{{end}}</ul>{{end}}{{template "phaseImages" .}}</td><td>{{duration .Duration}}</td></tr>{{end}}</tbody>
         </table>
       </div>
       {{if .BundleDir}}<p class="muted">Failure bundle: <code>{{.BundleDir}}</code></p>{{end}}
@@ -96,3 +96,17 @@
 </main>
 </body>
 </html>
+{{define "phaseImages" -}}
+{{if or .Images .ImageError -}}
+<details>
+  <summary>Image evidence</summary>
+  {{if .ImageError}}<p>Image inspection: {{.ImageError}}</p>{{end}}
+  {{if .Images}}<ul class="steps">
+    {{range .Images}}<li>{{.Service}} ({{.Container}}):
+      <code>{{.Name}}{{if .Tag}}:{{.Tag}}{{end}}{{if .Digest}}@{{.Digest}}{{end}}</code><br>
+      <span class="muted">Runtime ID: <code>{{.ImageID}}</code></span>
+    </li>{{end}}
+  </ul>{{end}}
+</details>
+{{- end}}
+{{- end -}}

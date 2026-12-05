@@ -17,6 +17,7 @@ import (
 	"github.com/mediocrates97/upgrade-rehearsal/internal/plan"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/runner"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/step"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/target"
 )
 
 func fixedResult() Result {
@@ -66,6 +67,7 @@ func TestJSONConformsToPublishedSchema(t *testing.T) {
 	}
 	result := fixedResult()
 	result.Paths[0].Phases[0].Steps[0].Attempts = 3
+	result.Paths[0].Phases[0].Images = []target.Image{{Service: "db", Container: "db-1", Name: "postgres", Tag: "17", Digest: "sha256:manifest", ImageID: "sha256:id"}}
 	data, err := JSON(result)
 	if err != nil {
 		t.Fatal(err)
@@ -79,6 +81,9 @@ func TestJSONConformsToPublishedSchema(t *testing.T) {
 	}
 	if !strings.Contains(string(data), `"attempts": 3`) {
 		t.Error("written result is missing the retry attempt count")
+	}
+	if html, err := HTML(result); err != nil || !strings.Contains(string(html), "postgres:17@sha256:manifest") || !strings.Contains(string(html), "Runtime ID: <code>sha256:id</code>") {
+		t.Errorf("HTML missing image evidence, err = %v", err)
 	}
 }
 
