@@ -6,6 +6,7 @@ Start with the [five-minute demo](quickstart.md), then use the references for yo
 
 - [Install](install.md): binaries, checksums, attestations and Go installation.
 - [Quickstart](quickstart.md): reproduce the demo's skipped-release failure and fix it with a required stop.
+- [Changing Compose files](guides/changing-compose-files.md): rehearse across release definitions, environment changes, and background migrations.
 - [Troubleshooting](troubleshooting.md): symptoms, causes and fixes.
 - [Development](development.md): local build, tests and CI checks.
 

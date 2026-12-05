@@ -68,6 +68,10 @@ The run exits **1** because the two skipped-release paths fail on purpose. The H
 
 The manifest names versions, a target, health checks, seed steps and assertions. Each path gets an isolated Compose project or Helm namespace; data survives its upgrade hops and the environment is removed afterward. Reports are rendered from a versioned `result.json`.
 
+- Switch Compose files and environment variables as the application changes between releases. [Changing Compose files](docs/guides/changing-compose-files.md)
+- Retry a hook or assertion while a background migration finishes. [Steps and hooks](docs/manifest.md#health-steps-and-hooks)
+- See the tags and runtime image identities for each install and upgrade in JSON and HTML. [Reports](docs/reports.md)
+
 ```mermaid
 flowchart LR
   M[rehearsal.yaml] --> L[manifest: load and validate]

@@ -28,14 +28,17 @@ target:
 
 The Compose file is resolved against the manifest directory. The selected
 version is passed in the named environment variable for `docker compose pull`
-and `up -d --wait`. An existing local image is reused; a missing image tag or
+and `up -d --wait --remove-orphans`. An existing local image is reused. A missing image tag or
 pull failure is an environment error. On upgrade, Compose recreates changed
-containers but keeps the project's volumes. `exec` and `sql` steps run inside
+containers and keeps named volumes shared by the old and new definitions.
+Use [per-version Compose files and environment](../guides/changing-compose-files.md)
+when releases need different service definitions. `exec` and `sql` steps run inside
 a named Compose service; an HTTP step can use a host port published by the
 Compose file.
 
 Each path gets a random `rehearse-...` Compose project name. Teardown runs
-`down --volumes --remove-orphans`, including after failures. Paths run one
+`down --volumes --remove-orphans` with the files and environment used during
+deployment, including after failures. Paths run one
 after another, so a Compose file may use a fixed host port. Use
 `--keep-on-failure` only when you intend to inspect and remove a failed
 project yourself. The [quickstart](../quickstart.md) walks through the demo's
