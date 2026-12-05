@@ -21,6 +21,19 @@ The work is split into segments. Each segment is one GitHub milestone with the s
 | S12 Helm target | Helm charts on a local cluster | |
 | S13 Launch readiness | Scorecard, complete README and docs, governance, comparison page | next minor |
 
+## Proof phase
+
+Run `rehearse` on real software to see whether it reproduces documented upgrade rules and finds undocumented breaks. Publish the scenarios and evidence so readers can distinguish application behavior from limits of the tool and its test data.
+
+| Segment (milestone name) | Outcome | Release |
+|---|---|---|
+| S14 Review and hardening | Independent code review, fixes, provenance file on releases | v0.3.1 |
+| S15 Per-version config | Per-version compose files and environment, step retries, image digests in reports | v0.4.0 |
+| S16 Scenario toolkit | MySQL and MariaDB steps, scenario template, authoring guide | |
+| S17 Known-answer rehearsals | Two applications with documented upgrade rules | |
+| S18 Wide-range rehearsals | Three applications across major versions with realistic data | |
+| S19 Publish proof | Public results site, evidence summary | v0.5.0 |
+
 ## Order and dependencies
 
 Segments run in order. Each one leaves `main` green and releasable. S10 needs the release from S9, because the action downloads a released binary.
@@ -31,6 +44,5 @@ Ideas that are not planned in detail yet. Each needs an issue and, where it chan
 
 - Mixed-version mode for rolling deployments: old application code against the new schema, and application rollback.
 - Parallel path execution.
-- More SQL engines for the `sql` step.
 - Snapshot-based seed data.
 - A check that fails a rehearsal when the application makes unexpected outbound network calls.
