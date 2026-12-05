@@ -91,6 +91,77 @@ func TestTeardownAfterFailedInstall(t *testing.T) {
 	assertNoResources(t, runner, instance.ProjectName())
 }
 
+func TestUpgradeSwitchesComposeFilesWithoutLosingData(t *testing.T) {
+	runner := execx.Real{}
+	requireDocker(t, runner)
+	config := integrationConfig(t, "release-v1.yaml")
+	config.Env = map[string]string{"OLD_MESSAGE": "original"}
+	config.Versions = map[string]VersionConfig{
+		"2": {File: "release-v2.yaml", Env: map[string]string{"NEW_MESSAGE": "renamed"}},
+	}
+	instance, err := New(runner, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var volume string
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := instance.Teardown(ctx); err != nil {
+			t.Errorf("cleanup teardown: %v", err)
+		}
+		if volume != "" {
+			// Clean up the exact disposable resource if this test finds a leak.
+			_, _ = runner.Run(ctx, execx.Cmd{Program: "docker", Args: []string{"volume", "rm", volume}})
+		}
+	})
+	ctx := t.Context()
+	if err := instance.Install(ctx, "1"); err != nil {
+		t.Fatal(err)
+	}
+	legacyContainer, err := instance.run(ctx, nil, "ps", "-q", "legacy")
+	if err != nil || len(legacyContainer.Stdout) == 0 {
+		t.Fatalf("identify legacy container: %q, %v", legacyContainer.Stdout, err)
+	}
+	mount, err := runner.Run(ctx, execx.Cmd{Program: "docker", Args: []string{
+		"inspect", "--format", `{{range .Mounts}}{{if eq .Destination "/scratch"}}{{.Name}}{{end}}{{end}}`,
+		strings.TrimSpace(string(legacyContainer.Stdout)),
+	}})
+	volume = strings.TrimSpace(string(mount.Stdout))
+	if err != nil || mount.ExitCode != 0 || volume == "" {
+		t.Fatalf("identify legacy anonymous volume: %q, %v", mount.Stderr, err)
+	}
+	before, err := instance.Exec(ctx, "app", []string{"sh", "-c", `printf '%s:%s\n' "$OLD_VERSION" "$MESSAGE" | tee /data/seed`}, nil)
+	if err != nil || string(before.Stdout) != "1:original\n" {
+		t.Fatalf("seed = %q, %v", before.Stdout, err)
+	}
+	if err := instance.Upgrade(ctx, "2"); err != nil {
+		t.Fatal(err)
+	}
+	after, err := instance.Exec(ctx, "app", []string{"sh", "-c", `cat /data/seed; printf '%s:%s\n' "$NEW_VERSION" "$MESSAGE"`}, nil)
+	if err != nil || string(after.Stdout) != "1:original\n2:renamed\n" {
+		t.Fatalf("after upgrade = %q, %v", after.Stdout, err)
+	}
+	if _, err := instance.Exec(ctx, "sidecar", []string{"true"}, nil); err != nil {
+		t.Fatalf("new sidecar did not start: %v", err)
+	}
+	legacy, err := runner.Run(ctx, execx.Cmd{Program: "docker", Args: []string{
+		"ps", "-aq", "--filter", "label=com.docker.compose.project=" + instance.ProjectName(),
+		"--filter", "label=com.docker.compose.service=legacy",
+	}})
+	if err != nil || legacy.ExitCode != 0 || len(legacy.Stdout) != 0 {
+		t.Fatalf("legacy service remains: %q, %v", legacy.Stdout, err)
+	}
+	scratch, err := runner.Run(ctx, execx.Cmd{Program: "docker", Args: []string{"volume", "ls", "-q", "--filter", "name=^" + volume + "$"}})
+	if err != nil || scratch.ExitCode != 0 || len(scratch.Stdout) != 0 {
+		t.Fatalf("legacy anonymous volume remains: %q, %v", scratch.Stdout, err)
+	}
+	if err := instance.Teardown(ctx); err != nil {
+		t.Fatal(err)
+	}
+	assertNoResources(t, runner, instance.ProjectName())
+}
+
 func TestReviewServiceExitsDuringSeed(t *testing.T) {
 	runner := execx.Real{}
 	requireDocker(t, runner)

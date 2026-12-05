@@ -80,7 +80,22 @@ func composeTarget(m *manifest.Manifest, path plan.Path, dir string) (target.Tar
 	if m.Target.Compose == nil {
 		return nil, fmt.Errorf("target.compose: provide a Compose target")
 	}
-	return compose.New(execx.Real{}, compose.Config{ManifestDir: dir, File: m.Target.Compose.File, VersionEnv: m.Target.Compose.VersionEnv, PathID: path.ID, InstallTimeout: runnerTimeout(m.Timeouts.Install), UpgradeTimeout: runnerTimeout(m.Timeouts.Upgrade)})
+	versions := make(map[string]compose.VersionConfig)
+	for _, version := range m.Versions {
+		if version.Compose == nil && len(version.Env) == 0 {
+			continue
+		}
+		config := compose.VersionConfig{Env: version.Env}
+		if version.Compose != nil {
+			config.File = version.Compose.File
+		}
+		versions[version.Name] = config
+	}
+	config := m.Target.Compose
+	return compose.New(execx.Real{}, compose.Config{
+		ManifestDir: dir, File: config.File, VersionEnv: config.VersionEnv, Env: config.Env, Versions: versions,
+		PathID: path.ID, InstallTimeout: runnerTimeout(m.Timeouts.Install), UpgradeTimeout: runnerTimeout(m.Timeouts.Upgrade),
+	})
 }
 
 func runnerTimeout(value *manifest.Duration) time.Duration {
