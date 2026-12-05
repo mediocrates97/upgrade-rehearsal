@@ -272,7 +272,7 @@ stop equal to a path's source or target does not add a duplicate hop.
 |---|---|
 | `rehearse validate -f rehearsal.yaml` | Check a manifest and print every problem with its field path |
 | `rehearse plan -f rehearsal.yaml [-o text\|json]` | Show the paths that would run |
-| `rehearse run -f rehearsal.yaml [--out DIR] [--path ID] [--fail-fast] [--keep-on-failure] [--format LIST]` | Run the rehearsal |
+| `rehearse run -f rehearsal.yaml [--out DIR] [--path ID] [--fail-fast] [--keep-on-failure] [--format LIST] [--kube-context NAME]` | Run the rehearsal |
 | `rehearse report --from result.json --format html\|junit\|markdown` | Render a report from an earlier run |
 | `rehearse doctor` | Check that the required tools are installed and working |
 | `rehearse version` | Print version, commit, build date and Go version |

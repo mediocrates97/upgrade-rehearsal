@@ -26,6 +26,51 @@ type runFakeTarget struct {
 	teardown int
 }
 
+func TestHelmRunRequiresExplicitContext(t *testing.T) {
+	file := filepath.Join("..", "manifest", "testdata", "valid", "helm.yaml")
+	var stdout, stderr bytes.Buffer
+	called := false
+	code := runFile(t.Context(), file, runOptions{out: t.TempDir()}, &stdout, &stderr, func(*manifest.Manifest, plan.Path, string) (target.Target, error) {
+		called = true
+		return &runFakeTarget{}, nil
+	})
+	if code != 0 || !called {
+		t.Fatalf("manifest context run = %d, called = %v, stderr = %q", code, called, stderr.String())
+	}
+	data, err := os.ReadFile(file) //nolint:gosec // This fixed test fixture is read to test a missing context.
+	if err != nil {
+		t.Fatal(err)
+	}
+	withoutContext := filepath.Join(t.TempDir(), "rehearsal.yaml")
+	data = bytes.ReplaceAll(data, []byte("    kubeContext: kind-rehearse\n"), nil)
+	data = bytes.ReplaceAll(data, []byte("    chart: chart\n"), []byte("    chart: oci://example.test/demo\n"))
+	data = bytes.ReplaceAll(data, []byte("    values: [chart/values.yaml]\n"), nil)
+	if err := os.WriteFile(withoutContext, data, 0o600); err != nil { //nolint:gosec // The test writes only its own temporary manifest fixture.
+		t.Fatal(err)
+	}
+	stdout.Reset()
+	stderr.Reset()
+	called = false
+	code = runFile(t.Context(), withoutContext, runOptions{out: t.TempDir()}, &stdout, &stderr, func(*manifest.Manifest, plan.Path, string) (target.Target, error) {
+		called = true
+		return &runFakeTarget{}, nil
+	})
+	if code != 2 || called || !strings.Contains(stderr.String(), "target.helm.kubeContext") {
+		t.Fatalf("missing context = %d, called = %v, stderr = %q", code, called, stderr.String())
+	}
+	stdout.Reset()
+	stderr.Reset()
+	code = runFile(t.Context(), withoutContext, runOptions{out: t.TempDir(), kubeContext: "kind-override"}, &stdout, &stderr, func(m *manifest.Manifest, _ plan.Path, _ string) (target.Target, error) {
+		if m.Target.Helm.KubeContext != "kind-override" {
+			t.Errorf("context override = %q", m.Target.Helm.KubeContext)
+		}
+		return &runFakeTarget{}, nil
+	})
+	if code != 0 {
+		t.Fatalf("context override run = %d, stderr = %q", code, stderr.String())
+	}
+}
+
 func (f *runFakeTarget) Install(ctx context.Context, _ string) error {
 	if f.block {
 		close(f.started)

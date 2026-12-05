@@ -26,6 +26,7 @@ import (
 	"github.com/mediocrates97/upgrade-rehearsal/internal/step"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/target"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/target/compose"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/target/helm"
 )
 
 type runOptions struct {
@@ -34,6 +35,7 @@ type runOptions struct {
 	failFast      bool
 	keepOnFailure bool
 	formats       string
+	kubeContext   string
 }
 
 type targetMaker func(*manifest.Manifest, plan.Path, string) (target.Target, error)
@@ -48,6 +50,7 @@ func newRunCommand() *cobra.Command {
 	cmd.Flags().Bool("fail-fast", false, "skip remaining paths after a failure")
 	cmd.Flags().Bool("keep-on-failure", false, "keep a failed target for inspection")
 	cmd.Flags().String("format", "json,html", "comma-separated reports: json,junit,html,markdown")
+	cmd.Flags().String("kube-context", "", "explicit Kubernetes context for a Helm target")
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		file, _ := cmd.Flags().GetString("file")
 		out, _ := cmd.Flags().GetString("out")
@@ -55,13 +58,22 @@ func newRunCommand() *cobra.Command {
 		failFast, _ := cmd.Flags().GetBool("fail-fast")
 		keep, _ := cmd.Flags().GetBool("keep-on-failure")
 		formats, _ := cmd.Flags().GetString("format")
-		code := runFile(cmd.Context(), file, runOptions{out: out, paths: paths, failFast: failFast, keepOnFailure: keep, formats: formats}, cmd.OutOrStdout(), cmd.ErrOrStderr(), composeTarget)
+		kubeContext, _ := cmd.Flags().GetString("kube-context")
+		code := runFile(cmd.Context(), file, runOptions{out: out, paths: paths, failFast: failFast, keepOnFailure: keep, formats: formats, kubeContext: kubeContext}, cmd.OutOrStdout(), cmd.ErrOrStderr(), selectedTarget)
 		if code != 0 {
 			return commandExit(code)
 		}
 		return nil
 	}
 	return cmd
+}
+
+func selectedTarget(m *manifest.Manifest, path plan.Path, dir string) (target.Target, error) {
+	if m.Target.Type == "helm" {
+		config := m.Target.Helm
+		return helm.New(execx.Real{}, helm.Config{ManifestDir: dir, KubeContext: config.KubeContext, Release: config.Release, Chart: config.Chart, Repo: config.Repo, VersionMode: config.VersionMode, ImageTagValue: config.ImageTagValue, Values: config.Values, Set: config.Set, PathID: path.ID, InstallTimeout: runnerTimeout(m.Timeouts.Install), UpgradeTimeout: runnerTimeout(m.Timeouts.Upgrade)})
+	}
+	return composeTarget(m, path, dir)
 }
 
 func composeTarget(m *manifest.Manifest, path plan.Path, dir string) (target.Target, error) {
@@ -87,6 +99,15 @@ func runFile(ctx context.Context, file string, opts runOptions, stdout, stderr i
 	m, code := validatedManifest(ctx, file, stderr)
 	if code != 0 {
 		return code
+	}
+	if m.Target.Type == "helm" {
+		if opts.kubeContext != "" {
+			m.Target.Helm.KubeContext = opts.kubeContext
+		}
+		if m.Target.Helm.KubeContext == "" {
+			_, _ = fmt.Fprintln(stderr, "target.helm.kubeContext: name a context in the manifest or pass --kube-context")
+			return 2
+		}
 	}
 	paths, err := plan.Expand(m)
 	if err != nil {

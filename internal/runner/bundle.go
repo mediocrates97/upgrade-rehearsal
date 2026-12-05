@@ -22,6 +22,10 @@ type snapshotter interface {
 	Snapshot(context.Context) ([]byte, error)
 }
 
+type namedSnapshotter interface {
+	SnapshotFileName() string
+}
+
 // CollectFailure captures diagnostics while the target still exists. It
 // returns the bundle directory even when one diagnostic cannot be captured.
 func CollectFailure(ctx context.Context, outDir string, result PathResult, m *manifest.Manifest, instance target.Target, redactor *Redactor) (string, error) {
@@ -45,9 +49,13 @@ func CollectFailure(ctx context.Context, outDir string, result PathResult, m *ma
 	if snapshot, ok := instance.(snapshotter); ok {
 		status, err := snapshot.Snapshot(ctx)
 		if err != nil {
-			problems = append(problems, fmt.Errorf("capture compose ps: %w", err))
+			problems = append(problems, fmt.Errorf("capture target status: %w", err))
 		}
-		if err := writeBundleFile(dir, "compose-ps.txt", status, redactor); err != nil {
+		name := "compose-ps.txt"
+		if named, ok := instance.(namedSnapshotter); ok {
+			name = named.SnapshotFileName()
+		}
+		if err := writeBundleFile(dir, name, status, redactor); err != nil {
 			problems = append(problems, err)
 		}
 	}
