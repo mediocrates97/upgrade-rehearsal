@@ -3,6 +3,8 @@
 A scenario describes which releases to upgrade, how to give the starting
 application realistic data, and what users should still be able to do after
 the upgrade. Start with the behavior you know matters to your users.
+Copy the [scenario template](../../examples/real-world/_template/README.md)
+if you want a working starting point and a README outline.
 
 ## Choose versions from the support policy and upgrade notes
 

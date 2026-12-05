@@ -1,0 +1,9 @@
+services:
+  app:
+    image: busybox:${APP_VERSION:?set APP_VERSION}
+    command: ["sleep", "3600"]
+    stop_grace_period: 1s
+    volumes:
+      - data:/data
+volumes:
+  data:

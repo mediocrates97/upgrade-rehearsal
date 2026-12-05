@@ -1,0 +1,23 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: scenario-template
+versions: ["1.36", "1.37"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  strategy: direct
+seed:
+  - name: create a placeholder record on the starting version
+    exec:
+      service: app
+      command: ["sh", "-ec", 'printf "%s\n" "sample record" > /data/record']
+assertions:
+  - name: confirm the record survived the upgrade
+    exec:
+      service: app
+      command: ["cat", "/data/record"]
+      stdoutEquals: "sample record"
