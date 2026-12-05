@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -118,6 +120,50 @@ func TestRealRunCancellation(t *testing.T) {
 	}
 }
 
+func TestRealRunCancellationWithInheritedOutput(t *testing.T) {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	ready := make(chan []byte, 1)
+	done := make(chan error, 1)
+	go func() {
+		_, err := (Real{}).Run(ctx, Cmd{
+			Program: executable, Args: []string{"-test.run=^TestHelperProcess$", "--", "inherit-output"},
+			Env: []string{"EXECX_HELPER=1", "GORACE=atexit_sleep_ms=0"}, OutputNotify: ready,
+		})
+		done <- err
+	}()
+	select {
+	case notice := <-ready:
+		pid, err := strconv.Atoi(strings.TrimSpace(string(notice)))
+		if err != nil || pid <= 0 {
+			t.Fatalf("invalid helper PID %q", notice)
+		}
+		t.Cleanup(func() {
+			if process, err := os.FindProcess(pid); err == nil {
+				_ = process.Kill()
+				_ = process.Release()
+			}
+		})
+	case err := <-done:
+		t.Fatalf("helper exited before it was ready: %v", err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("helper did not become ready")
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("cancellation error = %v", err)
+		}
+	case <-time.After(4 * time.Second):
+		t.Fatal("cancellation waited for a descendant's inherited output pipe")
+	}
+}
+
 func TestFakeRun(t *testing.T) {
 	fake := &Fake{Responses: []Response{{Result: Result{ExitCode: 7}}, {Err: errors.New("launch failed")}}}
 	command := Cmd{Program: "docker", Args: []string{"compose", "up"}, Env: []string{"VERSION=1"}}
@@ -165,6 +211,20 @@ func TestHelperProcess(_ *testing.T) {
 		}
 		<-interrupts
 		time.Sleep(10 * time.Second)
+		os.Exit(0)
+	case "inherit-output":
+		interrupts := make(chan os.Signal, 1)
+		signal.Notify(interrupts, os.Interrupt)
+		child := exec.Command(os.Args[0], "-test.run=^TestHelperProcess$", "--", "hold-output") //nolint:gosec // This invokes the current test binary.
+		child.Stdout, child.Stderr = os.Stdout, os.Stderr
+		if err := child.Start(); err != nil {
+			os.Exit(8)
+		}
+		_, _ = fmt.Fprintln(os.Stdout, child.Process.Pid)
+		<-interrupts
+		os.Exit(0)
+	case "hold-output":
+		time.Sleep(8 * time.Second)
 		os.Exit(0)
 	}
 }

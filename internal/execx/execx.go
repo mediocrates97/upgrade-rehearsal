@@ -17,7 +17,10 @@ import (
 // MaxOutputBytes is the maximum captured size of each output stream.
 const MaxOutputBytes = 1 << 20
 
-const interruptGrace = 2 * time.Second
+const (
+	interruptGrace = 2 * time.Second
+	pipeDrainGrace = 500 * time.Millisecond
+)
 
 // Cmd specifies one program invocation. Env entries override inherited values.
 type Cmd struct {
@@ -61,6 +64,7 @@ func (Real) Run(ctx context.Context, spec Cmd) (result Result, runErr error) {
 		return result, fmt.Errorf("run command: provide a program")
 	}
 	command := exec.Command(spec.Program, spec.Args...) //nolint:gosec // Running the caller's explicit program and argument slice is this package's purpose.
+	command.WaitDelay = pipeDrainGrace
 	command.Dir = spec.Dir
 	command.Stdin = spec.Stdin
 	command.Env = append(os.Environ(), spec.Env...)
