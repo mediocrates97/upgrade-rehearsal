@@ -9,14 +9,31 @@ permissions:
   contents: read
 
 jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      scenarios: ${{ steps.matrix.outputs.scenarios }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Discover scenario folders
+        id: matrix
+        run: |
+          scenarios=$(python3 scripts/scenario_matrix.py examples/real-world "$GITHUB_EVENT_NAME")
+          printf 'scenarios=%s\n' "$scenarios" >> "$GITHUB_OUTPUT"
+
   rehearse:
+    needs: discover
+    if: ${{ needs.discover.outputs.scenarios != '[]' }}
     name: ${{ matrix.application }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
-        application: [gitea, miniflux, listmonk]
+        include: ${{ fromJSON(needs.discover.outputs.scenarios) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
