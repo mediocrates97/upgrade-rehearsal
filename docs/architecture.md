@@ -375,7 +375,7 @@ Each row is an ADR in `docs/adr/`.
 | 4 | A declarative YAML manifest, versioned and strictly decoded | Reviewable in pull requests; typos fail loudly |
 | 5 | One isolated environment per path; sequential by default | Correctness and simple port handling first; parallelism later |
 | 6 | `result.json` is the source of truth; other formats render from it | Reports can be regenerated and new formats added without rerunning |
-| 7 | SQL steps run through the database's own CLI inside its container, PostgreSQL first | No database drivers in the binary and no published database port |
+| 7 | SQL steps use each engine's CLI inside its container | No database drivers in the binary and no published database port |
 | 8 | No telemetry and no network calls beyond the manifest | Trust; the tool runs inside other people's CI |
 | 9 | Use YAML organization Go YAML v4 | Maintained strict YAML decoding |
 | 10 | Use jsonschema v6 in schema tests | Check published editor schemas without a runtime dependency |

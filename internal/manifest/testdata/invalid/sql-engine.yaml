@@ -1,0 +1,16 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: invalid sql engine
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: ../valid/compose.yaml
+    versionEnv: APP_VERSION
+assertions:
+  - name: query
+    sql:
+      engine: sqlite
+      service: db
+      query: SELECT 1

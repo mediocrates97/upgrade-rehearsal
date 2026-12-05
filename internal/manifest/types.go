@@ -172,6 +172,7 @@ type Exec struct {
 
 // SQL describes a statement or file run inside a database service.
 type SQL struct {
+	Engine   string            `yaml:"engine,omitempty"`
 	Service  string            `yaml:"service"`
 	User     string            `yaml:"user"`
 	Database string            `yaml:"database"`
@@ -179,6 +180,14 @@ type SQL struct {
 	Query    string            `yaml:"query"`
 	Expect   string            `yaml:"expect"`
 	Env      map[string]string `yaml:"env"`
+}
+
+// EffectiveEngine returns the database engine name, defaulting to PostgreSQL.
+func (s SQL) EffectiveEngine() string {
+	if s.Engine == "" {
+		return "postgres"
+	}
+	return s.Engine
 }
 
 // Timeouts bound each stage and the whole path.

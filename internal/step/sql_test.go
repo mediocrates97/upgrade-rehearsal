@@ -27,17 +27,30 @@ func sqlStep(t *testing.T, spec manifest.SQL) Step {
 }
 
 func TestSQLQueryArgumentsAndExpectation(t *testing.T) {
-	fake := &fakeTarget{result: target.ExecResult{Stdout: []byte(" 3\n")}}
-	step := sqlStep(t, manifest.SQL{Service: "db", User: "app", Database: "appdb", Query: "select count(*) from items", Expect: "3", Env: map[string]string{"PGPASSWORD": "secret"}})
-	got := step.Run(context.Background(), Env{Target: fake})
-	want := []string{"env", "PGPASSWORD=secret", "psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-U", "app", "-d", "appdb", "-c", "select count(*) from items"}
-	if got.Status != Passed || fake.service != "db" || !cmp.Equal(fake.argv, want) {
-		t.Errorf("outcome = %+v, service = %q, argv diff = %s", got, fake.service, cmp.Diff(want, fake.argv))
-	}
-	fake.result.Stdout = []byte("2\n")
-	got = step.Run(context.Background(), Env{Target: fake})
-	if got.Status != Failed || !strings.Contains(got.Message, `expected "3", got "2"`) {
-		t.Errorf("wrong row count = %+v", got)
+	for _, tc := range []struct {
+		name, passwordKey string
+		argv              []string
+	}{
+		{"", "PGPASSWORD", []string{"psql", "-X", "-A", "-t", "-w", "-v", "ON_ERROR_STOP=1", "-U", "app", "-d", "appdb", "-f", "-"}},
+		{"mysql", "MYSQL_PWD", []string{"mysql", "--no-defaults", "--no-login-paths", "--batch", "--raw", "--skip-column-names", "--user=app", "--database=appdb"}},
+		{"mariadb", "MYSQL_PWD", []string{"mariadb", "--no-defaults", "--batch", "--raw", "--skip-column-names", "--user=app", "--database=appdb"}},
+	} {
+		t.Run(tc.argv[0], func(t *testing.T) {
+			const password = "synthetic\ncredential $'"
+			const query = "select count(*) from items"
+			fake := &fakeTarget{result: target.ExecResult{Stdout: []byte(" 3\n")}}
+			step := sqlStep(t, manifest.SQL{Engine: tc.name, Service: "db", User: "app", Database: "appdb", Query: query, Expect: "3", Env: map[string]string{tc.passwordKey: password}})
+			got := step.Run(t.Context(), Env{Target: fake})
+			want := append([]string{"sh", "-c", sqlEnvironmentLauncher, "rehearse-sql"}, tc.argv...)
+			if got.Status != Passed || fake.service != "db" || !cmp.Equal(fake.argv, want) || fake.input != "1\n"+tc.passwordKey+"\n2\n"+password+"\n"+query+"\n" {
+				t.Errorf("outcome = %+v, service = %q, argv diff = %s", got, fake.service, cmp.Diff(want, fake.argv))
+			}
+			fake.result.Stdout = []byte(password)
+			got = step.Run(t.Context(), Env{Target: fake})
+			if got.Status != Failed || !strings.Contains(got.Message, `got "[REDACTED]"`) || got.Excerpt != "[REDACTED]" {
+				t.Errorf("wrong row count = %+v", got)
+			}
+		})
 	}
 }
 
@@ -49,7 +62,7 @@ func TestSQLFileStreamsToStdin(t *testing.T) {
 	fake := &fakeTarget{}
 	step := sqlStep(t, manifest.SQL{Service: "db", User: "app", Database: "appdb", File: "seed.sql"})
 	got := step.Run(context.Background(), Env{Target: fake, ManifestDir: dir})
-	want := []string{"psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-U", "app", "-d", "appdb", "-f", "-"}
+	want := []string{"psql", "-X", "-A", "-t", "-w", "-v", "ON_ERROR_STOP=1", "-U", "app", "-d", "appdb", "-f", "-"}
 	if got.Status != Passed || fake.input != "select 1;\n" || !cmp.Equal(fake.argv, want) {
 		t.Errorf("outcome = %+v, input = %q, argv diff = %s", got, fake.input, cmp.Diff(want, fake.argv))
 	}

@@ -114,7 +114,7 @@ func (v *validator) target(target Target) {
 			}
 			if target.Compose.VersionEnv == "" {
 				v.add("target.compose.versionEnv", "provide the version environment variable name")
-			} else if !validComposeEnvName(target.Compose.VersionEnv) {
+			} else if !validEnvName(target.Compose.VersionEnv) {
 				v.add("target.compose.versionEnv", "use an environment variable name matching [A-Za-z_][A-Za-z0-9_]*")
 			}
 			v.composeEnv("target.compose.env", target.Compose.VersionEnv, target.Compose.Env)
@@ -139,7 +139,7 @@ func (v *validator) target(target Target) {
 func (v *validator) composeEnv(path, versionEnv string, env map[string]string) {
 	for _, name := range slices.Sorted(maps.Keys(env)) {
 		switch {
-		case !validComposeEnvName(name):
+		case !validEnvName(name):
 			v.add(path, fmt.Sprintf("environment variable name %q must match [A-Za-z_][A-Za-z0-9_]*", name))
 		case name == versionEnv:
 			v.add(path+"."+name, "remove this key; versionEnv is set by rehearse")
@@ -149,9 +149,22 @@ func (v *validator) composeEnv(path, versionEnv string, env map[string]string) {
 	}
 }
 
-func validComposeEnvName(name string) bool {
+func validEnvName(name string) bool {
 	match, _ := regexp.MatchString(`^[A-Za-z_][A-Za-z0-9_]*$`, name)
 	return match
+}
+
+// ValidateEnvironment checks that SQL environment values can be exported in the container.
+func (s SQL) ValidateEnvironment() error {
+	for _, name := range slices.Sorted(maps.Keys(s.Env)) {
+		if !validEnvName(name) || strings.HasPrefix(name, "rehearse_sql_") {
+			return fmt.Errorf("invalid environment name %q; use a shell identifier outside the reserved rehearse_sql_ prefix", name)
+		}
+		if strings.ContainsRune(s.Env[name], 0) {
+			return fmt.Errorf("remove null bytes from the value for %s", name)
+		}
+	}
+	return nil
 }
 
 func (v *validator) helm(helm *HelmTarget) {
@@ -349,6 +362,11 @@ func (v *validator) steps(path string, steps []Step) {
 			}
 		}
 		if step.SQL != nil {
+			switch step.SQL.EffectiveEngine() {
+			case "postgres", "mysql", "mariadb":
+			default:
+				v.add(prefix+".sql.engine", "choose postgres, mysql, or mariadb")
+			}
 			if step.SQL.Service == "" {
 				v.add(prefix+".sql.service", "provide a service name")
 			}
@@ -358,10 +376,8 @@ func (v *validator) steps(path string, steps []Step) {
 			if step.SQL.File != "" {
 				v.file(prefix+".sql.file", step.SQL.File)
 			}
-			for name := range step.SQL.Env {
-				if name == "" || strings.ContainsAny(name, "=\x00") {
-					v.add(prefix+".sql.env", "use environment variable names without = or null bytes")
-				}
+			if err := step.SQL.ValidateEnvironment(); err != nil {
+				v.add(prefix+".sql.env", err.Error())
 			}
 		}
 	}

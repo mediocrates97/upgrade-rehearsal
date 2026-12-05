@@ -1,0 +1,23 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: sql engines
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+assertions:
+  - name: MariaDB query
+    sql:
+      engine: mariadb
+      service: db
+      query: SELECT 1
+      expect: "1"
+  - name: MySQL query
+    sql:
+      engine: mysql
+      service: db
+      query: SELECT 1
+      expect: "1"
