@@ -22,6 +22,29 @@ type fakeTarget struct {
 	teardown int
 }
 
+type deadlineTarget struct{ fakeTarget }
+
+func (*deadlineTarget) Upgrade(ctx context.Context, _ string) error {
+	<-ctx.Done()
+	return &target.Failure{Kind: target.ApplicationFailure, Operation: "upgrade", Err: ctx.Err()}
+}
+
+func TestOperationDeadlinePreservesTargetFailure(t *testing.T) {
+	limit := manifest.Duration(5 * time.Millisecond)
+	fake := &deadlineTarget{}
+	result := Run(t.Context(), plan.Path{ID: "p", From: "1", To: "2", Hops: []string{"2"}}, Config{
+		Manifest:   &manifest.Manifest{Timeouts: manifest.Timeouts{Upgrade: &limit}},
+		Factory:    func(plan.Path) (target.Target, error) { return fake, nil },
+		HealthGate: func(context.Context, manifest.Health, step.Env) ([]step.Outcome, error) { return nil, nil },
+	})
+	if result.Status != Failed || result.FailurePhase != "upgrade" || fake.teardown != 1 {
+		t.Errorf("result = %+v, teardown = %d", result, fake.teardown)
+	}
+	if status, _ := classify(&target.Failure{Kind: target.ApplicationFailure, Err: context.Canceled}, context.Canceled); status != Error {
+		t.Errorf("interrupted operation status = %s, want error", status)
+	}
+}
+
 func (f *fakeTarget) Install(ctx context.Context, _ string) error {
 	if f.block {
 		<-ctx.Done()

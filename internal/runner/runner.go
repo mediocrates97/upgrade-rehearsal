@@ -230,6 +230,10 @@ func phasePlan(path plan.Path) []PhaseResult {
 
 func classify(err, contextErr error) (Status, string) {
 	if contextErr != nil {
+		var failure *target.Failure
+		if errors.Is(contextErr, context.DeadlineExceeded) && errors.As(err, &failure) && failure.Kind == target.ApplicationFailure {
+			return Failed, err.Error()
+		}
 		return Error, contextErr.Error()
 	}
 	if err == nil {
