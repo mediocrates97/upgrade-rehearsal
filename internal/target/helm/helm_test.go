@@ -158,3 +158,33 @@ func TestHelmFailureClassification(t *testing.T) {
 		})
 	}
 }
+
+func TestReadinessDeadlineClassification(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		pods string
+		want target.FailureKind
+	}{
+		{"crash loop", `{"items":[{"status":{"containerStatuses":[{"state":{"waiting":{"reason":"CrashLoopBackOff"}}}]}}]}`, target.ApplicationFailure},
+		{"image pull", `{"items":[{"status":{"containerStatuses":[{"state":{"waiting":{"reason":"ImagePullBackOff"}}}]}}]}`, target.EnvironmentFailure},
+		{"unschedulable", `{"items":[{"status":{"conditions":[{"type":"PodScheduled","status":"False"}]}}]}`, target.EnvironmentFailure},
+		{"no pods", `{"items":[]}`, target.EnvironmentFailure},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := &execx.Fake{Responses: []execx.Response{
+				{Result: execx.Result{}},
+				{Result: execx.Result{ExitCode: -1}, Err: context.DeadlineExceeded},
+				{Result: execx.Result{Stdout: []byte(tt.pods)}},
+			}}
+			h := testHelm(t, fake, testConfig())
+			err := h.Install(t.Context(), "2")
+			var failure *target.Failure
+			if !errors.As(err, &failure) || failure.Kind != tt.want {
+				t.Fatalf("Install = %v, want %s", err, tt.want)
+			}
+			if len(fake.Calls) != 3 || !cmp.Equal(fake.Calls[2].Args, []string{"--context", "kind-test", "--namespace", "rehearse-path-0-1-test", "get", "pods", "-o", "json"}) {
+				t.Errorf("probe calls = %+v", fake.Calls)
+			}
+		})
+	}
+}
