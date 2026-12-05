@@ -12,6 +12,7 @@ Start with the [five-minute demo](quickstart.md), then use the references for yo
 ## Concepts
 
 - [Upgrade paths](concepts/paths.md): direct, stepwise and required stops.
+- [Comparison with related tools](comparison.md): when to choose an environment matrix, migration tool, custom harness or version-path rehearsal.
 - [Real-world findings](findings/2026-12.md): rehearsals of Gitea, Miniflux and Listmonk, including limits.
 - Real-world scenario notes: [Gitea](../examples/real-world/gitea/README.md), [Miniflux](../examples/real-world/miniflux/README.md) and [Listmonk](../examples/real-world/listmonk/README.md).
 
