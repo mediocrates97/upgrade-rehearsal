@@ -62,6 +62,8 @@ list; they do not have to follow semantic version syntax.
 Exactly one target block must match `target.type`. Local chart and values paths
 resolve against the manifest directory. A Helm run requires an explicit kube
 context in the manifest or `--kube-context`; it never uses the current context.
+See the [Compose](targets/compose.md) and [Helm](targets/helm.md) target guides
+for complete scenarios and the Helm namespace safety model.
 
 ## Upgrade paths
 

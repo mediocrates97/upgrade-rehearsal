@@ -28,7 +28,7 @@ flowchart LR
 | Hop | One upgrade inside a path, from one version to the next stop |
 | Phase | A stage of a path: `install`, `seed`, `upgrade`, `assert`, `teardown` |
 | Step | One action inside a phase: an `http` request, an `exec` command or a `sql` statement |
-| Target | The thing that can install and upgrade the application: Docker Compose first, Helm second |
+| Target | The thing that can install and upgrade the application: Docker Compose or Helm |
 | Result | The machine-readable record of a run. Reports are views of it |
 
 ## Life of a path
@@ -38,15 +38,15 @@ flowchart LR
 3. **Seed.** Run the seed steps to load data.
 4. **Upgrade.** For each hop: run `beforeUpgrade` hooks, switch the target to the next version, wait for the health gate, run `afterUpgrade` hooks.
 5. **Assert.** Run the assertions.
-6. **Collect.** On failure, save logs, container status and step output into a failure bundle.
-7. **Teardown.** Always remove the environment, including volumes, unless the user passed `--keep-on-failure` and the path failed.
+6. **Collect.** On failure, save logs, target status and step output into a failure bundle.
+7. **Teardown.** Always remove the environment, including Compose volumes or the Helm namespace, unless the user passed `--keep-on-failure` and the path failed.
 
 The first failing step stops the path. The result records the phase, the hop and the step.
 The runner records skipped later phases after a failure and uses a separate
 cleanup context for teardown, including when the path context has timed out.
 Install, upgrade and whole-path timeouts are enforced with contexts.
 On a failed path, diagnostics are collected before teardown into
-`<out>/<path-id>/`: logs, Compose service status, the resolved manifest,
+`<out>/<path-id>/`: logs, Compose service or Kubernetes pod status, the resolved manifest,
 phase timeline and step excerpts. Collection has its own short timeout and
 its errors are recorded without replacing the path failure.
 Captured messages, target logs, step output and serialized bundles pass through
@@ -259,11 +259,11 @@ stop equal to a path's source or target does not add a duplicate hop.
 - `Teardown` is `down --volumes --remove-orphans`.
 - Paths run one after another in the first releases, so a compose file may publish fixed host ports.
 
-## Helm target (second)
+## Helm target
 
 - Runs only against a kube context named explicitly in the manifest or on the command line. It never uses the current context implicitly.
-- Creates a fresh namespace per path, labels it, and deletes only namespaces carrying that label.
-- Install and upgrade are `helm upgrade --install --wait`. The version maps either to the chart version or to an image-tag value, as the manifest declares.
+- Atomically creates a fresh namespace per path with a unique ownership label. An existing namespace is never reused; teardown verifies that this target created it and that its ownership label still matches before deletion.
+- Install and upgrade are `helm upgrade --install --wait --timeout`. The version maps either to `--version` for a repository or OCI chart or to a literal image-tag values key, as the manifest declares.
 - `Exec` and `Logs` use `kubectl`. HTTP steps reach services through a port-forward managed by the target.
 - An HTTP `via` block names a service and port. The forward uses localhost, the explicit context and namespace, and lasts only for that step.
 
@@ -333,7 +333,7 @@ Every report states the scenario it covers, so a pass is not mistaken for a gene
 
 - External commands run only through `internal/execx`, as argument slices. Manifest values are never interpolated into a shell string.
 - Captured output and failure bundles pass through redaction for the names listed under `redact` and for common secret patterns.
-- No telemetry. The tool makes no network calls of its own; images are pulled by Docker and HTTP steps go where the manifest points.
+- No telemetry. The tool delegates image, chart and cluster network access to Docker, Helm and kubectl; HTTP steps go only where the manifest points or through their named service port-forward.
 - Teardown runs on success, failure, timeout and interrupt.
 - The Helm target refuses to run without an explicit kube context.
 
@@ -344,6 +344,7 @@ Every report states the scenario it covers, so a pass is not mistaken for a gene
 | Unit | Logic in `manifest`, `plan`, `report`, `step`, and the exact commands built by targets, using the `execx` fake | Nothing |
 | Integration | Targets and steps against a real Docker daemon, with a tiny fixture | Docker |
 | End to end | The built binary against `examples/demo-app`, asserting the known broken paths | Docker |
+| Helm integration | The same four demo matrices against a test-created kind cluster, with namespace and cluster cleanup | Docker, kind, Helm, kubectl |
 
 Aim for high coverage in the pure-logic packages. Do not chase a number in glue code.
 
