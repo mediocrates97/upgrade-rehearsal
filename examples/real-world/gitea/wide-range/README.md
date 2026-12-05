@@ -23,7 +23,9 @@ The earlier releases cover the final 1.26 patch and the first and last 1.27 rele
 
 Each source version creates a maintainer, one organisation, public and private repositories with HTTP-pushed commits, three labelled issues with comments, a pull request, a release with an attachment, a webhook, and an SSH public key. The scenario snapshots the objects through the API, then checks their fields, commit history and the attachment hash at the target. It also checks SQLite row counts at both ends and runs Gitea's default doctor checks. It covers webhook configuration and key registration. Webhook delivery and SSH login are outside the assertions.
 
-Run the routes serially because they share a local port:
+The seed waits for Gitea's pull-request endpoint after pushing the initial branches. On two initial trials, the first Git push had returned when the pull-request route still considered the repository empty. Both failures occurred before any upgrade. The seed now polls the read endpoint before submitting the creation request. [Tagged Gitea repository gate](https://github.com/go-gitea/gitea/blob/95ba37d9af58db7d9163f9e92e07b5eb4f792bbc/models/repo/repo.go)
+
+Run the routes serially because they share a local port.
 
 ```bash
 source scripts/known-answer-env.sh

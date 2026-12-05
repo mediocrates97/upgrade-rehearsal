@@ -12,6 +12,7 @@ import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from time import monotonic, sleep
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -40,7 +41,7 @@ def authorization():
     return "Basic " + b64encode(value.encode()).decode()
 
 
-def request(path, payload=None, attachment=False, download=False):
+def request(path, payload=None, attachment=False, download=False, pending=False):
     headers = {"Authorization": authorization(), "Content-Type": "application/json"}
     data = None if payload is None else json.dumps(payload).encode()
     if attachment:
@@ -56,6 +57,8 @@ def request(path, payload=None, attachment=False, download=False):
             body = response.read()
             return body if download else json.loads(body)
     except HTTPError as error:
+        if pending and error.code == 404:
+            return None
         detail = error.read(512).decode(errors="replace")
         sys.exit(f"{req.get_method()} {path}: HTTP {error.code} {detail}")
 
@@ -88,6 +91,15 @@ def populate(root, name, review=False):
         git(folder, "push", "--quiet", "origin", "review")
 
 
+def wait_for_pull_requests():
+    # Git receive-pack can return before Gitea marks the new repository nonempty.
+    deadline = monotonic() + 30
+    while request(f"{PUBLIC}/pulls", pending=True) is None:
+        if monotonic() >= deadline:
+            sys.exit("Gitea did not enable pull requests after the initial push")
+        sleep(0.5)
+
+
 def seed():
     request("orgs", {"username": ORG, "full_name": "Field Operations 東京", "visibility": "public"})
     records = {
@@ -117,6 +129,7 @@ def seed():
         records[path] = ["id", "number", "title", "body", "state", "labels"]
         comment = request(path + "/comments", {"body": f"Triage: station {index + 1} confirmed"})
         records[f"{PUBLIC}/issues/comments/{comment['id']}"] = ["id", "body"]
+    wait_for_pull_requests()
     pull = request(f"{PUBLIC}/pulls", {"title": "Review shift handoff", "body": "Review before publishing",
                                        "head": "review", "base": "main"})
     records[f"{PUBLIC}/pulls/{pull['number']}"] = ["id", "number", "title", "body", "state"]
