@@ -20,7 +20,7 @@ func TestLoad(t *testing.T) {
 		{name: "minimal defaults", file: "valid/minimal.yaml"},
 		{name: "unknown field", file: "invalid/unknown-field.yaml", wantErr: "unknownKey"},
 		{name: "bad duration", file: "invalid/bad-duration.yaml", wantErr: "yesterday"},
-		{name: "reserved Helm shape", file: "invalid/helm-unsupported.yaml"},
+		{name: "Helm target", file: "valid/helm.yaml"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -45,6 +45,11 @@ func TestLoad(t *testing.T) {
 			}
 			if manifest.Target.Compose != nil && !filepath.IsAbs(manifest.Target.Compose.File) {
 				t.Errorf("target.compose.file not resolved: %q", manifest.Target.Compose.File)
+			}
+			if manifest.Target.Helm != nil {
+				if !filepath.IsAbs(manifest.Target.Helm.Chart) || !filepath.IsAbs(manifest.Target.Helm.Values[0]) {
+					t.Errorf("Helm paths not resolved: %+v", manifest.Target.Helm)
+				}
 			}
 			if strings.Contains(tt.file, "architecture") && (manifest.Seed[0].SQL == nil || !filepath.IsAbs(manifest.Seed[0].SQL.File)) {
 				t.Error("seed SQL file not resolved")

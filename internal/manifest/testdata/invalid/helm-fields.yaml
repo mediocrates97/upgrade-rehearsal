@@ -1,0 +1,12 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: helm-invalid
+versions: ["1", "2"]
+target:
+  type: helm
+  helm:
+    chart: ./missing-chart
+    repo: not-a-url
+    versionMode: imageTag
+    values: [missing-values.yaml]

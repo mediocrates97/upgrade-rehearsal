@@ -46,17 +46,13 @@ func TestPublishedSchema(t *testing.T) {
 		})
 	}
 	// These fixtures have structural defects that an editor can detect.
-	invalid := []string{"bad-duration.yaml", "http-fields.yaml", "no-versions.yaml", "semantic.yaml", "unknown-field.yaml"}
+	invalid := []string{"bad-duration.yaml", "helm-fields.yaml", "http-fields.yaml", "no-versions.yaml", "semantic.yaml", "unknown-field.yaml"}
 	for _, name := range invalid {
 		t.Run("invalid/"+name, func(t *testing.T) {
 			if err := schema.Validate(yamlFixture(t, filepath.Join("testdata/invalid", name))); err == nil {
 				t.Error("schema accepted structurally invalid manifest")
 			}
 		})
-	}
-	// Helm is structurally reserved but rejected by runtime validation.
-	if err := schema.Validate(yamlFixture(t, "testdata/invalid/helm-unsupported.yaml")); err != nil {
-		t.Errorf("schema rejected reserved Helm shape: %v", err)
 	}
 }
 

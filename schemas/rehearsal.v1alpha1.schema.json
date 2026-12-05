@@ -60,13 +60,20 @@
           }
         },
         "helm": {
-          "type": "object", "additionalProperties": false,
+          "type": "object", "additionalProperties": false, "required": ["release", "chart"],
           "properties": {
-            "chart": {"type": "string"},
-            "context": {"type": "string"},
-            "versionMode": {"enum": ["chart", "image-tag"]},
-            "imageTagKey": {"type": "string"}
-          }
+            "kubeContext": {"type": "string", "minLength": 1},
+            "release": {"type": "string", "minLength": 1},
+            "chart": {"type": "string", "minLength": 1},
+            "repo": {"type": "string", "format": "uri"},
+            "versionMode": {"enum": ["chartVersion", "imageTag"]},
+            "imageTagValue": {"type": "string", "minLength": 1},
+            "values": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "set": {"type": "object", "additionalProperties": {"type": "string"}}
+          },
+          "if": {"properties": {"versionMode": {"const": "imageTag"}}, "required": ["versionMode"]},
+          "then": {"required": ["imageTagValue"]},
+          "else": {"not": {"required": ["imageTagValue"]}}
         }
       },
       "oneOf": [

@@ -61,8 +61,16 @@ func (m *Manifest) resolveFiles(path string) error {
 	if m.Target.Compose != nil {
 		m.Target.Compose.File = resolveFile(dir, m.Target.Compose.File)
 	}
-	if m.Target.Helm != nil && (strings.HasPrefix(m.Target.Helm.Chart, "./") || strings.HasPrefix(m.Target.Helm.Chart, "../") || filepath.IsAbs(m.Target.Helm.Chart)) {
-		m.Target.Helm.Chart = resolveFile(dir, m.Target.Helm.Chart)
+	if m.Target.Helm != nil {
+		if m.Target.Helm.VersionMode == "" {
+			m.Target.Helm.VersionMode = "chartVersion"
+		}
+		if localChart(m.Target.Helm.Chart) || relativeChartExists(dir, m.Target.Helm.Chart) {
+			m.Target.Helm.Chart = resolveFile(dir, m.Target.Helm.Chart)
+		}
+		for i, file := range m.Target.Helm.Values {
+			m.Target.Helm.Values[i] = resolveFile(dir, file)
+		}
 	}
 	for _, steps := range [][]Step{m.Seed, m.Hooks.BeforeUpgrade, m.Hooks.AfterUpgrade, m.Assertions, m.Health.Checks} {
 		for i := range steps {
@@ -75,6 +83,18 @@ func (m *Manifest) resolveFiles(path string) error {
 		}
 	}
 	return nil
+}
+
+func localChart(chart string) bool {
+	return strings.HasPrefix(chart, "./") || strings.HasPrefix(chart, "../") || filepath.IsAbs(chart)
+}
+
+func relativeChartExists(dir, chart string) bool {
+	if chart == "" || strings.HasPrefix(chart, "oci://") {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(dir, chart))
+	return err == nil
 }
 
 func resolveFile(dir, file string) string {

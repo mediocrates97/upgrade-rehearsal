@@ -105,13 +105,51 @@ func (v *validator) target(target Target) {
 	case "helm":
 		if target.Helm == nil {
 			v.add("target.helm", "provide the helm block for target.type helm")
+		} else {
+			v.helm(target.Helm)
 		}
 		if target.Compose != nil {
 			v.add("target.compose", "remove the compose block when target.type is helm")
 		}
-		v.add("target.type", "helm is not yet supported; use compose")
 	default:
 		v.add("target.type", "choose compose or helm")
+	}
+}
+
+func (v *validator) helm(helm *HelmTarget) {
+	if strings.TrimSpace(helm.Release) == "" {
+		v.add("target.helm.release", "provide a Helm release name")
+	}
+	if strings.TrimSpace(helm.Chart) == "" {
+		v.add("target.helm.chart", "provide a local chart path, repository chart, or OCI reference")
+	} else if localChart(helm.Chart) {
+		info, err := os.Stat(helm.Chart)
+		if err != nil {
+			v.add("target.helm.chart", fmt.Sprintf("chart %q cannot be read; provide an existing chart", helm.Chart))
+		} else if info.IsDir() {
+			v.file("target.helm.chart", helm.Chart+"/Chart.yaml")
+		}
+	}
+	if helm.Repo != "" {
+		parsed, err := url.Parse(helm.Repo)
+		if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+			v.add("target.helm.repo", "provide an absolute Helm repository URL")
+		}
+	}
+	switch helm.VersionMode {
+	case "chartVersion":
+		if helm.ImageTagValue != "" {
+			v.add("target.helm.imageTagValue", "remove imageTagValue unless versionMode is imageTag")
+		}
+	case "imageTag":
+		if strings.TrimSpace(helm.ImageTagValue) == "" {
+			v.add("target.helm.imageTagValue", "provide the values key containing the image tag")
+		}
+	default:
+		v.add("target.helm.versionMode", "choose chartVersion or imageTag")
+	}
+	for i, file := range helm.Values {
+		v.file(fmt.Sprintf("target.helm.values[%d]", i), file)
 	}
 }
 
