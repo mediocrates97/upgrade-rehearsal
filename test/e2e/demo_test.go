@@ -70,6 +70,9 @@ func TestDemoUpgradePaths(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				if scenario.requiredStop && file == "compose.yaml" {
+					data = withSlowDatabaseInitialization(t, dir, data)
+				}
 				if err := os.WriteFile(filepath.Join(dir, file), data, 0o600); err != nil {
 					t.Fatal(err)
 				}
@@ -122,6 +125,20 @@ func TestDemoUpgradePaths(t *testing.T) {
 			}
 		})
 	}
+}
+
+func withSlowDatabaseInitialization(t *testing.T, dir string, compose []byte) []byte {
+	t.Helper()
+	// Hold PostgreSQL's socket-only server open long enough for a socket
+	// health probe to start the demo while its TCP connection still fails.
+	if err := os.WriteFile(filepath.Join(dir, "delay-init.sql"), []byte("SELECT pg_sleep(6);\n"), 0o644); err != nil { //nolint:gosec // The database container runs as a different user and reads this public fixture.
+		t.Fatal(err)
+	}
+	const dataMount = "      - data:/var/lib/postgresql/data\n"
+	if !strings.Contains(string(compose), dataMount) {
+		t.Fatal("demo Compose fixture no longer has the expected PostgreSQL volume")
+	}
+	return []byte(strings.Replace(string(compose), dataMount, dataMount+"      - ./delay-init.sql:/docker-entrypoint-initdb.d/delay-init.sql:ro\n", 1))
 }
 
 func command(t *testing.T, dir string, timeout time.Duration, program string, args ...string) {

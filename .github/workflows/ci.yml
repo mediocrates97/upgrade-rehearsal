@@ -92,6 +92,17 @@ jobs:
           name: demo-rehearsal-html
           path: rehearsal-out/e2e/*/report.html
           if-no-files-found: warn
+      - name: Upload failure diagnostics
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: demo-rehearsal-diagnostics
+          path: |
+            rehearsal-out/e2e/*/result.json
+            rehearsal-out/e2e/*/*/logs.txt
+            rehearsal-out/e2e/*/*/compose-ps.txt
+            rehearsal-out/e2e/*/*/timeline.tsv
+          if-no-files-found: warn
 
   action-demo:
     runs-on: ubuntu-latest
