@@ -1,0 +1,17 @@
+# Based on https://docs.gitea.com/installation/install-with-docker/
+services:
+  gitea:
+    image: docker.gitea.com/gitea:${GITEA_VERSION}
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      GITEA__database__DB_TYPE: sqlite3
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__server__ROOT_URL: http://localhost:18081/
+      GITEA__service__ENABLE_BASIC_AUTHENTICATION: "true"
+    volumes:
+      - data:/data
+    ports:
+      - "127.0.0.1:18081:3000"
+volumes:
+  data:
