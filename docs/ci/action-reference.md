@@ -21,10 +21,11 @@ independent: set `version` explicitly when pinning the action source.
 | `args` | empty | Extra `rehearse run` arguments, split as shell-style words without running a shell. |
 | `upload-artifact` | `true` | Upload the output directory, including when a path fails. |
 
-`result-path` is the absolute path to `result.json`. `passed`, `failed` and
-`errored` count path states in that file. `exit-code` is the exact exit status
-of `rehearse run`. `summary-path` points to the generated Markdown table
-when a result exists. The action appends that table to the job summary.
+`result-path` is the absolute path to `result.json` when the invocation writes
+one. `passed`, `failed` and `errored` count path states in that file and default
+to zero when the invocation writes no result. `exit-code` is the exact exit
+status of `rehearse run`. When the action generates a Markdown table from the
+current result, it sets `summary-path` and appends the table to the job summary.
 
 The action fails when `rehearse run` returns a nonzero status. The artifact
 upload still runs after a failed rehearsal. A failure before the CLI starts,

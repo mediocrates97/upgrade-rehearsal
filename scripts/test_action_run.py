@@ -81,6 +81,40 @@ sys.exit(2)
             with mock.patch.dict(os.environ, environment):
                 self.assertEqual(main(), 2)
 
+    def test_early_failure_does_not_publish_a_previous_run(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            reports = root / "reports"
+            reports.mkdir()
+            stale = '{"paths":[{"state":"passed"}]}'
+            result = reports / "result.json"
+            result.write_text(stale, encoding="utf-8")
+            binary = root / "rehearse"
+            binary.write_text("""#!/usr/bin/env python3
+import sys
+if sys.argv[1] == 'report':
+    print('stale summary')
+    sys.exit(0)
+sys.exit(2)
+""", encoding="utf-8")
+            binary.chmod(0o700)
+            outputs = root / "outputs"
+            summary = root / "job-summary"
+            environment = {
+                "GITHUB_WORKSPACE": str(root), "GITHUB_OUTPUT": str(outputs),
+                "GITHUB_STEP_SUMMARY": str(summary), "ACTION_BINARY": str(binary),
+                "ACTION_MANIFEST": "invalid.yaml", "ACTION_WORKING_DIRECTORY": ".",
+                "ACTION_FORMATS": "json,html,junit", "ACTION_OUT": "reports",
+                "ACTION_ARGS": "",
+            }
+            with mock.patch.dict(os.environ, environment):
+                self.assertEqual(main(), 2)
+            published = outputs.read_text(encoding="utf-8")
+            self.assertIn("passed=0\n", published)
+            self.assertNotIn("result-path=", published)
+            self.assertFalse(summary.exists())
+            self.assertEqual(result.read_text(encoding="utf-8"), stale)
+
 
 if __name__ == "__main__":
     unittest.main()
