@@ -26,6 +26,15 @@ def output(name, value):
         stream.write(f"{name}={value}\n")
 
 
+def result_stamp(path):
+    """Identify a result write without deleting a caller's previous report."""
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
 def main():
     workspace = Path(os.environ["GITHUB_WORKSPACE"])
     directory = Path(os.environ["ACTION_WORKING_DIRECTORY"])
@@ -38,7 +47,7 @@ def main():
     out = out.resolve()
     result_path = out / "result.json"
     output("out-dir", out)
-    output("result-path", result_path)
+    previous = result_stamp(result_path)
 
     binary = os.environ["ACTION_BINARY"]
     argv = command(binary, os.environ["ACTION_MANIFEST"], out,
@@ -48,7 +57,9 @@ def main():
 
     totals = {"passed": 0, "failed": 0, "errored": 0}
     try:
-        if result_path.is_file():
+        current = result_stamp(result_path)
+        if current is not None and current != previous:
+            output("result-path", result_path)
             with result_path.open(encoding="utf-8") as stream:
                 totals = counts(json.load(stream))
             rendered = subprocess.run([binary, "report", "--from", str(result_path),
