@@ -1,0 +1,49 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: authentik-known-answer
+versions:
+  - "2026.5.9"
+  - name: "2026.8.7"
+    env:
+      AUTHENTIK_WEB__BASE_URL: http://127.0.0.1:18171
+  - name: "2026.11.0"
+    env:
+      AUTHENTIK_WEB__BASE_URL: http://127.0.0.1:18171
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  from:
+    versions: ["2026.5.9"]
+  to: "2026.11.0"
+  strategy: direct
+  requiredStops: ["2026.8.7"]
+health:
+  timeout: 5m
+  checks:
+    - name: worker and server accept authenticated API calls
+      exec:
+        command: [python3, fixtures.py, ready]
+seed:
+  - name: create synthetic users, groups and applications
+    exec:
+      command: [python3, fixtures.py, seed]
+hooks:
+  beforeUpgrade:
+    - name: capture the original API state
+      exec:
+        command: [python3, fixtures.py, save]
+assertions:
+  - name: compare users, memberships, groups and application fields
+    exec:
+      command: [python3, fixtures.py, compare]
+  - name: confirm the running target release
+    exec:
+      command: [python3, fixtures.py, version, "2026.11.0"]
+timeouts:
+  install: 12m
+  upgrade: 12m
+  path: 39m

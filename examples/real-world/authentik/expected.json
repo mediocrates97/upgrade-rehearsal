@@ -1,0 +1,7 @@
+{
+  "source": "https://docs.goauthentik.io/releases/2026.11/#upgrading",
+  "predictions": {
+    "direct": [{"from": "2026.5.9", "to": "2026.11.0", "hops": ["2026.11.0"], "state": "failed"}],
+    "documented": [{"from": "2026.5.9", "to": "2026.11.0", "hops": ["2026.8.7", "2026.11.0"], "state": "passed"}]
+  }
+}
