@@ -61,6 +61,10 @@ the URL and the Compose port mapping, then fix the service startup or
 health response. Increase `health.timeout` only when the service is healthy
 but legitimately needs more time. The gate retries checks until the limit.
 
+If the application connects to PostgreSQL over TCP, use a TCP health probe
+such as `pg_isready -h 127.0.0.1`. A socket probe can pass against PostgreSQL's
+temporary initialization server before the application can connect.
+
 ## Resources remain after a killed run
 
 **Symptom:** `docker ps -a`, `docker network ls`, or `docker volume ls`
