@@ -1,6 +1,8 @@
 name: Known-answer rehearsals
 
 on:
+  schedule:
+    - cron: '43 5 1 * *'
   workflow_dispatch:
     inputs:
       application:
@@ -19,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        application: ${{ fromJSON(inputs.application == 'all' && '["nextcloud","authentik"]' || inputs.application == 'nextcloud' && '["nextcloud"]' || '["authentik"]') }}
+        application: ${{ fromJSON((github.event_name == 'schedule' || inputs.application == 'all') && '["nextcloud","authentik"]' || inputs.application == 'nextcloud' && '["nextcloud"]' || '["authentik"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
