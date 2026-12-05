@@ -49,6 +49,7 @@ lint: ## Run the pinned golangci-lint version
 
 verify: ## Run all checks that do not require Docker
 	@$(MAKE) format-check lint test
+	@python3 -m unittest discover -s scripts -p 'test_*.py'
 	@./hack/verify-tidy.sh
 	@./hack/verify-headers.sh
 	@./hack/verify-commits.sh

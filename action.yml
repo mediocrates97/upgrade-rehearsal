@@ -1,0 +1,84 @@
+name: Upgrade Rehearsal
+description: Rehearse Docker Compose upgrade paths with a verified release
+
+inputs:
+  version:
+    description: Release tag to install, or latest
+    default: latest
+  manifest:
+    description: Manifest path relative to the working directory
+    default: rehearsal.yaml
+  working-directory:
+    description: Directory containing the manifest
+    default: .
+  formats:
+    description: Comma-separated report formats
+    default: json,html,junit
+  out:
+    description: Output directory relative to the working directory
+    default: rehearsal-out
+  args:
+    description: Additional rehearse run arguments
+    default: ''
+  upload-artifact:
+    description: Upload the output directory even when the rehearsal fails
+    default: 'true'
+
+outputs:
+  result-path:
+    description: Absolute path to result.json
+    value: ${{ steps.rehearse.outputs.result-path }}
+  passed:
+    description: Number of passed paths
+    value: ${{ steps.rehearse.outputs.passed }}
+  failed:
+    description: Number of failed paths
+    value: ${{ steps.rehearse.outputs.failed }}
+  errored:
+    description: Number of paths with environment errors
+    value: ${{ steps.rehearse.outputs.errored }}
+  exit-code:
+    description: Exit code from rehearse run
+    value: ${{ steps.rehearse.outputs.exit-code }}
+  summary-path:
+    description: Absolute path to the generated summary
+    value: ${{ steps.rehearse.outputs.summary-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Download and verify release
+      id: install
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        ACTION_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ github.token }}
+      run: bash "$ACTION_PATH/scripts/action-install.sh"
+    - name: Check Docker
+      shell: bash
+      env:
+        ACTION_BINARY: ${{ steps.install.outputs.binary }}
+      run: |
+        if ! "$ACTION_BINARY" doctor; then
+          echo '::warning::Docker check failed; rehearse run will report the exit status'
+        fi
+    - name: Run rehearsal and write summary
+      id: rehearse
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        ACTION_BINARY: ${{ steps.install.outputs.binary }}
+        ACTION_MANIFEST: ${{ inputs.manifest }}
+        ACTION_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        ACTION_FORMATS: ${{ inputs.formats }}
+        ACTION_OUT: ${{ inputs.out }}
+        ACTION_ARGS: ${{ inputs.args }}
+      run: python3 "$ACTION_PATH/scripts/action_run.py"
+    - name: Upload rehearsal output
+      if: ${{ always() && inputs.upload-artifact == 'true' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: rehearsal-${{ github.run_id }}-${{ github.job }}
+        path: ${{ steps.rehearse.outputs.out-dir }}
+        if-no-files-found: warn
