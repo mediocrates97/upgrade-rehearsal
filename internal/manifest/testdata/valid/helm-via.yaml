@@ -1,0 +1,22 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: helm-http-via
+versions: ["1", "2"]
+target:
+  type: helm
+  helm:
+    kubeContext: kind-rehearse
+    release: demo
+    chart: chart
+    versionMode: imageTag
+    imageTagValue: image.tag
+health:
+  checks:
+    - name: app ready
+      http:
+        url: http://app.internal/healthz
+        via:
+          service: app
+          port: 8080
+        status: 200

@@ -60,6 +60,25 @@ func TestRealRun(t *testing.T) {
 	}
 }
 
+func TestRealRunOutputNotification(t *testing.T) {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	notices := make(chan []byte, 8)
+	_, err = (Real{}).Run(t.Context(), Cmd{Program: executable, Args: []string{"-test.run=^TestHelperProcess$", "--", "basic"}, Env: []string{"EXECX_HELPER=1", "EXECX_VALUE=hello"}, OutputNotify: notices})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var output strings.Builder
+	for len(notices) > 0 {
+		_, _ = output.Write(<-notices)
+	}
+	if !strings.Contains(output.String(), "hello") || !strings.Contains(output.String(), "oops") {
+		t.Errorf("notifications = %q", output.String())
+	}
+}
+
 func TestRealRunCancellation(t *testing.T) {
 	executable, err := os.Executable()
 	if err != nil {

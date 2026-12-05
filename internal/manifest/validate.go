@@ -263,6 +263,14 @@ func (v *validator) steps(path string, steps []Step) {
 			if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
 				v.add(prefix+".http.url", "provide an absolute http or https URL")
 			}
+			if step.HTTP.Via != nil {
+				if strings.TrimSpace(step.HTTP.Via.Service) == "" || strings.Contains(step.HTTP.Via.Service, "/") {
+					v.add(prefix+".http.via.service", "provide a Kubernetes service name without a slash")
+				}
+				if step.HTTP.Via.Port < 1 || step.HTTP.Via.Port > 65535 {
+					v.add(prefix+".http.via.port", "choose a service port from 1 to 65535")
+				}
+			}
 			if step.HTTP.Method != "" {
 				if _, err := http.NewRequest(step.HTTP.Method, "http://example.test", nil); err != nil {
 					v.add(prefix+".http.method", "provide a valid HTTP method")

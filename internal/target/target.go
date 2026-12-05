@@ -57,3 +57,15 @@ type Target interface {
 	Logs(ctx context.Context, w io.Writer) error
 	Teardown(ctx context.Context) error
 }
+
+// Forward is a temporary localhost route to one target service port.
+type Forward struct {
+	Address string
+	Close   func() error
+}
+
+// PortForwarder is implemented by targets that can reach internal services.
+// A forward lasts only until Close is called or its context is canceled.
+type PortForwarder interface {
+	PortForward(ctx context.Context, service string, port int) (Forward, error)
+}

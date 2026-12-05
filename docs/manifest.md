@@ -98,6 +98,9 @@ and guidance on choosing a strategy.
 | `*.name` | string | conditional: every step | — | `api is up` |
 | `*.http` | object | one action per step | — | `url: http://localhost:8080/healthz` |
 | `*.http.url` | absolute HTTP(S) URL | conditional: HTTP | — | `http://localhost:8080/healthz` |
+| `*.http.via` | object | no | — | `service: app` |
+| `*.http.via.service` | Kubernetes service name | yes for `via` | — | `app` |
+| `*.http.via.port` | service port, 1–65535 | yes for `via` | — | `8080` |
 | `*.http.status` | integer | no | `0` | `200` |
 | `*.http.bodyContains` | string | no | empty | `ready` |
 | `*.http.method` | HTTP method | no | `GET` | `POST` |
@@ -133,6 +136,10 @@ expires. It stops each attempt at the first failing check, waits with capped
 exponential backoff, and reports that check's last message on timeout.
 An HTTP step sends one request and may follow redirects on the same host; it
 blocks redirects to another host. Health retries happen outside the step.
+For a Helm target, `http.via` opens a short-lived port-forward to the named
+service in the path's namespace and rewrites the URL host and port to localhost.
+The forward closes after the check, including on failure or timeout. Use an
+HTTP endpoint or a certificate valid for localhost when the URL uses HTTPS.
 An exec step runs inside `service` when it is set, or on the host when omitted.
 Its `env` values are passed as command environment additions on the host or
 through the container's `env` executable; no shell interprets the command.

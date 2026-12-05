@@ -1,0 +1,18 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: bad-via
+versions: ["1", "2"]
+target:
+  type: helm
+  helm:
+    release: demo
+    chart: oci://example.test/demo
+health:
+  checks:
+    - name: bad forward
+      http:
+        url: http://app.internal/healthz
+        via:
+          service: pod/app
+          port: 0

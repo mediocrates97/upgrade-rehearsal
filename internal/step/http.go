@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/mediocrates97/upgrade-rehearsal/internal/manifest"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/target"
 )
 
 const maxHTTPBodyBytes = 1 << 20
@@ -35,7 +36,7 @@ func newHTTPAction(spec manifest.HTTP) (httpAction, error) {
 	return action, nil
 }
 
-func (a httpAction) run(ctx context.Context, env Env) Outcome {
+func (a httpAction) run(ctx context.Context, env Env) (outcome Outcome) {
 	if a.spec.Timeout != nil {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, time.Duration(*a.spec.Timeout))
@@ -45,7 +46,32 @@ func (a httpAction) run(ctx context.Context, env Env) Outcome {
 	if method == "" {
 		method = http.MethodGet
 	}
-	request, err := http.NewRequestWithContext(ctx, method, a.spec.URL, strings.NewReader(a.spec.Body))
+	requestURL := a.spec.URL
+	if a.spec.Via != nil {
+		forwarder, ok := env.Target.(target.PortForwarder)
+		if !ok {
+			return Outcome{Status: Error, Message: "http.via needs a target that supports port-forwarding"}
+		}
+		forward, err := forwarder.PortForward(ctx, a.spec.Via.Service, a.spec.Via.Port)
+		if err != nil {
+			return Outcome{Status: Error, Message: "open port-forward: " + err.Error()}
+		}
+		defer func() {
+			if err := forward.Close(); err != nil {
+				if outcome.Status == Passed {
+					outcome.Status = Error
+				}
+				outcome.Message += " close port-forward: " + err.Error()
+			}
+		}()
+		parsed, err := url.Parse(requestURL)
+		if err != nil {
+			return Outcome{Status: Error, Message: "parse HTTP URL: " + err.Error()}
+		}
+		parsed.Host = forward.Address
+		requestURL = parsed.String()
+	}
+	request, err := http.NewRequestWithContext(ctx, method, requestURL, strings.NewReader(a.spec.Body))
 	if err != nil {
 		return Outcome{Status: Error, Message: "create HTTP request: " + err.Error()}
 	}

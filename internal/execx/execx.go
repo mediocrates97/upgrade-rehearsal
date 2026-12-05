@@ -26,6 +26,9 @@ type Cmd struct {
 	Env     []string
 	Dir     string
 	Stdin   io.Reader
+	// OutputNotify receives bounded output chunks while the process runs.
+	// A full channel drops notifications without blocking the process.
+	OutputNotify chan<- []byte
 }
 
 // Result describes a completed command. Nonzero exit codes are results, not
@@ -61,8 +64,8 @@ func (Real) Run(ctx context.Context, spec Cmd) (result Result, runErr error) {
 	command.Dir = spec.Dir
 	command.Stdin = spec.Stdin
 	command.Env = append(os.Environ(), spec.Env...)
-	stdout := &limitedWriter{}
-	stderr := &limitedWriter{}
+	stdout := &limitedWriter{notify: spec.OutputNotify}
+	stderr := &limitedWriter{notify: spec.OutputNotify}
 	command.Stdout = stdout
 	command.Stderr = stderr
 	if err := command.Start(); err != nil {
@@ -114,9 +117,19 @@ func (Real) Run(ctx context.Context, spec Cmd) (result Result, runErr error) {
 	return result, nil
 }
 
-type limitedWriter struct{ bytes []byte }
+type limitedWriter struct {
+	bytes  []byte
+	notify chan<- []byte
+}
 
 func (w *limitedWriter) Write(p []byte) (int, error) {
+	if w.notify != nil {
+		chunk := append([]byte(nil), p[:min(len(p), 4096)]...)
+		select {
+		case w.notify <- chunk:
+		default:
+		}
+	}
 	remaining := MaxOutputBytes - len(w.bytes)
 	if remaining > 0 {
 		w.bytes = append(w.bytes, p[:min(len(p), remaining)]...)

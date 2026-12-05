@@ -265,6 +265,7 @@ stop equal to a path's source or target does not add a duplicate hop.
 - Creates a fresh namespace per path, labels it, and deletes only namespaces carrying that label.
 - Install and upgrade are `helm upgrade --install --wait`. The version maps either to the chart version or to an image-tag value, as the manifest declares.
 - `Exec` and `Logs` use `kubectl`. HTTP steps reach services through a port-forward managed by the target.
+- An HTTP `via` block names a service and port. The forward uses localhost, the explicit context and namespace, and lasts only for that step.
 
 ## Command line
 
@@ -365,6 +366,7 @@ Each row is an ADR in `docs/adr/`.
 | 11 | Always write `result.json` for a run | Preserve the source of truth when callers select only CI or human-readable exports |
 | 12 | Use pgx only in the standalone demo module | Exercise real PostgreSQL migrations without adding a database driver to `rehearse` |
 | 13 | Reuse local Compose images before pulling | Support images built from source without hiding missing tags |
+| 14 | Use a kubectl port-forward for each Helm HTTP step | Keep service access scoped to one check and close it on every outcome |
 
 ## Out of scope for now
 
