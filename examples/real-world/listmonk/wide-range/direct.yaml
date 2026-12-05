@@ -1,0 +1,77 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: listmonk-wide-range
+versions:
+  - "v4.1.0"
+  - "v5.0.0"
+  - "v5.0.1"
+  - "v5.0.2"
+  - "v5.0.3"
+  - "v5.1.0"
+  - name: "v6.0.0"
+    compose: {file: compose-v6.yaml}
+  - name: "v6.1.0"
+    compose: {file: compose-v6.yaml}
+  - name: "v6.2.0"
+    compose: {file: compose-v6.yaml}
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  to: "v6.2.0"
+  from: {all: true}
+  strategy: direct
+health:
+  timeout: 3m
+  checks:
+    - name: Listmonk public lists API answers
+      http:
+        url: http://127.0.0.1:18183/api/public/lists
+        status: 200
+seed:
+  - name: configure the local SMTP sink
+    exec:
+      command: [python3, fixture.py, configure]
+  - name: wait for the SMTP settings reload
+    retry: {timeout: 25s, interval: 2s}
+    exec:
+      command: [python3, fixture.py, ready]
+  - name: create lists, subscribers, templates and campaign history through Listmonk
+    exec:
+      command: [python3, fixture.py, seed]
+  - name: verify original SQL counts by object kind and campaign state
+    sql: &counts
+      service: db
+      user: listmonk
+      database: listmonk
+      query: >-
+        SELECT (SELECT count(*) FROM lists WHERE name LIKE 'Wide %'),
+        (SELECT count(*) FROM subscribers WHERE email LIKE '%@station.example.invalid'),
+        (SELECT count(*) FROM templates WHERE name LIKE 'Wide %'),
+        (SELECT count(*) FROM campaigns WHERE name LIKE 'Wide %' AND status = 'draft'),
+        (SELECT count(*) FROM campaigns WHERE name LIKE 'Wide %' AND status = 'scheduled'),
+        (SELECT count(*) FROM campaigns WHERE name LIKE 'Wide %' AND status = 'finished')
+      expect: "2|24|2|1|1|1"
+hooks:
+  beforeUpgrade:
+    - name: capture the original Listmonk API state
+      exec:
+        command: [python3, fixture.py, save]
+assertions:
+  - name: compare lists, subscribers, templates and campaigns through the API
+    exec:
+      command: [python3, fixture.py, compare]
+  - name: verify post-upgrade SQL counts
+    sql: *counts
+  - name: target Listmonk binary version
+    exec:
+      service: app
+      command: [./listmonk, --version]
+      stdoutContains: v6.2.0
+timeouts:
+  install: 5m
+  upgrade: 5m
+  path: 50m

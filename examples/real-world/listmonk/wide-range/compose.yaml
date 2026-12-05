@@ -1,0 +1,41 @@
+# Adapted from the tagged Listmonk docker-compose.yml files.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: listmonk
+      POSTGRES_PASSWORD: ${REHEARSAL_DB_PASSWORD:?source scripts/known-answer-env.sh}
+      POSTGRES_DB: listmonk
+    networks:
+      default:
+        aliases: [listmonk_db]
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, listmonk]
+      interval: 2s
+      timeout: 2s
+      retries: 40
+  app:
+    image: docker.io/listmonk/listmonk:${APP_VERSION}
+    depends_on:
+      db: {condition: service_healthy}
+      mail: {condition: service_started}
+    command: [sh, -ec, "./listmonk --install --idempotent --yes --config '' && ./listmonk --upgrade --yes --config '' && exec ./listmonk --config ''"]
+    environment:
+      LISTMONK_app__address: 0.0.0.0:9000
+      LISTMONK_db__user: listmonk
+      LISTMONK_db__password: ${REHEARSAL_DB_PASSWORD:?source scripts/known-answer-env.sh}
+      LISTMONK_db__database: listmonk
+      LISTMONK_db__host: listmonk_db
+      LISTMONK_db__port: "5432"
+      LISTMONK_db__ssl_mode: disable
+      LISTMONK_ADMIN_USER: admin
+      LISTMONK_ADMIN_PASSWORD: ${REHEARSAL_ADMIN_PASSWORD:?source scripts/known-answer-env.sh}
+      TZ: Etc/UTC
+    ports:
+      - 127.0.0.1:18183:9000
+  mail:
+    image: axllent/mailpit:v1.27.8
+volumes:
+  data:
