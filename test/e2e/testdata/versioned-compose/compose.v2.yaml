@@ -1,0 +1,16 @@
+services:
+  app:
+    image: busybox:${IMAGE_TAG:?set IMAGE_TAG}
+    command: ["sleep", "3600"]
+    stop_grace_period: 1s
+    environment:
+      RELEASE: ${APP_VERSION}
+      NEW_MARKER: ${NEW_MARKER:?set NEW_MARKER}
+    volumes:
+      - data:/data
+  sidecar:
+    image: busybox:${IMAGE_TAG:?set IMAGE_TAG}
+    command: ["sleep", "3600"]
+    stop_grace_period: 1s
+volumes:
+  data:

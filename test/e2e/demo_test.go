@@ -81,13 +81,7 @@ func TestDemoUpgradePaths(t *testing.T) {
 			if err := os.WriteFile(manifestFile, []byte(content), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			out := filepath.Join(t.TempDir(), scenario.name)
-			if baseOut := os.Getenv("E2E_REPORT_DIR"); baseOut != "" {
-				if !filepath.IsAbs(baseOut) {
-					baseOut = filepath.Join(root, baseOut)
-				}
-				out = filepath.Join(baseOut, scenario.name)
-			}
+			out := reportDir(t, root, scenario.name)
 			result := commandResult(t, root, 4*time.Minute, filepath.Join(root, "bin", "rehearse"), "run", "-f", manifestFile, "--out", out, "--format", "json,junit,html,markdown")
 			if result.ExitCode != scenario.wantExit {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", result.ExitCode, scenario.wantExit, result.Stdout, result.Stderr)
@@ -125,6 +119,17 @@ func TestDemoUpgradePaths(t *testing.T) {
 			}
 		})
 	}
+}
+
+func reportDir(t *testing.T, root, name string) string {
+	t.Helper()
+	base := os.Getenv("E2E_REPORT_DIR")
+	if base == "" {
+		base = t.TempDir()
+	} else if !filepath.IsAbs(base) {
+		base = filepath.Join(root, base)
+	}
+	return filepath.Join(base, name)
 }
 
 func withSlowDatabaseInitialization(t *testing.T, dir string, compose []byte) []byte {
