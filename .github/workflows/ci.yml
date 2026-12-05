@@ -93,6 +93,103 @@ jobs:
           path: rehearsal-out/e2e/*/report.html
           if-no-files-found: warn
 
+  action-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build demo images
+        run: make demo-images
+      - name: Prepare required-stop manifest
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('examples/demo-app/rehearsal.yaml').read_text()
+          assert source.count('requiredStops: []') == 1
+          Path('examples/demo-app/rehearsal.with-stop.yaml').write_text(
+              source.replace('requiredStops: []', 'requiredStops: ["1.2.0"]'))
+          PY
+      - name: Rehearse direct paths (expected failure)
+        id: direct
+        uses: ./
+        continue-on-error: true
+        with:
+          version: v0.1.0
+          working-directory: examples/demo-app
+          out: rehearsal-out/direct
+      - name: Check failing action outputs
+        env:
+          STEP_OUTCOME: ${{ steps.direct.outcome }}
+          EXIT_CODE: ${{ steps.direct.outputs.exit-code }}
+          PASSED: ${{ steps.direct.outputs.passed }}
+          FAILED: ${{ steps.direct.outputs.failed }}
+          ERRORED: ${{ steps.direct.outputs.errored }}
+          RESULT_PATH: ${{ steps.direct.outputs.result-path }}
+          SUMMARY_PATH: ${{ steps.direct.outputs.summary-path }}
+        run: |
+          test "$STEP_OUTCOME" = failure
+          test "$EXIT_CODE" = 1
+          test "$PASSED" = 1
+          test "$FAILED" = 2
+          test "$ERRORED" = 0
+          test -s "$RESULT_PATH"
+          test -s "$SUMMARY_PATH"
+          grep -q '^| From version |' "$SUMMARY_PATH"
+          python3 - <<'PY'
+          import json
+          import os
+          with open(os.environ['RESULT_PATH']) as stream:
+              paths = json.load(stream)['paths']
+          states = {path['from']: (path['state'], path.get('failedPhase')) for path in paths}
+          assert states == {
+              '1.0.0': ('failed', 'upgrade'),
+              '1.1.0': ('failed', 'upgrade'),
+              '1.2.0': ('passed', None),
+          }, states
+          PY
+      - name: Rehearse required-stop paths
+        id: stopped
+        uses: ./
+        with:
+          version: v0.1.0
+          manifest: rehearsal.with-stop.yaml
+          working-directory: examples/demo-app
+          out: rehearsal-out/stopped
+          upload-artifact: 'false'
+      - name: Check passing action outputs and Docker cleanup
+        env:
+          EXIT_CODE: ${{ steps.stopped.outputs.exit-code }}
+          PASSED: ${{ steps.stopped.outputs.passed }}
+          FAILED: ${{ steps.stopped.outputs.failed }}
+          ERRORED: ${{ steps.stopped.outputs.errored }}
+          RESULT_PATH: ${{ steps.stopped.outputs.result-path }}
+          SUMMARY_PATH: ${{ steps.stopped.outputs.summary-path }}
+        run: |
+          test "$EXIT_CODE" = 0
+          test "$PASSED" = 3
+          test "$FAILED" = 0
+          test "$ERRORED" = 0
+          test -s "$RESULT_PATH"
+          test -s "$SUMMARY_PATH"
+          grep -q '^| From version |' "$SUMMARY_PATH"
+          python3 - <<'PY'
+          import json
+          import os
+          with open(os.environ['RESULT_PATH']) as stream:
+              paths = json.load(stream)['paths']
+          assert len(paths) == 3
+          assert all(path['state'] == 'passed' for path in paths)
+          PY
+          for objects in \
+            "$(docker ps -a --filter label=com.docker.compose.project --format '{{.Label "com.docker.compose.project"}}')" \
+            "$(docker network ls --filter label=com.docker.compose.project --format '{{.Label "com.docker.compose.project"}}')" \
+            "$(docker volume ls --filter label=com.docker.compose.project --format '{{.Label "com.docker.compose.project"}}')"; do
+            if grep -q '^rehearse-' <<< "$objects"; then
+              echo 'rehearsal Docker resources remain' >&2
+              exit 1
+            fi
+          done
+
   release-check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -134,7 +231,7 @@ jobs:
 
   ci-ok:
     if: ${{ always() }}
-    needs: [lint, test, build, integration, e2e, release-check, verify]
+    needs: [lint, test, build, integration, e2e, action-demo, release-check, verify]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -145,6 +242,7 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
+          ACTION_DEMO_RESULT: ${{ needs.action-demo.result }}
           RELEASE_CHECK_RESULT: ${{ needs.release-check.result }}
           VERIFY_RESULT: ${{ needs.verify.result }}
         run: |
@@ -153,5 +251,6 @@ jobs:
           test "$BUILD_RESULT" = success
           test "$INTEGRATION_RESULT" = success
           test "$E2E_RESULT" = success
+          test "$ACTION_DEMO_RESULT" = success
           test "$RELEASE_CHECK_RESULT" = success
           test "$VERIFY_RESULT" = success
