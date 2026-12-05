@@ -98,7 +98,11 @@ def prepare_report(report, suite, app, variant, directory):
         path_images = set()
         for phase in path["phases"]:
             phase.pop("message", None)
-            phase.pop("imageError", None)
+            if phase.pop("imageError", None) or (
+                phase.get("name") in ("install", "upgrade")
+                and phase["status"] != "skipped" and not phase.get("images")
+            ):
+                raise ValueError(f"incomplete image evidence in {suite}/{app}/{variant}")
             for step in phase.get("steps", []):
                 step.pop("message", None)
                 step.pop("excerpt", None)
@@ -179,6 +183,8 @@ def render(sources, destination, executable):
                         text=True,
                     )
                     filename = f'{suite}-{app}' + (f'-{variant}' if variant else "") + ".html"
+                    if '  <p class="summary">' not in html:
+                        raise ValueError("HTML report has no summary insertion point")
                     (destination / filename).write_text(
                         html.replace("<head>", f"<head>\n{CSP}", 1).replace(
                             '  <p class="summary">', f'{panel}\n  <p class="summary">', 1

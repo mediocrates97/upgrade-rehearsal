@@ -32,12 +32,15 @@ class ProofPagesTest(unittest.TestCase):
         digest = "sha256:" + "a" * 64
         image = {"name": "demo", "tag": "1", "digest": digest}
         step = {"message": "private step message", "output": "private output"}
-        phase = {"images": [image], "steps": [step], "imageError": "private error"}
+        phase = {"images": [image], "steps": [step]}
         path = {"state": "passed", "phases": [phase], "bundle": "private bundle"}
         counts, images = prepare_report({"paths": [path]}, "real-world", "gitea", "", Path("."))
         self.assertEqual(counts, {"passed": 1})
         self.assertEqual(images, [f"demo:1@{digest}"])
         self.assertEqual(path, {"state": "passed", "phases": [{"images": [image], "steps": [{}]}]})
+        phase["imageError"] = "private error"
+        with self.assertRaisesRegex(ValueError, "incomplete image evidence"):
+            prepare_report({"paths": [path]}, "real-world", "gitea", "", Path("."))
         image["digest"] = ""
         with self.assertRaisesRegex(ValueError, "missing image digest"):
             prepare_report({"paths": [path]}, "real-world", "gitea", "", Path("."))
