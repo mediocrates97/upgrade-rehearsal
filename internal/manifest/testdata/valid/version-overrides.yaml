@@ -1,0 +1,18 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: version-overrides
+versions:
+  - "1.9.0"
+  - name: "2.0.0"
+    compose:
+      file: versioned/compose.v2.yaml
+    env:
+      DB_IMAGE_TAG: "16"
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+    env:
+      DB_IMAGE_TAG: "15"

@@ -43,11 +43,8 @@ func TestManifestReferenceExamples(t *testing.T) {
 				t.Errorf("YAML example %d: %v", count, err)
 			} else {
 				m.defaults()
-				if m.Target.Compose != nil && m.Target.Compose.File == "compose.yaml" {
-					m.Target.Compose.File, err = filepath.Abs("testdata/valid/compose.yaml")
-					if err != nil {
-						t.Fatal(err)
-					}
+				if err := m.resolveFiles(filepath.Join("testdata", "valid", "example.yaml")); err != nil {
+					t.Fatal(err)
 				}
 				if problems := m.Validate(); len(problems) != 0 {
 					t.Errorf("YAML example %d has validation problems: %v", count, problems)

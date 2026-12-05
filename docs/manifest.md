@@ -35,10 +35,40 @@ The examples are short values to place at the indicated YAML path.
 | `kind` | string | yes | — | `Rehearsal` |
 | `metadata` | object | yes | — | `name: my-app` |
 | `metadata.name` | string | yes | — | `my-app` |
-| `versions` | nonempty list of unique strings | yes | — | `["1.0", "2.0"]` |
+| `versions` | nonempty list of strings or objects with unique names | yes | — | `["1.0", {name: "2.0"}]` |
+| `versions[].name` | string | for object entries | — | `"2.0"` |
+| `versions[].compose` | object | no | use the target file | `file: versioned/compose.v2.yaml` |
+| `versions[].compose.file` | file path | when `compose` is set | — | `versioned/compose.v2.yaml` |
+| `versions[].env` | map of variable names to strings | no | inherit the target environment | `DB_IMAGE_TAG: "16"` |
 
 List versions oldest first. Version labels are compared by position in this
-list; they do not have to follow semantic version syntax.
+list and can use any version naming scheme. `paths` always refers to names.
+
+With Compose, an object entry can replace the default file and override
+individual values from `target.compose.env`. Relative files resolve against
+the manifest directory. Compose variable names match `[A-Za-z_][A-Za-z0-9_]*`.
+Both environment maps reserve `versionEnv` for `rehearse`.
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: versioned-app
+versions:
+  - "1.9.0"
+  - name: "2.0.0"
+    compose:
+      file: versioned/compose.v2.yaml
+    env:
+      DB_IMAGE_TAG: "16"
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+    env:
+      DB_IMAGE_TAG: "15"
+```
 
 ## Target
 
@@ -49,6 +79,7 @@ list; they do not have to follow semantic version syntax.
 | `target.compose` | object | conditional: Compose | — | `file: compose.yaml` |
 | `target.compose.file` | file path | conditional: Compose | — | `compose.yaml` |
 | `target.compose.versionEnv` | string | conditional: Compose | — | `APP_VERSION` |
+| `target.compose.env` | map of variable names to strings | no | `{}` | `DB_IMAGE_TAG: "15"` |
 | `target.helm` | object | conditional: Helm | — | `chart: ./chart` |
 | `target.helm.kubeContext` | string | conditional: no `--kube-context` flag | — | `kind-rehearse` |
 | `target.helm.release` | string | yes for Helm | — | `demo` |
@@ -161,7 +192,7 @@ All durations, including `health.timeout`, must be positive. The strings in
 The runner masks the current values of those environment variables, values
 whose variable names contain `PASSWORD`, `SECRET`, `TOKEN`, or `KEY`, and URL
 user information in progress messages, results, logs, and failure bundles.
-It also checks environment maps in manifest steps and masks the quoted forms
+It also checks environment maps in manifest steps and Compose settings, and masks the quoted forms
 used in assertion messages. Matching is best effort. Other transformations,
 encodings, and unknown secrets may remain. Avoid putting credentials in
 commands and query text.

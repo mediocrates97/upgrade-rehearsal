@@ -370,6 +370,7 @@ Each row is an ADR in `docs/adr/`.
 | 12 | Use pgx only in the standalone demo module | Exercise real PostgreSQL migrations without adding a database driver to `rehearse` |
 | 13 | Reuse local Compose images before pulling | Support images built from source without hiding missing tags |
 | 14 | Use a kubectl port-forward for each Helm HTTP step | Keep service access scoped to one check and close it on every outcome |
+| 15 | Scope per-version overrides to Compose deployment settings | Allow release-specific definitions within the same isolated project |
 
 ## Out of scope for now
 

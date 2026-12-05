@@ -21,7 +21,12 @@ import (
 )
 
 func TestRedactor(t *testing.T) {
-	m := &manifest.Manifest{Redact: []string{"CUSTOM_VALUE"}, Seed: []manifest.Step{{Name: "seed", Exec: &manifest.Exec{Env: map[string]string{"API_TOKEN": "abc123"}}}}}
+	m := &manifest.Manifest{
+		Redact:   []string{"CUSTOM_VALUE"},
+		Target:   manifest.Target{Compose: &manifest.ComposeTarget{Env: map[string]string{"DB_PASSWORD": "compose-secret"}}},
+		Versions: []manifest.Version{{Name: "2", Env: map[string]string{"DB_PASSWORD": "version-secret"}}},
+		Seed:     []manifest.Step{{Name: "seed", Exec: &manifest.Exec{Env: map[string]string{"API_TOKEN": "abc123"}}}},
+	}
 	r := NewRedactor(m, []string{"CUSTOM_VALUE=hello\nworld", "DB_PASSWORD=p4ss", "NORMAL=visible"})
 	tests := []struct {
 		name, input, want string
@@ -29,6 +34,7 @@ func TestRedactor(t *testing.T) {
 		{"inside a line", "prefix-p4ss-suffix", "prefix-[REDACTED]-suffix"},
 		{"multi-line", "before hello\nworld after", "before [REDACTED] after"},
 		{"manifest env", "token abc123 here", "token [REDACTED] here"},
+		{"compose env", "compose-secret and version-secret", "[REDACTED] and [REDACTED]"},
 		{"URL credentials", "visit https://user:pass@example.test/path", "visit https://[REDACTED]@example.test/path"},
 		{"ordinary value", "visible", "visible"},
 	}

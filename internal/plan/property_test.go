@@ -61,7 +61,7 @@ func TestExpandProperties(t *testing.T) {
 		if random.IntN(2) == 0 {
 			strategy = "stepwise"
 		}
-		m := &manifest.Manifest{Versions: versions, Paths: manifest.Paths{
+		m := &manifest.Manifest{Versions: namedVersions(versions), Paths: manifest.Paths{
 			To: versions[to], From: from, Strategy: strategy, RequiredStops: stops,
 		}}
 		paths, err := Expand(m)

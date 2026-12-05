@@ -61,7 +61,7 @@ func New(m *manifest.Manifest, planned []plan.Path, outcomes []runner.PathResult
 	clean := redactor.Clean
 	result := Result{ReportVersion: Version, ToolVersion: clean(toolVersion), StartedAt: started.UTC(), EndedAt: ended.UTC(), ManifestSHA256: manifestHash, Scenario: Scenario{Application: clean(m.Metadata.Name), TargetType: clean(m.Target.Type), Strategy: clean(m.Paths.Strategy), Versions: make([]string, 0, len(m.Versions))}, Paths: make([]Path, 0, len(outcomes))}
 	for _, version := range m.Versions {
-		result.Scenario.Versions = append(result.Scenario.Versions, clean(version))
+		result.Scenario.Versions = append(result.Scenario.Versions, clean(version.Name))
 	}
 	positions := make(map[string]int, len(planned))
 	paths := make(map[string]plan.Path, len(planned))

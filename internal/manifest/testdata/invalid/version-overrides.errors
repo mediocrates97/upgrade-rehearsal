@@ -1,0 +1,5 @@
+versions[1]: version "1" duplicates versions[0]; remove the duplicate
+versions[1].compose.file: file "absent.yaml" cannot be read; provide an existing file
+versions[1].env.APP_VERSION: remove this key; versionEnv is set by rehearse
+versions[1].env: environment variable name "BAD-KEY" must match [A-Za-z_][A-Za-z0-9_]*
+target.compose.env.APP_VERSION: remove this key; versionEnv is set by rehearse

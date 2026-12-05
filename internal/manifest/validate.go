@@ -5,10 +5,12 @@ package manifest
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -64,13 +66,28 @@ func (v *validator) versions(m *Manifest) {
 	}
 	for i, version := range m.Versions {
 		path := fmt.Sprintf("versions[%d]", i)
-		if strings.TrimSpace(version) == "" {
+		if strings.TrimSpace(version.Name) == "" {
 			v.add(path, "provide a non-empty version")
-		} else if first, exists := v.positions[version]; exists {
-			v.add(path, fmt.Sprintf("version %q duplicates versions[%d]; remove the duplicate", version, first))
+		} else if first, exists := v.positions[version.Name]; exists {
+			v.add(path, fmt.Sprintf("version %q duplicates versions[%d]; remove the duplicate", version.Name, first))
 		} else {
-			v.positions[version] = i
+			v.positions[version.Name] = i
 		}
+		if version.Compose == nil && len(version.Env) == 0 {
+			continue
+		}
+		if m.Target.Type != "compose" || m.Target.Compose == nil {
+			v.add(path, "use compose and env overrides with a Compose target")
+			continue
+		}
+		if version.Compose != nil {
+			if version.Compose.File == "" {
+				v.add(path+".compose.file", "provide a Compose file path")
+			} else {
+				v.file(path+".compose.file", version.Compose.File)
+			}
+		}
+		v.composeEnv(path+".env", m.Target.Compose.VersionEnv, version.Env)
 	}
 }
 
@@ -97,7 +114,10 @@ func (v *validator) target(target Target) {
 			}
 			if target.Compose.VersionEnv == "" {
 				v.add("target.compose.versionEnv", "provide the version environment variable name")
+			} else if !validComposeEnvName(target.Compose.VersionEnv) {
+				v.add("target.compose.versionEnv", "use an environment variable name matching [A-Za-z_][A-Za-z0-9_]*")
 			}
+			v.composeEnv("target.compose.env", target.Compose.VersionEnv, target.Compose.Env)
 		}
 		if target.Helm != nil {
 			v.add("target.helm", "remove the helm block when target.type is compose")
@@ -114,6 +134,24 @@ func (v *validator) target(target Target) {
 	default:
 		v.add("target.type", "choose compose or helm")
 	}
+}
+
+func (v *validator) composeEnv(path, versionEnv string, env map[string]string) {
+	for _, name := range slices.Sorted(maps.Keys(env)) {
+		switch {
+		case !validComposeEnvName(name):
+			v.add(path, fmt.Sprintf("environment variable name %q must match [A-Za-z_][A-Za-z0-9_]*", name))
+		case name == versionEnv:
+			v.add(path+"."+name, "remove this key; versionEnv is set by rehearse")
+		case strings.ContainsRune(env[name], 0):
+			v.add(path+"."+name, "remove null bytes from the environment variable value")
+		}
+	}
+}
+
+func validComposeEnvName(name string) bool {
+	match, _ := regexp.MatchString(`^[A-Za-z_][A-Za-z0-9_]*$`, name)
+	return match
 }
 
 func (v *validator) helm(helm *HelmTarget) {

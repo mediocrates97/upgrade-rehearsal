@@ -32,7 +32,7 @@ func Load(path string) (*Manifest, error) {
 
 func (m *Manifest) defaults() {
 	if m.Paths.To == "" && len(m.Versions) > 0 {
-		m.Paths.To = m.Versions[len(m.Versions)-1]
+		m.Paths.To = m.Versions[len(m.Versions)-1].Name
 	}
 	if m.Paths.Strategy == "" {
 		m.Paths.Strategy = "direct"
@@ -60,6 +60,11 @@ func (m *Manifest) resolveFiles(path string) error {
 	}
 	if m.Target.Compose != nil {
 		m.Target.Compose.File = resolveFile(dir, m.Target.Compose.File)
+	}
+	for _, version := range m.Versions {
+		if version.Compose != nil {
+			version.Compose.File = resolveFile(dir, version.Compose.File)
+		}
 	}
 	if m.Target.Helm != nil {
 		if m.Target.Helm.VersionMode == "" {

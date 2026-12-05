@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"go.yaml.in/yaml/v4"
 )
 
 func TestLoad(t *testing.T) {
@@ -21,6 +23,7 @@ func TestLoad(t *testing.T) {
 		{name: "unknown field", file: "invalid/unknown-field.yaml", wantErr: "unknownKey"},
 		{name: "bad duration", file: "invalid/bad-duration.yaml", wantErr: "yesterday"},
 		{name: "Helm target", file: "valid/helm.yaml"},
+		{name: "version overrides", file: "valid/version-overrides.yaml"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -34,7 +37,7 @@ func TestLoad(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if manifest.Paths.To != manifest.Versions[len(manifest.Versions)-1] {
+			if manifest.Paths.To != manifest.Versions[len(manifest.Versions)-1].Name {
 				t.Errorf("paths.to = %q, want last version", manifest.Paths.To)
 			}
 			if manifest.Paths.Strategy != "direct" || manifest.Timeouts.Path == nil || time.Duration(*manifest.Timeouts.Path) != 30*time.Minute {
@@ -55,5 +58,35 @@ func TestLoad(t *testing.T) {
 				t.Error("seed SQL file not resolved")
 			}
 		})
+	}
+}
+
+func TestLoadVersionOverrides(t *testing.T) {
+	m, err := Load("testdata/valid/version-overrides.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Versions) != 2 || m.Versions[0].Name != "1.9.0" || m.Versions[0].Compose != nil || m.Versions[1].Name != "2.0.0" {
+		t.Fatalf("versions = %+v", m.Versions)
+	}
+	want, err := filepath.Abs("testdata/valid/versioned/compose.v2.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version := m.Versions[1]; version.Compose == nil || version.Compose.File != want || version.Env["DB_IMAGE_TAG"] != "16" || m.Target.Compose.Env["DB_IMAGE_TAG"] != "15" {
+		t.Fatalf("version = %+v, target = %+v", version, m.Target.Compose)
+	}
+}
+
+func TestVersionObjectsRejectUnknownAndDuplicateKeys(t *testing.T) {
+	for _, input := range []string{
+		`{name: "2", unexpected: value}`,
+		`{name: "2", compose: {file: compose.yaml, unexpected: value}}`,
+		`{name: "2", env: {DB_IMAGE_TAG: "15", DB_IMAGE_TAG: "16"}}`,
+	} {
+		var decoded Version
+		if err := yaml.Load([]byte(input), &decoded); err == nil {
+			t.Errorf("accepted invalid version object %s", input)
+		}
 	}
 }

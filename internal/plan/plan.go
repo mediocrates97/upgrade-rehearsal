@@ -25,8 +25,9 @@ func Expand(m *manifest.Manifest) ([]Path, error) {
 	if m == nil {
 		return nil, fmt.Errorf("manifest: provide a manifest")
 	}
-	positions := make(map[string]int, len(m.Versions))
-	for i, version := range m.Versions {
+	versions := m.VersionNames()
+	positions := make(map[string]int, len(versions))
+	for i, version := range versions {
 		if version == "" {
 			return nil, fmt.Errorf("versions[%d]: provide a non-empty version", i)
 		}
@@ -67,16 +68,16 @@ func Expand(m *manifest.Manifest) ([]Path, error) {
 	}
 	paths := make([]Path, 0, len(sources))
 	for _, source := range sources {
-		path := Path{ID: fmt.Sprintf("path-%d-%d", source, to), From: m.Versions[source], To: m.Versions[to]}
+		path := Path{ID: fmt.Sprintf("path-%d-%d", source, to), From: versions[source], To: versions[to]}
 		if m.Paths.Strategy == "stepwise" {
-			path.Hops = append(path.Hops, m.Versions[source+1:to+1]...)
+			path.Hops = append(path.Hops, versions[source+1:to+1]...)
 		} else {
 			for _, stop := range stops {
 				if stop > source && stop < to {
-					path.Hops = append(path.Hops, m.Versions[stop])
+					path.Hops = append(path.Hops, versions[stop])
 				}
 			}
-			path.Hops = append(path.Hops, m.Versions[to])
+			path.Hops = append(path.Hops, versions[to])
 		}
 		paths = append(paths, path)
 	}
