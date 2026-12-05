@@ -159,9 +159,9 @@ def main():
         configure_mail(client)
         return
     if mode == "ready":
-        # The settings POST commits before the process reloads its SMTP pool.
+        # The settings update commits before the process reloads its SMTP pool.
         lines = client.api("logs")
-        if not any("loaded email" in line and "@mail" in line for line in lines):
+        if not any("email (SMTP) messenger: @mail" in line for line in lines):
             sys.exit("Listmonk has not loaded the local SMTP pool")
         return
     if mode == "seed":

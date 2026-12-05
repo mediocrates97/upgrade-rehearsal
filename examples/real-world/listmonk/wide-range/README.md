@@ -24,7 +24,7 @@ Through Listmonk's admin session and API, each path creates two lists, 24 subscr
 
 Start-up applies Listmonk's idempotent database upgrade command. Assertions compare the 31 API records, membership and delivery metadata, SQL row counts and the target CLI version. The public lists endpoint gates HTTP readiness. The CLI has no separate doctor command. [Command usage](https://listmonk.app/docs/upgrade/) · [Campaign API](https://listmonk.app/docs/apis/campaigns/)
 
-The SMTP settings change triggers an asynchronous application reload. Two early smoke attempts reached writes before the reload had completed. The seed now waits for Listmonk's log confirming it initialized the local SMTP messenger. Campaigns and subscribers are created only after this check passes.
+The SMTP settings change triggers an asynchronous application reload. Two early smoke attempts reached writes before the reload had completed. The seed now waits for Listmonk's log identifying the local SMTP messenger. Older versions say it was loaded, and newer ones say it was initialized. Campaigns and subscribers are created only after this check passes.
 
 ```bash
 source scripts/known-answer-env.sh
