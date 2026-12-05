@@ -15,6 +15,8 @@ Start with the [five-minute demo](quickstart.md), then use the references for yo
 
 - [Upgrade paths](concepts/paths.md): direct, stepwise and required stops.
 - [Comparison with related tools](comparison.md): when to choose an environment matrix, migration tool, custom harness or version-path rehearsal.
+- [Proof-phase evidence and findings index](findings/README.md) summarize the verified matrices and their limits.
+- [Public report publishing](findings/publication.md) explains how workflow artifacts become public pages.
 - [Real-world findings](findings/2026-12.md): rehearsals of Gitea, Miniflux and Listmonk, including limits.
 - [Known-answer rehearsals](findings/known-answers.md) compare predicted and observed upgrade paths for Nextcloud and authentik.
 - [Wide-range rehearsals](findings/2026-12-wide-range.md) compare direct and stepwise results for Gitea, Miniflux and Listmonk.
