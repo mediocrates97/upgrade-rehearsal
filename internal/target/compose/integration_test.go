@@ -91,6 +91,57 @@ func TestTeardownAfterFailedInstall(t *testing.T) {
 	assertNoResources(t, runner, instance.ProjectName())
 }
 
+func TestReviewServiceExitsDuringSeed(t *testing.T) {
+	runner := execx.Real{}
+	requireDocker(t, runner)
+	instance, err := New(runner, integrationConfig(t, "compose.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := instance.Teardown(ctx); err != nil {
+			t.Errorf("cleanup teardown: %v", err)
+		}
+	})
+	if err := instance.Install(t.Context(), "1"); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	seedDone := make(chan error, 1)
+	go func() {
+		_, err := instance.Exec(ctx, "app", []string{"sh", "-c", "touch /tmp/seed-started; exec sleep 60"}, nil)
+		seedDone <- err
+	}()
+	for {
+		if _, err := instance.Exec(ctx, "app", []string{"test", "-f", "/tmp/seed-started"}, nil); err == nil {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal("seed command never started")
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+	if _, err := instance.run(ctx, nil, "kill", "app"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-seedDone:
+		if err == nil || ctx.Err() != nil {
+			t.Fatalf("seed should fail on container exit before deadline, got %v", err)
+		}
+	case <-ctx.Done():
+		t.Fatal("container exited but seed command did not return")
+	}
+	if err := instance.Teardown(ctx); err != nil {
+		t.Fatal(err)
+	}
+	assertNoResources(t, runner, instance.ProjectName())
+}
+
 func assertNoResources(t *testing.T, runner execx.Runner, project string) {
 	t.Helper()
 	checks := []struct {
