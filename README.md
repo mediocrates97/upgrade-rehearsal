@@ -108,6 +108,7 @@ Reports distinguish a product failure from an environment error and state the ex
 - [Installation](docs/install.md): verified downloads and `go install`.
 - [Quickstart](docs/quickstart.md): reproduce and fix the demo's skipped-release failure.
 - [Troubleshooting](docs/troubleshooting.md): symptoms, causes and fixes.
+- [Real-world findings](docs/findings/2026-12.md): Gitea, Miniflux and Listmonk upgrade rehearsals.
 - [Roadmap](docs/roadmap.md): segments and milestones.
 - [Development guide](docs/development.md): local commands, tests, CI, and dependencies.
 
