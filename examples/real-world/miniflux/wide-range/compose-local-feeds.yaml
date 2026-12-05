@@ -1,0 +1,37 @@
+# Adapted from the Miniflux tagged contrib/docker-compose/basic.yml.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: miniflux
+      POSTGRES_DB: miniflux
+      POSTGRES_PASSWORD: ${REHEARSAL_DB_PASSWORD:?source scripts/known-answer-env.sh}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, miniflux]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+  miniflux:
+    image: docker.io/miniflux/miniflux:${APP_VERSION}
+    depends_on:
+      db: {condition: service_healthy}
+      fixture: {condition: service_started}
+    environment:
+      DATABASE_URL: postgres://miniflux:${REHEARSAL_DB_PASSWORD}@db/miniflux?sslmode=disable
+      RUN_MIGRATIONS: "1"
+      CREATE_ADMIN: "1"
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: ${REHEARSAL_ADMIN_PASSWORD:?source scripts/known-answer-env.sh}
+      POLLING_FREQUENCY: "1440"
+      FETCHER_ALLOW_PRIVATE_NETWORKS: "1"
+    ports:
+      - 127.0.0.1:18182:8080
+  fixture:
+    image: python:3.13-alpine
+    command: [python3, -m, http.server, "8000", --directory, /feeds]
+    volumes:
+      - ./feeds:/feeds:ro
+volumes:
+  data:
