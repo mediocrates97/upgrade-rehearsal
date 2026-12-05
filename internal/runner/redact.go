@@ -84,6 +84,9 @@ func NewRedactor(m *manifest.Manifest, environ []string) *Redactor {
 }
 
 func secretName(name string) bool {
+	if name == "MYSQL_PWD" {
+		return true
+	}
 	for _, word := range []string{"PASSWORD", "SECRET", "TOKEN", "KEY"} {
 		if strings.Contains(name, word) {
 			return true

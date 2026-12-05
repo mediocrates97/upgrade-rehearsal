@@ -154,19 +154,30 @@ and guidance on choosing a strategy.
 | `*.exec.stdinFile` | file path | no | — | `seed/input.txt` |
 | `*.exec.env` | string map | no | empty | `{MODE: check}` |
 | `*.sql` | object | one action per step | — | `service: db` |
+| `*.sql.engine` | `postgres`, `mysql`, or `mariadb` | no | `postgres` | `mariadb` |
 | `*.sql.service` | string | conditional: SQL | — | `db` |
 | `*.sql.user` | string | no | empty | `app` |
 | `*.sql.database` | string | no | empty | `app` |
 | `*.sql.file` | file path | one of file or query | — | `seed/customers.sql` |
 | `*.sql.query` | string | one of file or query | — | `select count(*) from customers` |
 | `*.sql.expect` | string | no | empty | `3` |
-| `*.sql.env` | string map | no | empty | `{PGPASSWORD: secret}` |
+| `*.sql.env` | map of shell variable names to strings | no | empty | `{MYSQL_PWD: "example-only"}` |
 
 `*` stands for an item in `health.checks`, `seed`, either hook list, or
 `assertions`. Each step needs a name and exactly one of `http`, `exec`, or
 `sql`. A SQL action uses exactly one of `file` or `query`.
-SQL runs PostgreSQL `psql` inside the named service. A file is streamed to
-standard input; a query's trimmed output is compared with `expect`.
+SQL runs `psql`, `mysql`, or `mariadb` inside the named service. The client
+reads SQL from standard input. For a query, the step compares the client's
+trimmed output with `expect`. Use `PGPASSWORD` with PostgreSQL and
+`MYSQL_PWD` with MariaDB or a MySQL client that supports it. MySQL has
+[deprecated `MYSQL_PWD`](https://dev.mysql.com/doc/refman/8.4/en/environment-variables.html),
+so check the client version used by the scenario. The SQL step passes `env`
+through stdin and exports it inside the container before starting the client.
+Password values supplied this way are kept out of command arguments and
+masked in captured output. `sql.env` requires `sh` in the container and
+reserves variable names starting with `rehearse_sql_`. Use disposable
+credentials for rehearsals because container processes with sufficient
+access can read a client's environment.
 The health gate reruns its checks in order until all pass or `health.timeout`
 expires. It stops each attempt at the first failing check, waits with capped
 exponential backoff, and reports that check's last message on timeout.

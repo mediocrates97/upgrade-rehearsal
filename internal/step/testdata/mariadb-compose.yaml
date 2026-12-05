@@ -1,0 +1,17 @@
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: appdb
+      MARIADB_USER: app
+      MARIADB_PASSWORD: ${REHEARSE_TEST_MARIADB_PASSWORD:?set test password}
+      MARIADB_ROOT_PASSWORD: root-${REHEARSE_TEST_MARIADB_PASSWORD:?set test password}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 1s
+      timeout: 2s
+      retries: 45
+    volumes:
+      - data:/var/lib/mysql
+volumes:
+  data:
