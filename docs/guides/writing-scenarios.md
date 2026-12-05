@@ -186,3 +186,22 @@ each project's licenses and trademarks. Attribute copied configuration and
 keep any required notices. Write down suspected upstream defects in this
 repository for a maintainer to review. This repository's automation must
 never file issues, pull requests, discussions, or comments on other projects.
+
+## Add a scenario to the scheduled workflow
+
+Put the manifest in `examples/real-world/<name>/rehearsal.yaml`. Use a folder
+name beginning with a lowercase letter or digit. The remaining characters
+can also include dots, hyphens, and underscores. The workflow discovers
+these directories automatically and skips names beginning with `_`.
+
+Ordinary scenarios run on the weekly schedule and when manually dispatched.
+If a scenario needs more than the regular 40-minute job budget, add a
+`scenario.json` file beside the manifest:
+
+```json
+{"heavy": true}
+```
+
+Heavy scenarios run only on the weekly schedule and get a 90-minute budget
+on the same standard runner. Each job uploads a separate report artifact,
+including when the rehearsal fails and reports are available.
