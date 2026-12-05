@@ -91,7 +91,7 @@ A pass covers the named versions, seed data, checks and environment only; it is 
 
 ## Links
 
-- [Documentation index](docs/README.md) and [roadmap](docs/roadmap.md)
+- [Documentation index](docs/README.md), [tool comparison](docs/comparison.md) and [roadmap](docs/roadmap.md)
 - [Contributing](CONTRIBUTING.md), [support](SUPPORT.md), [governance](GOVERNANCE.md) and [security policy](SECURITY.md)
 - [License](LICENSE) (Apache-2.0)
 
