@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mediocrates97/upgrade-rehearsal/main/schemas/rehearsal.v1alpha1.schema.json
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: miniflux-postgres-categories
+versions: ["2.3.2", "2.3.3", "2.3.4", "2.3.5", "2.3.6"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: MINIFLUX_VERSION
+paths:
+  to: "2.3.6"
+  from:
+    last: 4
+  strategy: direct
+health:
+  timeout: 2m
+  checks:
+    - name: Miniflux is healthy
+      http:
+        url: http://127.0.0.1:18082/healthcheck
+        status: 200
+        bodyContains: OK
+seed:
+  - name: create security category
+    http:
+      method: POST
+      url: http://127.0.0.1:18082/v1/categories
+      headers:
+        Authorization: "Basic YWRtaW46cHVibGljLWZpeHR1cmUtb25seQ=="
+        Content-Type: application/json
+      body: '{"title":"Security alerts"}'
+      status: 201
+  - name: create engineering category
+    http:
+      method: POST
+      url: http://127.0.0.1:18082/v1/categories
+      headers:
+        Authorization: "Basic YWRtaW46cHVibGljLWZpeHR1cmUtb25seQ=="
+        Content-Type: application/json
+      body: '{"title":"Engineering notes"}'
+      status: 201
+assertions:
+  - name: target version is serving
+    http:
+      url: http://127.0.0.1:18082/v1/version
+      headers:
+        Authorization: "Basic YWRtaW46cHVibGljLWZpeHR1cmUtb25seQ=="
+      status: 200
+      bodyContains: '2.3.6'
+  - name: security category remains readable
+    http:
+      url: http://127.0.0.1:18082/v1/categories
+      headers:
+        Authorization: "Basic YWRtaW46cHVibGljLWZpeHR1cmUtb25seQ=="
+      status: 200
+      bodyContains: '"title":"Security alerts"'
+  - name: engineering category remains readable
+    http:
+      url: http://127.0.0.1:18082/v1/categories
+      headers:
+        Authorization: "Basic YWRtaW46cHVibGljLWZpeHR1cmUtb25seQ=="
+      status: 200
+      bodyContains: '"title":"Engineering notes"'
+timeouts:
+  install: 5m
+  upgrade: 5m
+  path: 20m
