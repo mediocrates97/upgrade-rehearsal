@@ -1,0 +1,40 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: versioned-compose
+versions:
+  - "1"
+  - name: "2"
+    compose:
+      file: compose.v2.yaml
+    env:
+      IMAGE_TAG: "1.37"
+      NEW_MARKER: upgraded
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+    env:
+      IMAGE_TAG: "1.36"
+      OLD_MARKER: original
+seed:
+  - name: write data with the first release settings
+    exec:
+      service: app
+      command: ["sh", "-ec", 'printf "%s:%s\n" "$RELEASE" "$OLD_MARKER" >/data/seed']
+assertions:
+  - name: data survived the Compose switch
+    exec:
+      service: app
+      command: ["cat", "/data/seed"]
+      stdoutEquals: "1:original"
+  - name: new release uses the renamed variable
+    exec:
+      service: app
+      command: ["sh", "-ec", 'printf "%s:%s\n" "$RELEASE" "$NEW_MARKER"']
+      stdoutEquals: "2:upgraded"
+  - name: added service is available
+    exec:
+      service: sidecar
+      command: ["true"]
