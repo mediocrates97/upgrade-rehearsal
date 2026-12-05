@@ -116,7 +116,7 @@ func (c *Compose) deploy(ctx context.Context, version string, timeout time.Durat
 	c.lastVersion = version
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	if _, err := c.run(ctx, nil, "pull", "--policy", "missing"); err != nil {
+	if _, err := c.run(ctx, "pull", "--policy", "missing"); err != nil {
 		return &target.Failure{Kind: target.EnvironmentFailure, Operation: operation + " image pull", Err: fmt.Errorf("version %q: %w", version, err)}
 	}
 	if previous != "" && (c.file(previous) != c.file(version) || !maps.Equal(c.config.Versions[previous].Env, c.config.Versions[version].Env)) {
@@ -128,7 +128,7 @@ func (c *Compose) deploy(ctx context.Context, version string, timeout time.Durat
 	if !slices.Contains(c.started, version) {
 		c.started = append(c.started, version)
 	}
-	result, err := c.run(ctx, nil, "up", "-d", "--wait", "--remove-orphans")
+	result, err := c.run(ctx, "up", "-d", "--wait", "--remove-orphans")
 	if err != nil {
 		kind := target.ApplicationFailure
 		if isEnvironmentError(err, result) {
@@ -140,11 +140,11 @@ func (c *Compose) deploy(ctx context.Context, version string, timeout time.Durat
 }
 
 func (c *Compose) removeRetiredServices(ctx context.Context, previous, next string) error {
-	oldServices, err := c.runVersion(ctx, previous, nil, "config", "--services")
+	oldServices, err := c.runVersion(ctx, previous, "config", "--services")
 	if err != nil {
 		return err
 	}
-	newServices, err := c.runVersion(ctx, next, nil, "config", "--services")
+	newServices, err := c.runVersion(ctx, next, "config", "--services")
 	if err != nil {
 		return err
 	}
@@ -159,28 +159,13 @@ func (c *Compose) removeRetiredServices(ctx context.Context, previous, next stri
 		return nil
 	}
 	args := append([]string{"rm", "--stop", "--force", "--volumes", "--"}, retired...)
-	_, err = c.runVersion(ctx, previous, nil, args...)
+	_, err = c.runVersion(ctx, previous, args...)
 	return err
-}
-
-// Exec runs an argument vector inside a service without a TTY.
-func (c *Compose) Exec(ctx context.Context, service string, argv []string, stdin io.Reader) (target.ExecResult, error) {
-	args := append([]string{"exec", "-T", service}, argv...)
-	result, err := c.run(ctx, stdin, args...)
-	output := target.ExecResult(result)
-	if err != nil {
-		kind := target.ApplicationFailure
-		if isEnvironmentError(err, result) {
-			kind = target.EnvironmentFailure
-		}
-		return output, &target.Failure{Kind: kind, Operation: "exec", Err: err}
-	}
-	return output, nil
 }
 
 // Logs writes captured Compose logs to w.
 func (c *Compose) Logs(ctx context.Context, w io.Writer) error {
-	result, err := c.run(ctx, nil, "logs", "--no-color", "--timestamps")
+	result, err := c.run(ctx, "logs", "--no-color", "--timestamps")
 	if err != nil {
 		return &target.Failure{Kind: target.EnvironmentFailure, Operation: "logs", Err: err}
 	}
@@ -195,7 +180,7 @@ func (c *Compose) Logs(ctx context.Context, w io.Writer) error {
 
 // Snapshot captures Compose service status for a failure bundle.
 func (c *Compose) Snapshot(ctx context.Context) ([]byte, error) {
-	result, err := c.run(ctx, nil, "ps", "--all")
+	result, err := c.run(ctx, "ps", "--all")
 	if err != nil {
 		return nil, fmt.Errorf("capture compose status: %w", err)
 	}
@@ -207,7 +192,7 @@ func (c *Compose) Snapshot(ctx context.Context) ([]byte, error) {
 func (c *Compose) Teardown(ctx context.Context) error {
 	var problems []error
 	for _, version := range slices.Backward(c.started) {
-		if _, err := c.runVersion(ctx, version, nil, "down", "--volumes", "--remove-orphans"); err != nil {
+		if _, err := c.runVersion(ctx, version, "down", "--volumes", "--remove-orphans"); err != nil {
 			problems = append(problems, fmt.Errorf("version %q: %w", version, err))
 		}
 	}
@@ -217,14 +202,14 @@ func (c *Compose) Teardown(ctx context.Context) error {
 	return nil
 }
 
-func (c *Compose) run(ctx context.Context, stdin io.Reader, action ...string) (execx.Result, error) {
-	return c.runVersion(ctx, c.lastVersion, stdin, action...)
+func (c *Compose) run(ctx context.Context, action ...string) (execx.Result, error) {
+	return c.runVersion(ctx, c.lastVersion, action...)
 }
 
-func (c *Compose) runVersion(ctx context.Context, version string, stdin io.Reader, action ...string) (execx.Result, error) {
+func (c *Compose) runVersion(ctx context.Context, version string, action ...string) (execx.Result, error) {
 	args := []string{"compose", "-p", c.project, "-f", c.file(version), "--project-directory", c.config.ManifestDir}
 	args = append(args, action...)
-	command := execx.Cmd{Program: "docker", Args: args, Dir: c.config.ManifestDir, Stdin: stdin, Env: c.environment(version)}
+	command := execx.Cmd{Program: "docker", Args: args, Dir: c.config.ManifestDir, Env: c.environment(version)}
 	result, err := c.runner.Run(ctx, command)
 	if err != nil {
 		return result, fmt.Errorf("docker compose %s: %w", action[0], err)

@@ -182,6 +182,9 @@ access can read a client's environment.
 Exec and SQL steps capture up to 1 MiB each of stdout and stderr. If
 either stream is cut, the step reports an error before evaluating its
 expectations. Reduce the command or query output and run the check again.
+For Compose services, `exitCode` applies only after Docker confirms that
+the launched command finished. An unavailable service, invalid Compose
+configuration, or daemon failure is a step error.
 
 The health gate reruns its checks in order until all pass or `health.timeout`
 expires. It stops each attempt at the first failing check, waits with capped

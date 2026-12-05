@@ -7,12 +7,16 @@ package compose
 
 import (
 	"context"
+	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/mediocrates97/upgrade-rehearsal/internal/execx"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/manifest"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/step"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/target"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/target/targettest"
 )
@@ -119,7 +123,7 @@ func TestUpgradeSwitchesComposeFilesWithoutLosingData(t *testing.T) {
 	if err := instance.Install(ctx, "1"); err != nil {
 		t.Fatal(err)
 	}
-	legacyContainer, err := instance.run(ctx, nil, "ps", "-q", "legacy")
+	legacyContainer, err := instance.run(ctx, "ps", "-q", "legacy")
 	if err != nil || len(legacyContainer.Stdout) == 0 {
 		t.Fatalf("identify legacy container: %q, %v", legacyContainer.Stdout, err)
 	}
@@ -205,7 +209,7 @@ func TestReviewServiceExitsDuringSeed(t *testing.T) {
 		case <-time.After(100 * time.Millisecond):
 		}
 	}
-	if _, err := instance.run(ctx, nil, "kill", "app"); err != nil {
+	if _, err := instance.run(ctx, "kill", "app"); err != nil {
 		t.Fatal(err)
 	}
 	select {
@@ -242,4 +246,89 @@ func assertNoResources(t *testing.T, runner execx.Runner, project string) {
 			t.Errorf("%s remain for %s: %s", check.kind, project, result.Stdout)
 		}
 	}
+}
+
+func TestComposeExecDistinguishesDockerFailuresFromCommandExit(t *testing.T) {
+	runner := execx.Real{}
+	requireDocker(t, runner)
+	config := integrationConfig(t, "compose.yaml")
+	instance, err := New(runner, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := instance.Teardown(ctx); err != nil {
+			t.Errorf("cleanup teardown: %v", err)
+		}
+	})
+	if err := instance.Install(t.Context(), "1"); err != nil {
+		t.Fatal(err)
+	}
+
+	invalidFile := filepath.Join(t.TempDir(), "invalid.yaml")
+	if err := os.WriteFile(invalidFile, []byte("services: ["), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	badConfig := config
+	badConfig.File = invalidFile
+	noDaemon := config
+	noDaemon.Env = map[string]string{
+		"DOCKER_CONTEXT": "",
+		"DOCKER_HOST":    "unix://" + filepath.Join("/tmp", instance.ProjectName()+".sock"),
+	}
+	for _, tc := range []struct {
+		name     string
+		service  string
+		command  []string
+		config   *Config
+		want     step.Status
+		exitCode int
+	}{
+		{name: "real command exit", service: "app", command: []string{"sh", "-c", `printf '%s\n' 'service "app" is not running' >&2; exit 1`}, want: step.Passed},
+		{name: "real exit 127", service: "app", command: []string{"sh", "-c", "exit 127"}, want: step.Passed, exitCode: 127},
+		{name: "missing program", service: "app", command: []string{"/missing-program"}, want: step.Error, exitCode: 127},
+		{name: "missing service", service: "missing", command: []string{"true"}, want: step.Error},
+		{name: "invalid compose config", service: "app", command: []string{"true"}, config: &badConfig, want: step.Error},
+		{name: "unavailable daemon", service: "app", command: []string{"true"}, config: &noDaemon, want: step.Error},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			active := instance
+			if tc.config != nil {
+				var err error
+				active, err = newWithProject(runner, *tc.config, instance.ProjectName())
+				if err != nil {
+					t.Fatal(err)
+				}
+				active.lastVersion = "1"
+			}
+			expected := tc.exitCode
+			if expected == 0 {
+				expected = 1
+			}
+			check, err := step.New(manifest.Step{Name: tc.name, Exec: &manifest.Exec{
+				Service: tc.service, Command: tc.command, ExitCode: expected,
+			}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := check.Run(t.Context(), step.Env{Target: active})
+			if got.Status != tc.want {
+				t.Fatalf("status %s, want %s (outcome: %+v)", got.Status, tc.want, got)
+			}
+		})
+	}
+
+	t.Run("stdin and truncated stdout", func(t *testing.T) {
+		input := strings.Repeat("x", execx.MaxOutputBytes+1)
+		got, err := instance.Exec(t.Context(), "app", []string{"sh", "-c", "cat; printf diagnostic >&2; exit 7"}, strings.NewReader(input))
+		var failure *target.Failure
+		if !errors.As(err, &failure) || failure.Kind != target.ApplicationFailure ||
+			got.ExitCode != 7 || !got.StdoutTruncated || got.StderrTruncated ||
+			string(got.Stdout) != input[:execx.MaxOutputBytes] || string(got.Stderr) != "diagnostic" {
+			t.Fatalf("stdout len = %d, cut = %t, stderr = %q (cut %t), exit = %d, error = %v",
+				len(got.Stdout), got.StdoutTruncated, got.Stderr, got.StderrTruncated, got.ExitCode, err)
+		}
+	})
 }

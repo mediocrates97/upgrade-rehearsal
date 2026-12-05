@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -73,7 +74,11 @@ func TestComposeCommands(t *testing.T) {
 		{Result: execx.Result{Stdout: []byte("app\nsidecar\n")}},
 		{Result: execx.Result{ExitCode: 0}}, // remove old service and its anonymous volumes
 		{Result: execx.Result{ExitCode: 0}}, // upgrade up
-		{Result: execx.Result{ExitCode: 0, Stdout: []byte("1\n2\n")}},
+		{Result: execx.Result{ExitCode: 0}}, // validate Compose configuration
+		{Result: execx.Result{Stdout: []byte("container-2 com.docker.compose.container-number=2\ncontainer-1 com.docker.compose.container-number=1\n")}},
+		{Result: execx.Result{Stdout: engineReply(`{"Id":"exec-id"}`)}},
+		{Result: execx.Result{Stdout: []byte("HTTP/1.1 101 UPGRADED\r\n\r\n\x01\x00\x00\x00\x00\x00\x00\x041\n2\n")}},
+		{Result: execx.Result{Stdout: engineReply(`{"Running":false,"ExitCode":0,"Pid":123}`)}},
 		{Result: execx.Result{ExitCode: 0, Stdout: []byte("out\n"), Stderr: []byte("err\n")}},
 		{Result: execx.Result{ExitCode: 0}}, // teardown version 2
 		{Result: execx.Result{ExitCode: 0}}, // teardown version 1
@@ -113,7 +118,11 @@ func TestComposeCommands(t *testing.T) {
 		{"config", "--services"},
 		{"rm", "--stop", "--force", "--volumes", "--", "legacy"},
 		{"up", "-d", "--wait", "--remove-orphans"},
-		{"exec", "-T", "app", "cat", "/data/versions"},
+		{"config", "--quiet"},
+		{"ps", "--status", "running", "--format", "{{.ID}} {{.Labels}}", "--", "app"},
+		{"system", "dial-stdio"},
+		{"system", "dial-stdio"},
+		{"system", "dial-stdio"},
 		{"logs", "--no-color", "--timestamps"},
 		{"down", "--volumes", "--remove-orphans"},
 		{"down", "--volumes", "--remove-orphans"},
@@ -124,9 +133,15 @@ func TestComposeCommands(t *testing.T) {
 	for i, call := range fake.Calls {
 		wantArgs := append(append([]string(nil), prefix...), wantActions[i]...)
 		wantEnv := []string{"APP_VERSION=1", "MESSAGE=one", "SHARED=base"}
-		if i == 2 || i == 4 || (i >= 6 && i <= 9) {
+		if i == 2 || i == 4 || (i >= 6 && i <= 13) {
 			wantArgs[4] = "/tmp/rehearsal/compose.v2.yaml"
 			wantEnv = []string{"APP_VERSION=2", "MESSAGE=two", "NEW=enabled", "SHARED=base"}
+		}
+		if wantActions[i][0] == "system" {
+			wantArgs = wantActions[i]
+			if call.StdoutSink == nil {
+				t.Errorf("call %d does not stream the Engine response", i)
+			}
 		}
 		if diff := cmp.Diff(wantArgs, call.Args); diff != "" {
 			t.Errorf("call %d args mismatch (-want +got):\n%s", i, diff)
@@ -135,9 +150,10 @@ func TestComposeCommands(t *testing.T) {
 			t.Errorf("call %d command = %+v", i, call)
 		}
 	}
-	if fake.Calls[7].Stdin != stdin {
-		t.Error("Exec stdin was not forwarded")
-	}
+}
+
+func engineReply(body string) []byte {
+	return []byte(fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n%s", len(body), body))
 }
 
 func TestComposeFailureKinds(t *testing.T) {
