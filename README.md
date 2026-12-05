@@ -6,7 +6,12 @@ CI setup: [GitHub Actions](docs/ci/github-actions.md) · [GitLab CI](docs/ci/git
 
 Upgrade Rehearsal tests upgrades of self-hosted software with data before customers encounter broken paths.
 
-**Status: v0.1.0 is available for Linux, macOS and Windows. Docker Compose is the supported target.**
+**Status: v0.2.0 is available for Linux, macOS and Windows with Docker Compose. Helm support is on `main` and has not been released yet.**
+
+## Targets
+
+- [Docker Compose](docs/targets/compose.md): isolated projects and volumes, supported in the current release.
+- [Helm](docs/targets/helm.md): isolated, labelled namespaces on an explicitly named Kubernetes context; build from `main` until its next release.
 
 ## Install
 
@@ -15,10 +20,10 @@ Download the archive for your OS and architecture from the
 For example, on an Apple Silicon Mac with the GitHub CLI:
 
 ```sh
-gh release download v0.1.0 -R mediocrates97/upgrade-rehearsal \
-  -p checksums.txt -p rehearse_0.1.0_darwin_arm64.tar.gz
-grep '  rehearse_0.1.0_darwin_arm64.tar.gz$' checksums.txt | shasum -a 256 -c -
-tar -xzf rehearse_0.1.0_darwin_arm64.tar.gz
+gh release download v0.2.0 -R mediocrates97/upgrade-rehearsal \
+  -p checksums.txt -p rehearse_0.2.0_darwin_arm64.tar.gz
+grep '  rehearse_0.2.0_darwin_arm64.tar.gz$' checksums.txt | shasum -a 256 -c -
+tar -xzf rehearse_0.2.0_darwin_arm64.tar.gz
 ./rehearse version
 ```
 
@@ -68,7 +73,7 @@ A release can pass its tests and still fail for customers upgrading from older v
 
 ## How it works
 
-`rehearse run` reads a versioned manifest, installs an older release in an isolated environment, loads seed data, upgrades, runs assertions, and reports the result. Docker Compose is the first target; Helm support is planned later. A manifest looks like this shortened example from the [architecture](docs/architecture.md#manifest):
+`rehearse run` reads a versioned manifest, installs an older release in an isolated environment, loads seed data, upgrades, runs assertions, and reports the result. The current release supports Docker Compose; the source on `main` also supports Helm. A manifest looks like this shortened example from the [architecture](docs/architecture.md#manifest):
 
 ```yaml
 apiVersion: rehearsal/v1alpha1
@@ -104,6 +109,8 @@ Reports distinguish a product failure from an environment error and state the ex
 - [Manifest reference](docs/manifest.md): every field, default, and a minimal example.
 - [Upgrade paths](docs/concepts/paths.md): strategy choices and worked plans.
 - [Reports](docs/reports.md): JSON, JUnit, HTML and Markdown outputs.
+- [Docker Compose target](docs/targets/compose.md): project isolation, version images and cleanup.
+- [Helm target](docs/targets/helm.md): explicit context, namespace safety and chart modes.
 - [Releasing](docs/releasing.md): release gate, provenance checks, and versioning.
 - [Installation](docs/install.md): verified downloads and `go install`.
 - [Quickstart](docs/quickstart.md): reproduce and fix the demo's skipped-release failure.
