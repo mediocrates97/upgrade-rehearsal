@@ -44,6 +44,9 @@ type ExecResult struct {
 	Stderr   []byte
 	Duration time.Duration
 	Killed   bool
+	// StdoutTruncated and StderrTruncated report bytes discarded at the capture limit.
+	StdoutTruncated bool
+	StderrTruncated bool
 }
 
 // Target controls one isolated upgrade path. Every method honors its context

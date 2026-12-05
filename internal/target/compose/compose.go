@@ -167,7 +167,7 @@ func (c *Compose) removeRetiredServices(ctx context.Context, previous, next stri
 func (c *Compose) Exec(ctx context.Context, service string, argv []string, stdin io.Reader) (target.ExecResult, error) {
 	args := append([]string{"exec", "-T", service}, argv...)
 	result, err := c.run(ctx, stdin, args...)
-	output := target.ExecResult{ExitCode: result.ExitCode, Stdout: result.Stdout, Stderr: result.Stderr, Duration: result.Duration, Killed: result.Killed}
+	output := target.ExecResult(result)
 	if err != nil {
 		kind := target.ApplicationFailure
 		if isEnvironmentError(err, result) {

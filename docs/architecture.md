@@ -120,7 +120,9 @@ environment errors; a running application's failed upgrade is an application
 failure.
 `execx` invokes programs with argument slices, never a shell. A normal nonzero
 exit is a result with its exit code; failure to start or cancellation is a
-runner error. It caps each captured output stream at 1 MiB. On cancellation,
+runner error. It caps each captured output stream at 1 MiB and records when any
+bytes were cut. Exec and SQL steps report an error before evaluating
+expectations on a truncated stream. On cancellation,
 it sends an interrupt and kills the process after a two-second grace period.
 After the process exits, it waits at most half a second for inherited output
 pipes to close so a descendant cannot hold up path cleanup.

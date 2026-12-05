@@ -47,8 +47,7 @@ func (a execAction) run(ctx context.Context, env Env) Outcome {
 	if closeInput != nil {
 		defer closeInput()
 	}
-	var stdout, stderr []byte
-	var exitCode int
+	var result target.ExecResult
 	if a.spec.Service != "" {
 		if env.Target == nil {
 			return Outcome{Status: Error, Message: "exec target is unavailable"}
@@ -57,10 +56,9 @@ func (a execAction) run(ctx context.Context, env Env) Outcome {
 		if len(a.spec.Env) > 0 {
 			command = append(append([]string{"env"}, envPairs(a.spec.Env)...), command...)
 		}
-		result, runErr := env.Target.Exec(ctx, a.spec.Service, command, stdin)
-		stdout, stderr, exitCode, err = result.Stdout, result.Stderr, result.ExitCode, runErr
+		result, err = env.Target.Exec(ctx, a.spec.Service, command, stdin)
 		var failure *target.Failure
-		if errors.As(err, &failure) && failure.Kind == target.ApplicationFailure && exitCode != 0 {
+		if errors.As(err, &failure) && failure.Kind == target.ApplicationFailure && result.ExitCode != 0 {
 			err = nil // A completed command's exit code is checked below.
 		}
 	} else {
@@ -71,30 +69,40 @@ func (a execAction) run(ctx context.Context, env Env) Outcome {
 			Program: a.spec.Command[0], Args: a.spec.Command[1:],
 			Dir: env.ManifestDir, Env: envPairs(a.spec.Env), Stdin: stdin,
 		}
-		result, runErr := env.Host.Run(ctx, command)
-		stdout, stderr, exitCode, err = result.Stdout, result.Stderr, result.ExitCode, runErr
+		captured, runErr := env.Host.Run(ctx, command)
+		result, err = target.ExecResult(captured), runErr
 	}
-	excerpt := string(stdout)
+	excerpt := string(result.Stdout)
 	if excerpt == "" {
-		excerpt = string(stderr)
+		excerpt = string(result.Stderr)
 	}
-	if err != nil {
+	if err := commandOutputError(err, result); err != nil {
 		return Outcome{Status: Error, Message: "exec could not run: " + err.Error(), Excerpt: excerpt}
 	}
-	if exitCode != a.spec.ExitCode {
-		return Outcome{Status: Failed, Message: fmt.Sprintf("exitCode: expected %d, got %d", a.spec.ExitCode, exitCode), Excerpt: excerpt}
+	if result.ExitCode != a.spec.ExitCode {
+		return Outcome{Status: Failed, Message: fmt.Sprintf("exitCode: expected %d, got %d", a.spec.ExitCode, result.ExitCode), Excerpt: excerpt}
 	}
-	output := string(stdout)
+	output := string(result.Stdout)
 	if a.spec.StdoutContains != "" && !strings.Contains(output, a.spec.StdoutContains) {
 		return Outcome{Status: Failed, Message: fmt.Sprintf("stdoutContains: expected %q in %q", boundedExcerpt(a.spec.StdoutContains), boundedExcerpt(output)), Excerpt: excerpt}
 	}
 	if a.spec.StdoutEquals != "" && strings.TrimSpace(output) != strings.TrimSpace(a.spec.StdoutEquals) {
 		return Outcome{Status: Failed, Message: fmt.Sprintf("stdoutEquals: expected %q, got %q", boundedExcerpt(strings.TrimSpace(a.spec.StdoutEquals)), boundedExcerpt(strings.TrimSpace(output))), Excerpt: excerpt}
 	}
-	if a.matches != nil && !a.matches.Match(stdout) {
+	if a.matches != nil && !a.matches.Match(result.Stdout) {
 		return Outcome{Status: Failed, Message: fmt.Sprintf("stdoutMatches: expected %q to match %q", boundedExcerpt(a.spec.StdoutMatches), boundedExcerpt(output)), Excerpt: excerpt}
 	}
 	return Outcome{Status: Passed, Excerpt: excerpt}
+}
+
+func commandOutputError(err error, result target.ExecResult) error {
+	if !result.StdoutTruncated && !result.StderrTruncated {
+		return err
+	}
+	if err != nil {
+		return fmt.Errorf("command output was cut at the 1 MiB capture limit: %w", err)
+	}
+	return fmt.Errorf("command output was cut at the 1 MiB capture limit")
 }
 
 func (a execAction) input(dir string) (io.Reader, func(), error) {

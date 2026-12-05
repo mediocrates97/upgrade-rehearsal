@@ -237,7 +237,7 @@ func (h *Helm) Exec(ctx context.Context, service string, argv []string, stdin io
 	args = append(args, service, "--")
 	args = append(args, argv...)
 	result, err := h.kubectl(ctx, stdin, args...)
-	output := target.ExecResult{ExitCode: result.ExitCode, Stdout: result.Stdout, Stderr: result.Stderr, Duration: result.Duration, Killed: result.Killed}
+	output := target.ExecResult(result)
 	if err != nil {
 		kind := target.ApplicationFailure
 		if result.ExitCode <= 0 {

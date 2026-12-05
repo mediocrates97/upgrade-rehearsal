@@ -52,6 +52,9 @@ func TestRealRun(t *testing.T) {
 				t.Errorf("result metadata = %+v", result)
 			}
 			if tt.mode == "flood" {
+				if !result.StdoutTruncated || result.StderrTruncated {
+					t.Errorf("truncation flags = %t, %t", result.StdoutTruncated, result.StderrTruncated)
+				}
 				if len(result.Stdout) != MaxOutputBytes || len(result.Stderr) != MaxOutputBytes {
 					t.Errorf("capped lengths = %d, %d", len(result.Stdout), len(result.Stderr))
 				}
@@ -201,7 +204,7 @@ func TestHelperProcess(_ *testing.T) {
 		os.Exit(7)
 	case "flood":
 		_, _ = fmt.Fprint(os.Stdout, strings.Repeat("x", MaxOutputBytes+100))
-		_, _ = fmt.Fprint(os.Stderr, strings.Repeat("y", MaxOutputBytes+100))
+		_, _ = fmt.Fprint(os.Stderr, strings.Repeat("y", MaxOutputBytes))
 		os.Exit(0)
 	case "ignore-interrupt":
 		interrupts := make(chan os.Signal, 1)
