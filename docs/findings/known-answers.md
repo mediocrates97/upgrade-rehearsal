@@ -11,7 +11,7 @@ The [Nextcloud upgrade manual](https://docs.nextcloud.com/server/stable/admin_ma
 | Direct | 32.0.15 → 34.0.6 | Failed | Failed, exit 1 |
 | Documented | 32.0.15 → 33.0.11 → 34.0.6 | Passed | Passed, exit 0 |
 
-**The rule reproduced on both platforms.** On the direct route, installation, health, seed and the snapshot hook passed. The first `upgrade` phase failed before any upgrade step or final assertion ran. The app container reported its internal version numbers in the failure bundle's `logs.txt`:
+**The rule reproduced on both platforms.** On the direct route, installation, health, seed and the snapshot hook passed. The first `upgrade` phase failed before any upgrade step or final assertion ran. The relevant `logs.txt` excerpts include the app's internal version numbers.
 
 ```text
 Can't start Nextcloud because upgrading from 32.0.15.1 to 34.0.6.2 is not supported.
@@ -31,11 +31,10 @@ The [2026.11 release notes](https://docs.goauthentik.io/releases/2026.11/#upgrad
 | Direct | 2026.5.9 → 2026.11.0 | Failed | Failed, exit 1 |
 | Documented | 2026.5.9 → 2026.8.7 → 2026.11.0 | Passed | Passed, exit 0 |
 
-**The rule reproduced.** On the direct route, the API was healthy, the fixture seeded and the pre-upgrade snapshot succeeded. The first `upgrade` phase failed before any upgrade step or final assertion ran. Both server and worker logged the same reason in the failure bundle's `logs.txt`:
+**The rule reproduced.** On the direct route, the API was healthy, the fixture seeded and the pre-upgrade snapshot succeeded. The first `upgrade` phase failed before any upgrade step or final assertion ran. The server and worker entries in `logs.txt` both identify the skipped major release.
 
 ```text
-Major version skips are not allowed.
-from_version=<Version('2026.5.9')> to_version=<Version('2026.11.0')>
+Major version skips are not allowed. See: https://docs.goauthentik.io/install-config/upgrade/?from=2026.5.9&to=2026.11.0 from_version=<Version('2026.5.9')> to_version=<Version('2026.11.0')>
 Error: python exited with exit status: 1
 ```
 
