@@ -69,6 +69,30 @@ jobs:
       - name: Docker Compose integration tests
         run: make test-integration
 
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: |
+            go.sum
+            examples/demo-app/go.sum
+      - name: Rehearse the demo matrices
+        run: make e2e
+        env:
+          E2E_REPORT_DIR: rehearsal-out/e2e
+      - name: Upload HTML reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: demo-rehearsal-html
+          path: rehearsal-out/e2e/*/report.html
+          if-no-files-found: warn
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -89,7 +113,7 @@ jobs:
 
   ci-ok:
     if: ${{ always() }}
-    needs: [lint, test, build, integration, verify]
+    needs: [lint, test, build, integration, e2e, verify]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -99,10 +123,12 @@ jobs:
           TEST_RESULT: ${{ needs.test.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
           VERIFY_RESULT: ${{ needs.verify.result }}
         run: |
           test "$LINT_RESULT" = success
           test "$TEST_RESULT" = success
           test "$BUILD_RESULT" = success
           test "$INTEGRATION_RESULT" = success
+          test "$E2E_RESULT" = success
           test "$VERIFY_RESULT" = success

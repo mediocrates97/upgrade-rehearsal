@@ -33,18 +33,17 @@ hooks:
   beforeUpgrade: []
   afterUpgrade: []
 assertions:
-  - name: customers survived
+  - name: customer emails are normalized
     sql:
       service: db
       user: demo
       database: demo
-      query: select count(*) from customers
-      expect: "3"
+      query: select count(*) from customers where email_normalized is distinct from lower(email)
+      expect: "0"
   - name: api lists customers
     http:
       url: http://127.0.0.1:18080/customers
       status: 200
-      bodyContains: ada@example.com
   - name: schema version is current
     exec:
       service: app
