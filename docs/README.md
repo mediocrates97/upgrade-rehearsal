@@ -17,6 +17,7 @@ Start with the [five-minute demo](quickstart.md), then use the references for yo
 - [Comparison with related tools](comparison.md): when to choose an environment matrix, migration tool, custom harness or version-path rehearsal.
 - [Real-world findings](findings/2026-12.md): rehearsals of Gitea, Miniflux and Listmonk, including limits.
 - [Known-answer rehearsals](findings/known-answers.md) compare predicted and observed upgrade paths for Nextcloud and authentik.
+- [Wide-range rehearsals](findings/2026-12-wide-range.md) compare direct and stepwise results for Gitea, Miniflux and Listmonk.
 - Real-world scenario notes: [Gitea](../examples/real-world/gitea/README.md), [Miniflux](../examples/real-world/miniflux/README.md) and [Listmonk](../examples/real-world/listmonk/README.md).
 
 ## Reference
