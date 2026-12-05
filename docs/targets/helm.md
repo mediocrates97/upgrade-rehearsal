@@ -4,8 +4,8 @@ The Helm target rehearses one path in a new Kubernetes namespace. It works with
 a local chart, a chart from a repository, or an OCI chart. The
 [demo chart](../../examples/demo-app/chart/) and its
 [manifest](../../examples/demo-app/helm-rehearsal.yaml) are runnable examples.
-Helm support is on `main`; the current `v0.2.0` release predates this target.
-Build the binary from source until a later release includes it.
+Helm support is on `main`. Check the latest release notes to see whether a
+downloaded binary includes it; build from source for the newest changes.
 
 ## Prerequisites and safety
 

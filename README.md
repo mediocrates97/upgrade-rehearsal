@@ -2,7 +2,7 @@
 
 Upgrade Rehearsal runs data-filled upgrade paths of a self-hosted application and shows which paths break.
 
-**Status:** [v0.2.0](https://github.com/mediocrates97/upgrade-rehearsal/releases/tag/v0.2.0) supports Docker Compose on Linux, macOS and Windows. Helm support is on `main` and awaits the next release.
+**Status:** [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) provide Linux, macOS and Windows binaries. Source on `main` supports Docker Compose and Helm; check the release notes for the targets in a binary.
 
 [![CI](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml/badge.svg)](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/mediocrates97/upgrade-rehearsal/badge)](https://scorecard.dev/viewer/?uri=github.com/mediocrates97/upgrade-rehearsal) [![Latest release](https://img.shields.io/github/v/release/mediocrates97/upgrade-rehearsal)](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
@@ -28,13 +28,15 @@ The demo seeds three customers before upgrading. Version `1.2.0` backfills a new
 
 ## Install
 
-Download the archive for your system from [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) and verify its checksum. For example, on an Apple Silicon Mac with the GitHub CLI:
+Download the archive for your system from [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) and verify its checksum. For example, on an Apple Silicon Mac with the GitHub CLI, start in an empty directory:
 
 ```sh
-gh release download v0.2.0 -R mediocrates97/upgrade-rehearsal \
-  -p checksums.txt -p rehearse_0.2.0_darwin_arm64.tar.gz
-grep '  rehearse_0.2.0_darwin_arm64.tar.gz$' checksums.txt | shasum -a 256 -c -
-tar -xzf rehearse_0.2.0_darwin_arm64.tar.gz
+tag=$(gh release view -R mediocrates97/upgrade-rehearsal --json tagName --jq .tagName)
+archive="rehearse_${tag#v}_darwin_arm64.tar.gz"
+gh release download "$tag" -R mediocrates97/upgrade-rehearsal \
+  -p checksums.txt -p "$archive"
+awk -v name="$archive" '$2 == name { print }' checksums.txt | shasum -a 256 -c -
+tar -xzf "$archive"
 ./rehearse version
 ```
 
