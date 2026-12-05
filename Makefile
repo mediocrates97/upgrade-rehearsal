@@ -8,7 +8,7 @@ BUILD_DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS := -X $(MODULE)/internal/buildinfo.Version=$(VERSION) -X $(MODULE)/internal/buildinfo.Commit=$(COMMIT) -X $(MODULE)/internal/buildinfo.Date=$(BUILD_DATE)
 LINT_VERSION := $(shell cat .golangci-version)
 
-.PHONY: help build test test-integration demo-images tidy clean fmt format-check lint verify
+.PHONY: help build test test-integration demo-images e2e tidy clean fmt format-check lint verify
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "%-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -27,6 +27,9 @@ demo-images: ## Build the four local demo application images
 	@for version in 1.0.0 1.1.0 1.2.0 2.0.0; do \
 		docker build --build-arg APP_VERSION=$$version -t demo-app:$$version examples/demo-app || exit 1; \
 	done
+
+e2e: ## Build and rehearse all demo path matrices with Docker
+	go test -tags=e2e -timeout=15m ./test/e2e
 
 tidy: ## Tidy Go module dependencies
 	go mod tidy
