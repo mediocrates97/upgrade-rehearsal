@@ -1,0 +1,45 @@
+{
+  "platform": "linux/arm64 (Docker Desktop)",
+  "direct": {
+    "exitCode": 1,
+    "manifestSHA256": "a4f780b55a3ba2d71bc36c78c0e10180388ed135b96feb8a147d4232d95dc352",
+    "paths": [
+      {
+        "from": "32.0.15",
+        "to": "34.0.6",
+        "hops": [
+          "34.0.6"
+        ],
+        "state": "failed",
+        "failedPhase": "upgrade",
+        "failedHop": 1,
+        "failedStep": null
+      }
+    ]
+  },
+  "documented": {
+    "exitCode": 0,
+    "manifestSHA256": "c8c65d5eb703422a2b1b1223297cd353e102f469b5e7340d840d414f4a447d07",
+    "paths": [
+      {
+        "from": "32.0.15",
+        "to": "34.0.6",
+        "hops": [
+          "33.0.11",
+          "34.0.6"
+        ],
+        "state": "passed",
+        "failedPhase": null,
+        "failedHop": null,
+        "failedStep": null
+      }
+    ]
+  },
+  "imageDigests": {
+    "nextcloud:32.0.15-apache": "sha256:d1c8f96a169a819c5afb40cb592de62844804aac5c8025e0e2c0e6b016023329",
+    "nextcloud:33.0.11-apache": "sha256:47d8a0e88aa24ce749125a4da7c262c15d5cb70869b664cc5e5d861d5fad8887",
+    "nextcloud:34.0.6-apache": "sha256:c6f43737a81c4b26afaf15acb02845759d866b5766ab0668808a3f5ed7ea5f3c",
+    "postgres:16-alpine": "sha256:ddc1c45d23db7f0702f5a2727e28f24cbb75746f625c8c5083a190e50cf01740",
+    "redis:7-alpine": "sha256:52d1ea8a654b10f06af3ecda4e9dbcd035c7868b5c49ee7975de917f81de13db"
+  }
+}

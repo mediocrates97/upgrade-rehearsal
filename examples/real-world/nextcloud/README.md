@@ -4,7 +4,7 @@ The [Nextcloud upgrade manual](https://docs.nextcloud.com/server/stable/admin_ma
 
 ## Source of the Compose file
 
-The service layout follows the [Nextcloud Docker PostgreSQL/Apache example at v2026.6.2](https://github.com/nextcloud/docker/blob/701b437d6796550d8efacd132dfcfd5b135ee914/.examples/docker-compose/insecure/postgres/apache/compose.yaml) ([upstream license](https://github.com/nextcloud/docker/blob/701b437d6796550d8efacd132dfcfd5b135ee914/LICENSE)). This scenario uses tagged PostgreSQL 16 and Redis 7, a loopback-only port, disposable installer credentials and explicit cron invocations in place of a continuous cron service. The same deployment topology serves all three versions.
+The service layout follows the [Nextcloud Docker PostgreSQL/Apache example at v2026.6.2](https://github.com/nextcloud/docker/blob/701b437d6796550d8efacd132dfcfd5b135ee914/.examples/docker-compose/insecure/postgres/apache/compose.yaml) ([upstream license](https://github.com/nextcloud/docker/blob/701b437d6796550d8efacd132dfcfd5b135ee914/LICENSE)). This scenario uses tagged PostgreSQL 16 and Redis 7, a loopback-only port, disposable installer credentials and explicit cron invocations in place of a continuous cron service. The upstream example file is identical at [v2026.5.1](https://github.com/nextcloud/docker/blob/3b012341ee36c61b2735e115404bfc3ebffb08fd/.examples/docker-compose/insecure/postgres/apache/compose.yaml), v2026.6.2 and the [current checked snapshot](https://github.com/nextcloud/docker/blob/18bc14cc9d4d8516fd8cd19034f9493ace636f13/.examples/docker-compose/insecure/postgres/apache/compose.yaml). The same deployment topology serves all three versions.
 
 ## Versions and why
 
