@@ -38,6 +38,7 @@ Start with the [five-minute demo](quickstart.md), then use the references for yo
 
 - [Charter](charter.md): purpose, audience and scope.
 - [Roadmap](roadmap.md): segment history and future ideas.
+- [Independent engine review](reviews/2026-12-engine-review.md): findings, evidence, and adversarial coverage.
 - [Releasing](releasing.md): release gate, versioning and provenance.
 - [Governance](../GOVERNANCE.md), [maintainers](../MAINTAINERS.md) and [support](../SUPPORT.md).
 - [Contributing](../CONTRIBUTING.md), [Code of Conduct](../CODE_OF_CONDUCT.md), [security policy](../SECURITY.md), [license](../LICENSE) and [agent rules](../AGENTS.md).
