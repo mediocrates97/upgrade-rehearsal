@@ -1,0 +1,49 @@
+name: Known-answer rehearsals
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        application: [nextcloud]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build rehearse
+        run: make build
+      - name: Run both paths
+        env:
+          APPLICATION: ${{ matrix.application }}
+        run: |
+          source scripts/known-answer-env.sh
+          scenario="examples/real-world/$APPLICATION"
+          output="rehearsal-out/$APPLICATION"
+          error=0
+          for variant in direct rehearsal; do
+            mkdir -p "$output/$variant"
+            status=0
+            bin/rehearse run -f "$scenario/$variant.yaml" --out "$output/$variant" \
+              --format json,junit,html,markdown || status=$?
+            printf '%s\n' "$status" > "$output/$variant/exit-code.txt"
+            if (( status > 1 )); then error=1; fi
+          done
+          exit "$error"
+      - name: Upload reports and bundles
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: known-answer-${{ matrix.application }}
+          path: rehearsal-out/${{ matrix.application }}/
+          if-no-files-found: error

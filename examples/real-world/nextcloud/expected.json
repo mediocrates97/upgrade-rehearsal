@@ -1,0 +1,7 @@
+{
+  "source": "https://docs.nextcloud.com/server/stable/admin_manual/maintenance/upgrade.html#approaching-upgrades",
+  "predictions": {
+    "direct": [{"from": "32.0.15", "to": "34.0.6", "hops": ["34.0.6"], "state": "failed"}],
+    "documented": [{"from": "32.0.15", "to": "34.0.6", "hops": ["33.0.11", "34.0.6"], "state": "passed"}]
+  }
+}

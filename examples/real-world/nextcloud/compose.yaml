@@ -1,0 +1,45 @@
+# Service layout follows Nextcloud Docker's tagged PostgreSQL/Apache example.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nextcloud
+      POSTGRES_DB: nextcloud
+      POSTGRES_PASSWORD: ${REHEARSAL_DB_PASSWORD:?set a disposable database password}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, nextcloud, -d, nextcloud]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+  app:
+    image: nextcloud:${APP_VERSION}-apache
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - 127.0.0.1:18170:80
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: nextcloud
+      POSTGRES_DB: nextcloud
+      POSTGRES_PASSWORD: ${REHEARSAL_DB_PASSWORD:?set a disposable database password}
+      REDIS_HOST: redis
+      NEXTCLOUD_ADMIN_USER: rehearsal
+      NEXTCLOUD_TRUSTED_DOMAINS: "127.0.0.1 localhost"
+      NEXTCLOUD_ADMIN_PASSWORD: ${REHEARSAL_ADMIN_PASSWORD:?set a disposable admin password}
+    volumes:
+      - nextcloud:/var/www/html
+    healthcheck:
+      test: [CMD, php, -r, "exit(@file_get_contents('http://127.0.0.1/status.php') ? 0 : 1);"]
+      interval: 3s
+      timeout: 3s
+      retries: 90
+volumes:
+  db:
+  nextcloud:

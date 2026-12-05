@@ -46,6 +46,7 @@ jobs:
         env:
           APPLICATION: ${{ matrix.application }}
         run: |
+          source scripts/known-answer-env.sh
           bin/rehearse run \
             -f "examples/real-world/$APPLICATION/rehearsal.yaml" \
             --out "rehearsal-out/$APPLICATION" \
