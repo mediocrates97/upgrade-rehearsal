@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml/badge.svg)](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/mediocrates97/upgrade-rehearsal)](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
+CI setup: [GitHub Actions](docs/ci/github-actions.md) · [GitLab CI](docs/ci/gitlab.md).
+
 Upgrade Rehearsal tests upgrades of self-hosted software with data before customers encounter broken paths.
 
 **Status: v0.1.0 is available for Linux, macOS and Windows. Docker Compose is the supported target.**
