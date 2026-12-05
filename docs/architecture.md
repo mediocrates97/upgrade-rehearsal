@@ -229,7 +229,7 @@ be positive.
 
 When omitted, `paths.to` defaults to the last listed version, `paths.strategy` to `direct`, and `paths.from` to all older versions. Default timeouts are `health.timeout: 2m`, `timeouts.install: 5m`, `timeouts.upgrade: 10m`, and `timeouts.path: 30m`.
 
-The reserved Helm target block uses `chart`, `context`, `versionMode` (`chart` or `image-tag`), and `imageTagKey` (the Helm value name when using an image tag). Manifests with `target.type: helm` can be decoded but validation rejects them until the Helm target is implemented.
+The Helm target block uses `kubeContext`, `release`, `chart`, optional `repo`, `versionMode` (`chartVersion` or `imageTag`), `imageTagValue` (the Helm values key when using an image tag), `values` files, and `set` pairs. Local chart and values paths resolve relative to the manifest. A context must be named in the manifest or supplied by `--kube-context` before a Helm run.
 
 ### Path strategies
 

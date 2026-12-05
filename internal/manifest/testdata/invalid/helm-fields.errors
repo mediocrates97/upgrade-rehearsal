@@ -1,0 +1,5 @@
+target.helm.release: provide a Helm release name
+target.helm.chart: chart "missing-chart" cannot be read; provide an existing chart
+target.helm.repo: provide an absolute Helm repository URL
+target.helm.imageTagValue: provide the values key containing the image tag
+target.helm.values[0]: file "missing-values.yaml" cannot be read; provide an existing file

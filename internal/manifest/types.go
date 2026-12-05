@@ -45,12 +45,16 @@ type ComposeTarget struct {
 	VersionEnv string `yaml:"versionEnv"`
 }
 
-// HelmTarget reserves the Helm target shape for a later segment.
+// HelmTarget describes a Helm release in an isolated Kubernetes namespace.
 type HelmTarget struct {
-	Chart       string `yaml:"chart"`
-	Context     string `yaml:"context"`
-	VersionMode string `yaml:"versionMode"`
-	ImageTagKey string `yaml:"imageTagKey"`
+	KubeContext   string            `yaml:"kubeContext"`
+	Release       string            `yaml:"release"`
+	Chart         string            `yaml:"chart"`
+	Repo          string            `yaml:"repo"`
+	VersionMode   string            `yaml:"versionMode"`
+	ImageTagValue string            `yaml:"imageTagValue"`
+	Values        []string          `yaml:"values"`
+	Set           map[string]string `yaml:"set"`
 }
 
 // Paths selects source versions and how they reach the target version.

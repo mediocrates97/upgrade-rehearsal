@@ -1,0 +1,16 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: helm-valid
+versions: ["1", "2"]
+target:
+  type: helm
+  helm:
+    chart: chart
+    kubeContext: kind-rehearse
+    release: demo
+    versionMode: imageTag
+    imageTagValue: image.tag
+    values: [chart/values.yaml]
+    set:
+      replicaCount: "1"

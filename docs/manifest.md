@@ -50,14 +50,18 @@ list; they do not have to follow semantic version syntax.
 | `target.compose.file` | file path | conditional: Compose | — | `compose.yaml` |
 | `target.compose.versionEnv` | string | conditional: Compose | — | `APP_VERSION` |
 | `target.helm` | object | conditional: Helm | — | `chart: ./chart` |
-| `target.helm.chart` | string or local path | no | — | `./chart` |
-| `target.helm.context` | string | no | — | `kind-rehearse` |
-| `target.helm.versionMode` | `chart` or `image-tag` | no | — | `image-tag` |
-| `target.helm.imageTagKey` | string | no | — | `image.tag` |
+| `target.helm.kubeContext` | string | conditional: no `--kube-context` flag | — | `kind-rehearse` |
+| `target.helm.release` | string | yes for Helm | — | `demo` |
+| `target.helm.chart` | local path, repository chart or OCI reference | yes for Helm | — | `./chart` |
+| `target.helm.repo` | repository URL | no | — | `https://charts.example.org` |
+| `target.helm.versionMode` | `chartVersion` or `imageTag` | no | `chartVersion` | `imageTag` |
+| `target.helm.imageTagValue` | values key | yes for `imageTag` | — | `image.tag` |
+| `target.helm.values` | list of local file paths | no | `[]` | `[values.yaml]` |
+| `target.helm.set` | map of values keys to strings | no | `{}` | `replicaCount: "1"` |
 
-Exactly one target block must match `target.type`. The Helm shape is reserved
-for a later release: it decodes and appears in the schema, but validation
-reports that Helm is not yet supported.
+Exactly one target block must match `target.type`. Local chart and values paths
+resolve against the manifest directory. A Helm run requires an explicit kube
+context in the manifest or `--kube-context`; it never uses the current context.
 
 ## Upgrade paths
 
