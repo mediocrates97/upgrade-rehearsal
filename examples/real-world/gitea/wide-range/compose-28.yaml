@@ -1,0 +1,29 @@
+# Adapted from the official versioned Gitea Docker named-volume examples.
+services:
+  gitea:
+    image: docker.gitea.com/gitea:${APP_VERSION}
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      GITEA__database__DB_TYPE: sqlite3
+      GITEA__database__PATH: /data/gitea/gitea.db
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__server__ROOT_URL: http://127.0.0.1:18180/
+      GITEA__service__ENABLE_BASIC_AUTHENTICATION: "true"
+      GITEA__service__DISABLE_REGISTRATION: "true"
+      GITEA__actions__ENABLED: "false"
+      GITEA__security__ALLOWED_HOST_LIST: fixture:8000
+      GITEA__security__EGRESS_MODE: strict
+      REHEARSAL_ADMIN_PASSWORD: ${REHEARSAL_ADMIN_PASSWORD:?source scripts/known-answer-env.sh}
+    volumes:
+      - data:/data
+    ports:
+      - 127.0.0.1:18180:3000
+  fixture:
+    image: python:3.13-alpine
+    command: [python3, /fixture/fixture.py, serve]
+    volumes:
+      - data:/data:ro
+      - ./fixture.py:/fixture/fixture.py:ro
+volumes:
+  data:

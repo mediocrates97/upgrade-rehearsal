@@ -1,0 +1,72 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: gitea-wide-range
+versions:
+  - "1.26.4"
+  - "1.27.0"
+  - "1.27.3"
+  - name: "28.0.0"
+    compose: {file: compose-28.yaml}
+  - name: "28.1.0"
+    compose: {file: compose-28.yaml}
+  - name: "28.2.0"
+    compose: {file: compose-28.yaml}
+  - name: "28.3.0"
+    compose: {file: compose-28.yaml}
+  - name: "28.4.0"
+    compose: {file: compose-28.yaml}
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  to: "28.4.0"
+  from: {all: true}
+  strategy: stepwise
+health:
+  timeout: 3m
+  checks:
+    - name: Gitea API answers
+      http:
+        url: http://127.0.0.1:18180/api/v1/version
+        status: 200
+seed:
+  - name: create the fixture maintainer
+    exec:
+      service: gitea
+      command: [sh, -ec, 'exec su-exec git gitea admin user create --username maintainer --password "$REHEARSAL_ADMIN_PASSWORD" --email maintainer@example.invalid --admin --must-change-password=false']
+  - name: seed public and private repositories and collaboration records
+    exec:
+      command: [python3, fixture.py, seed]
+  - name: verify seed row counts
+    exec:
+      service: fixture
+      command: [python3, /fixture/fixture.py, counts]
+hooks:
+  beforeUpgrade:
+    - name: capture the original API data
+      exec:
+        command: [python3, fixture.py, save]
+assertions:
+  - name: Git history and API data match the starting version
+    exec:
+      command: [python3, fixture.py, compare]
+  - name: verify upgraded row counts
+    exec:
+      service: fixture
+      command: [python3, /fixture/fixture.py, counts]
+  - name: run Gitea doctor
+    exec:
+      service: gitea
+      command: [su-exec, git, gitea, doctor, check, --default]
+  - name: target release is serving
+    http:
+      url: http://127.0.0.1:18180/api/v1/version
+      status: 200
+      bodyContains: '"version":"28.4.0"'
+timeouts:
+  install: 5m
+  upgrade: 5m
+  path: 45m
