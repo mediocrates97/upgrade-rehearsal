@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/mediocrates97/upgrade-rehearsal/internal/manifest"
@@ -34,6 +35,10 @@ func NewRedactor(m *manifest.Manifest, environ []string) *Redactor {
 		upper := strings.ToUpper(name)
 		if value != "" && (named[upper] || secretName(upper)) {
 			values[value] = true
+			// Assertion diagnostics quote user data with %q. Match the bytes
+			// inside those quotes even if the secret is part of a larger value.
+			quoted := strconv.Quote(value)
+			values[quoted[1:len(quoted)-1]] = true
 		}
 	}
 	for _, entry := range environ {
