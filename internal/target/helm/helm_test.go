@@ -32,6 +32,29 @@ func testHelm(t *testing.T, fake *execx.Fake, config Config) *Helm {
 	return h
 }
 
+func TestHelmImagesUsesPodScopeAndRuntimeIdentity(t *testing.T) {
+	output := `{"items":[{"metadata":{"name":"demo-pod"},"spec":{"containers":[{"name":"app","image":"demo:2"}]},"status":{"containerStatuses":[
+{"name":"app","image":"sha256:config","imageID":"docker-pullable://demo@sha256:manifest"},{"name":"waiting","image":"missing"}],
+"initContainerStatuses":[{"name":"init","image":"busybox:1.36","imageID":"containerd://sha256:local"}]}}]}`
+	fake := &execx.Fake{Responses: []execx.Response{{Result: execx.Result{Stdout: []byte(output)}}}}
+	h := testHelm(t, fake, testConfig())
+	h.created = true
+	got, err := h.Images(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []target.Image{
+		{Service: "demo-pod", Container: "app", Name: "demo", Tag: "2", Digest: "sha256:manifest", ImageID: "docker-pullable://demo@sha256:manifest"},
+		{Service: "demo-pod", Container: "init", Name: "busybox", Tag: "1.36", ImageID: "containerd://sha256:local"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("images (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]string{"--context", "kind-test", "--namespace", h.Namespace(), "get", "pods", "-o", "json"}, fake.Calls[0].Args); diff != "" {
+		t.Errorf("pod args (-want +got):\n%s", diff)
+	}
+}
+
 func TestHelmCommands(t *testing.T) {
 	responses := make([]execx.Response, 0, 9)
 	for range 4 {

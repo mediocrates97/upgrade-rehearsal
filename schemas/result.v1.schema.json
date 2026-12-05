@@ -25,6 +25,18 @@
   },
   "$defs": {
     "state": {"enum": ["passed", "failed", "error", "skipped"]},
+    "image": {
+      "type": "object", "additionalProperties": false,
+      "required": ["service", "container", "name", "imageID"],
+      "properties": {
+        "service": {"type": "string"},
+        "container": {"type": "string"},
+        "name": {"type": "string"},
+        "tag": {"type": "string"},
+        "digest": {"type": "string"},
+        "imageID": {"type": "string"}
+      }
+    },
     "step": {
       "type": "object", "additionalProperties": false,
       "required": ["name", "status", "duration", "message", "excerpt"],
@@ -47,7 +59,9 @@
         "status": {"$ref": "#/$defs/state"},
         "duration": {"type": "integer"},
         "message": {"type": "string"},
-        "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}}
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}},
+        "images": {"type": "array", "items": {"$ref": "#/$defs/image"}},
+        "imageError": {"type": "string"}
       }
     },
     "path": {

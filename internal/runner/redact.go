@@ -131,6 +131,13 @@ func (r *Redactor) RedactPhase(phase *PhaseResult) {
 	}
 	phase.Message = r.Clean(phase.Message)
 	phase.Version = r.Clean(phase.Version)
+	phase.ImageError = r.Clean(phase.ImageError)
+	for i := range phase.Images {
+		image := &phase.Images[i]
+		image.Service, image.Container = r.Clean(image.Service), r.Clean(image.Container)
+		image.Name, image.Tag = r.Clean(image.Name), r.Clean(image.Tag)
+		image.Digest, image.ImageID = r.Clean(image.Digest), r.Clean(image.ImageID)
+	}
 	for i := range phase.Steps {
 		phase.Steps[i].Name = r.Clean(phase.Steps[i].Name)
 		phase.Steps[i].Message = r.Clean(phase.Steps[i].Message)

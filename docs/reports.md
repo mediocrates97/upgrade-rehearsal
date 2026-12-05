@@ -30,3 +30,12 @@ clear error. JSON durations are nanoseconds. Step outcomes can include
 `attempts`, the number of times the action started. Reports describe the scenario
 tested; dates are shown in UTC, and a passing path is not a guarantee for
 other environments or data.
+
+Install and upgrade phases include `images` when the target observes running
+or previously started containers. Entries record the Compose service or Helm
+pod, the container, the image name and tag, its runtime `imageID`, and the
+manifest `digest` when the runtime identifies one. On Docker, a unique
+repository digest is used if the container has no manifest descriptor.
+A local build or ambiguous reference may have only a runtime ID. The
+HTML path details show the same evidence. If inspection fails, the phase
+keeps its outcome and records `imageError` so readers can see the gap.

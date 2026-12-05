@@ -22,6 +22,33 @@ func testConfig() Config {
 	return Config{ManifestDir: "/tmp/rehearsal", File: "compose.yaml", VersionEnv: "APP_VERSION", PathID: "path-0-1", InstallTimeout: time.Minute, UpgradeTimeout: 2 * time.Minute}
 }
 
+func TestComposeImagesUsesContainerIdentity(t *testing.T) {
+	fake := &execx.Fake{Responses: []execx.Response{
+		{Result: execx.Result{Stdout: []byte("a\nb\n")}},
+		{Result: execx.Result{Stdout: []byte(`{"service":"app","container":"/app-1","reference":"registry:5000/app:2","id":"sha256:local","manifest":{"digest":"sha256:manifest"},"state":"running"}
+{"service":"db","container":"/db-1","reference":"db","id":"sha256:db","manifest":null,"state":"exited"}`)}},
+		{Result: execx.Result{Stdout: []byte(`["docker.io/library/db@sha256:registry"]`)}},
+	}}
+	instance, err := newWithProject(fake, testConfig(), "rehearse-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := instance.Images(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []target.Image{
+		{Service: "app", Container: "app-1", Name: "registry:5000/app", Tag: "2", ImageID: "sha256:local", Digest: "sha256:manifest"},
+		{Service: "db", Container: "db-1", Name: "db", Tag: "latest", Digest: "sha256:registry", ImageID: "sha256:db"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("images (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]string{"container", "inspect", "--format", imageInspectFormat, "--", "a", "b"}, fake.Calls[1].Args); diff != "" {
+		t.Errorf("inspect args (-want +got):\n%s", diff)
+	}
+}
+
 func TestSnapshotUsesComposePs(t *testing.T) {
 	fake := &execx.Fake{Responses: []execx.Response{{Result: execx.Result{Stdout: []byte("db running\n")}}}}
 	instance, err := newWithProject(fake, testConfig(), "rehearse-path-0-1-test")

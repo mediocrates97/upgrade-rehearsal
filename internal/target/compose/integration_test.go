@@ -145,6 +145,15 @@ func TestUpgradeSwitchesComposeFilesWithoutLosingData(t *testing.T) {
 	if _, err := instance.Exec(ctx, "sidecar", []string{"true"}, nil); err != nil {
 		t.Fatalf("new sidecar did not start: %v", err)
 	}
+	images, err := instance.Images(ctx)
+	if err != nil || len(images) != 2 {
+		t.Fatalf("runtime images = %+v, %v", images, err)
+	}
+	for _, image := range images {
+		if image.Name != "busybox" || image.Tag != "1.36" || !strings.HasPrefix(image.ImageID, "sha256:") {
+			t.Errorf("unexpected runtime image: %+v", image)
+		}
+	}
 	legacy, err := runner.Run(ctx, execx.Cmd{Program: "docker", Args: []string{
 		"ps", "-aq", "--filter", "label=com.docker.compose.project=" + instance.ProjectName(),
 		"--filter", "label=com.docker.compose.service=legacy",
