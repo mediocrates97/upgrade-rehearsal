@@ -1,0 +1,49 @@
+name: Helm integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'internal/target/helm/**'
+      - 'examples/demo-app/chart/**'
+  schedule:
+    - cron: '43 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: |
+            go.sum
+            examples/demo-app/go.sum
+      - name: Install kind
+        run: |
+          go install sigs.k8s.io/kind@v0.33.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Check cluster tools
+        run: |
+          kind version
+          kubectl version --client
+          helm version --short
+      - name: Run Helm demo scenarios
+        env:
+          HELM_REPORT_DIR: rehearsal-out/helm
+        run: make test-helm-integration
+      - name: Upload Helm reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: helm-demo-reports
+          path: rehearsal-out/helm/
+          if-no-files-found: warn

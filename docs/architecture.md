@@ -275,7 +275,7 @@ stop equal to a path's source or target does not add a duplicate hop.
 | `rehearse plan -f rehearsal.yaml [-o text\|json]` | Show the paths that would run |
 | `rehearse run -f rehearsal.yaml [--out DIR] [--path ID] [--fail-fast] [--keep-on-failure] [--format LIST] [--kube-context NAME]` | Run the rehearsal |
 | `rehearse report --from result.json --format html\|junit\|markdown` | Render a report from an earlier run |
-| `rehearse doctor` | Check that the required tools are installed and working |
+| `rehearse doctor [-f rehearsal.yaml] [--kube-context NAME]` | Check the selected target's tools and cluster access; without `-f`, check Compose |
 | `rehearse version` | Print version, commit, build date and Go version |
 
 `rehearse validate` uses `rehearsal.yaml` in the current directory when `-f`

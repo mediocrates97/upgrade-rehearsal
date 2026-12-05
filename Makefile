@@ -8,7 +8,7 @@ BUILD_DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS := -X $(MODULE)/internal/buildinfo.Version=$(VERSION) -X $(MODULE)/internal/buildinfo.Commit=$(COMMIT) -X $(MODULE)/internal/buildinfo.Date=$(BUILD_DATE)
 LINT_VERSION := $(shell cat .golangci-version)
 
-.PHONY: help build test test-integration demo-images e2e tidy clean fmt format-check lint verify
+.PHONY: help build test test-integration test-helm-integration demo-images e2e tidy clean fmt format-check lint verify
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "%-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -22,6 +22,9 @@ test: ## Run all unit tests with the race detector
 
 test-integration: ## Run Docker Compose integration tests
 	go test -race -tags integration ./internal/target/compose/... ./internal/step/... ./internal/cli/...
+
+test-helm-integration: ## Rehearse demo paths on a disposable kind cluster
+	go test -tags helm_integration -timeout=35m ./test/helm
 
 demo-images: ## Build the four local demo application images
 	@for version in 1.0.0 1.1.0 1.2.0 2.0.0; do \
