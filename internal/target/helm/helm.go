@@ -164,9 +164,57 @@ func (h *Helm) deploy(ctx context.Context, version, operation string) error {
 		if result.ExitCode <= 0 || chartFetchError(result.Stderr) {
 			kind = target.EnvironmentFailure
 		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			kind = h.classifyReadinessDeadline(ctx)
+		}
 		return &target.Failure{Kind: kind, Operation: operation, Err: err}
 	}
 	return nil
+}
+
+// classifyReadinessDeadline distinguishes a chart whose pods failed to become
+// ready from an unavailable cluster, unschedulable pod, or image pull failure.
+func (h *Helm) classifyReadinessDeadline(ctx context.Context) target.FailureKind {
+	probeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	result, err := h.kubectl(probeCtx, nil, "get", "pods", "-o", "json")
+	if err != nil {
+		return target.EnvironmentFailure
+	}
+	var pods struct {
+		Items []struct {
+			Status struct {
+				Conditions []struct {
+					Type   string `json:"type"`
+					Status string `json:"status"`
+				} `json:"conditions"`
+				ContainerStatuses []struct {
+					State struct {
+						Waiting struct {
+							Reason string `json:"reason"`
+						} `json:"waiting"`
+					} `json:"state"`
+				} `json:"containerStatuses"`
+			} `json:"status"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(result.Stdout, &pods); err != nil || len(pods.Items) == 0 {
+		return target.EnvironmentFailure
+	}
+	for _, pod := range pods.Items {
+		for _, condition := range pod.Status.Conditions {
+			if condition.Type == "PodScheduled" && condition.Status == "False" {
+				return target.EnvironmentFailure
+			}
+		}
+		for _, container := range pod.Status.ContainerStatuses {
+			switch container.State.Waiting.Reason {
+			case "ErrImagePull", "ImagePullBackOff", "InvalidImageName", "CreateContainerConfigError":
+				return target.EnvironmentFailure
+			}
+		}
+	}
+	return target.ApplicationFailure
 }
 
 func chartFetchError(stderr []byte) bool {
