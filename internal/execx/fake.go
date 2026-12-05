@@ -35,5 +35,11 @@ func (f *Fake) Run(ctx context.Context, command Cmd) (Result, error) {
 	}
 	response := f.Responses[0]
 	f.Responses = f.Responses[1:]
+	if command.StdoutSink != nil {
+		if _, err := command.StdoutSink.Write(response.Result.Stdout); err != nil {
+			return response.Result, fmt.Errorf("fake stream %s: %w", command.Program, err)
+		}
+		response.Result.Stdout = nil
+	}
 	return response.Result, response.Err
 }

@@ -268,7 +268,11 @@ stop equal to a path's source or target does not add a duplicate hop.
   behind. Compose recreates changed services. A shared named volume keeps
   its data if both files resolve it to the same volume name and the new
   service mounts it.
-- `Exec` uses `exec -T <service>`. `Logs` uses `logs --no-color --timestamps`.
+- `Exec` validates the Compose configuration, selects the first running
+  replica of the named service, and uses the Docker Engine's non-TTY exec API.
+  The Docker CLI tunnel uses the same Docker context as Compose. The Engine
+  reports the command's exit code separately from configuration, connection,
+  and launch errors. `Logs` uses `logs --no-color --timestamps`.
 - Teardown runs `down --volumes --remove-orphans` for each configuration that
   reached `up`, newest first. Compose only removes named volumes declared in
   the file passed to `down`, so a volume declared only in an earlier file

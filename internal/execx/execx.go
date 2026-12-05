@@ -29,6 +29,8 @@ type Cmd struct {
 	Env     []string
 	Dir     string
 	Stdin   io.Reader
+	// StdoutSink receives stdout directly instead of capturing it in Result.
+	StdoutSink io.Writer
 	// OutputNotify receives bounded output chunks while the process runs.
 	// A full channel drops notifications without blocking the process.
 	OutputNotify chan<- []byte
@@ -74,6 +76,9 @@ func (Real) Run(ctx context.Context, spec Cmd) (result Result, runErr error) {
 	stdout := &limitedWriter{notify: spec.OutputNotify}
 	stderr := &limitedWriter{notify: spec.OutputNotify}
 	command.Stdout = stdout
+	if spec.StdoutSink != nil {
+		command.Stdout = spec.StdoutSink
+	}
 	command.Stderr = stderr
 	if err := command.Start(); err != nil {
 		return result, fmt.Errorf("start %s: %w", spec.Program, err)

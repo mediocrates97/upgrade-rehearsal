@@ -18,7 +18,7 @@ const imageInspectFormat = `{"service":{{json (index .Config.Labels "com.docker.
 
 // Images reads image identities from the project's actual containers.
 func (c *Compose) Images(ctx context.Context) ([]target.Image, error) {
-	listed, err := c.run(ctx, nil, "ps", "--all", "--quiet")
+	listed, err := c.run(ctx, "ps", "--all", "--quiet")
 	if err != nil {
 		return nil, err
 	}
