@@ -1,0 +1,66 @@
+name: Wide-range rehearsals
+
+on:
+  schedule:
+    - cron: '37 3 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    name: ${{ matrix.application }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        application: [gitea, miniflux, listmonk]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build rehearse
+        run: make build
+      - name: Run direct and stepwise matrices
+        env:
+          APPLICATION: ${{ matrix.application }}
+        run: |
+          source scripts/known-answer-env.sh
+          trap 'rm -f "$REHEARSAL_BASELINE_FILE"' EXIT
+          root="examples/real-world/$APPLICATION/wide-range"
+          failure=0
+          for strategy in direct stepwise; do
+            out="rehearsal-out/$APPLICATION/$strategy"
+            mkdir -p "$out"
+            exit_code=0
+            bin/rehearse run -f "$root/$strategy.yaml" --out "$out" \
+              --format json,html,junit,markdown || exit_code=$?
+            printf '%s\n' "$exit_code" > "$out/exit-code.txt"
+            if (( exit_code != 0 )); then failure=1; fi
+          done
+          exit "$failure"
+      - name: Verify Docker cleanup
+        if: ${{ always() }}
+        run: |
+          docker ps -a --filter label=com.docker.compose.project --format '{{.Names}}' > remaining-containers.txt
+          docker network ls --filter label=com.docker.compose.project --format '{{.Name}}' > remaining-networks.txt
+          docker volume ls --filter label=com.docker.compose.project --format '{{.Name}}' > remaining-volumes.txt
+          for file in remaining-containers.txt remaining-networks.txt remaining-volumes.txt; do
+            if [[ -s "$file" ]]; then
+              cat "$file"
+              echo "::error::Docker resources remained after the rehearsal"
+              exit 1
+            fi
+          done
+      - name: Upload reports and failure bundles
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wide-range-${{ matrix.application }}
+          path: rehearsal-out/${{ matrix.application }}/
+          if-no-files-found: error
