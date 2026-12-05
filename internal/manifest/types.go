@@ -95,6 +95,7 @@ type Step struct {
 // HTTP describes a request and its expected response.
 type HTTP struct {
 	URL          string            `yaml:"url"`
+	Via          *HTTPVia          `yaml:"via"`
 	Status       int               `yaml:"status"`
 	BodyContains string            `yaml:"bodyContains"`
 	Method       string            `yaml:"method"`
@@ -102,6 +103,12 @@ type HTTP struct {
 	Body         string            `yaml:"body"`
 	Timeout      *Duration         `yaml:"timeout"`
 	BodyMatches  string            `yaml:"bodyMatches"`
+}
+
+// HTTPVia selects a service and port reached through a target port-forward.
+type HTTPVia struct {
+	Service string `yaml:"service"`
+	Port    int    `yaml:"port"`
 }
 
 // Exec describes a command in a target service.

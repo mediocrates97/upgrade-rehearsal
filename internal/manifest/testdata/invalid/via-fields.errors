@@ -1,0 +1,2 @@
+health.checks[0].http.via.service: provide a Kubernetes service name without a slash
+health.checks[0].http.via.port: choose a service port from 1 to 65535
