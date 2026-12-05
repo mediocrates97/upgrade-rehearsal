@@ -80,6 +80,9 @@ func TestDemoUpgradePaths(t *testing.T) {
 			}
 			out := filepath.Join(t.TempDir(), scenario.name)
 			if baseOut := os.Getenv("E2E_REPORT_DIR"); baseOut != "" {
+				if !filepath.IsAbs(baseOut) {
+					baseOut = filepath.Join(root, baseOut)
+				}
 				out = filepath.Join(baseOut, scenario.name)
 			}
 			result := commandResult(t, root, 4*time.Minute, filepath.Join(root, "bin", "rehearse"), "run", "-f", manifestFile, "--out", out, "--format", "json,junit,html,markdown")
