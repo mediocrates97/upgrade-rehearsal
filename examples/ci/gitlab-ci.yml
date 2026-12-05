@@ -1,0 +1,41 @@
+# Example GitLab CI job; requires a runner with privileged DinD services.
+upgrade_rehearsal:
+  image: docker:27.4.1-cli
+  services:
+    - name: docker:27.4.1-dind
+      alias: docker
+      variables:
+        HEALTHCHECK_TCP_PORT: '2375'
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ''
+    REHEARSE_VERSION: v0.1.0
+  before_script:
+    - apk add --no-cache curl docker-cli-compose coreutils
+    - docker info
+    - docker compose version
+  script:
+    - |
+      set -eu
+      case "$(uname -m)" in
+        x86_64) architecture=amd64 ;;
+        aarch64) architecture=arm64 ;;
+        *) echo 'unsupported runner architecture' >&2; exit 1 ;;
+      esac
+      archive="rehearse_${REHEARSE_VERSION#v}_linux_${architecture}.tar.gz"
+      base="https://github.com/mediocrates97/upgrade-rehearsal/releases/download/$REHEARSE_VERSION"
+      curl -fsSL "$base/$archive" -o "$archive"
+      curl -fsSL "$base/checksums.txt" -o checksums.txt
+      checksum=$(awk -v name="$archive" '$2 == name { print }' checksums.txt)
+      test -n "$checksum"
+      test "$(printf '%s\n' "$checksum" | wc -l)" -eq 1
+      printf '%s\n' "$checksum" | sha256sum -c -
+      tar -xzf "$archive" rehearse
+      ./rehearse doctor
+      ./rehearse run -f rehearsal.yaml --out rehearsal-out --format json,html,junit
+  artifacts:
+    when: always
+    paths:
+      - rehearsal-out/
+    reports:
+      junit: rehearsal-out/junit.xml
