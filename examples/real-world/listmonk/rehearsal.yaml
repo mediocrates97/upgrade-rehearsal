@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mediocrates97/upgrade-rehearsal/main/schemas/rehearsal.v1alpha1.schema.json
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: listmonk-postgres-public-list
+versions: ["v5.0.3", "v5.1.0", "v6.0.0", "v6.1.0", "v6.2.0"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: LISTMONK_VERSION
+paths:
+  to: "v6.2.0"
+  from:
+    last: 4
+  strategy: direct
+health:
+  timeout: 3m
+  checks:
+    - name: public lists API answers
+      http:
+        url: http://127.0.0.1:18083/api/public/lists
+        status: 200
+seed:
+  - name: create public mailing list
+    sql:
+      service: db
+      user: listmonk
+      database: listmonk
+      file: seed/lists.sql
+assertions:
+  - name: target version is running
+    exec:
+      service: app
+      command: ["./listmonk", "--version"]
+      stdoutContains: v6.2.0
+  - name: seeded mailing list remains public
+    http:
+      url: http://127.0.0.1:18083/api/public/lists
+      status: 200
+      bodyContains: 'Rehearsal announcements'
+timeouts:
+  install: 5m
+  upgrade: 5m
+  path: 20m
