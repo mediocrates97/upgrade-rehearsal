@@ -42,12 +42,19 @@ func TestComposeCommands(t *testing.T) {
 		{Result: execx.Result{ExitCode: 0}}, // install pull
 		{Result: execx.Result{ExitCode: 0}}, // install up
 		{Result: execx.Result{ExitCode: 0}}, // upgrade pull
+		{Result: execx.Result{Stdout: []byte("app\nlegacy\n")}},
+		{Result: execx.Result{Stdout: []byte("app\nsidecar\n")}},
+		{Result: execx.Result{ExitCode: 0}}, // remove old service and its anonymous volumes
 		{Result: execx.Result{ExitCode: 0}}, // upgrade up
 		{Result: execx.Result{ExitCode: 0, Stdout: []byte("1\n2\n")}},
 		{Result: execx.Result{ExitCode: 0, Stdout: []byte("out\n"), Stderr: []byte("err\n")}},
-		{Result: execx.Result{ExitCode: 0}}, // teardown
+		{Result: execx.Result{ExitCode: 0}}, // teardown version 2
+		{Result: execx.Result{ExitCode: 0}}, // teardown version 1
 	}}
-	instance, err := newWithProject(fake, testConfig(), "rehearse-path-0-1-test")
+	config := testConfig()
+	config.Env = map[string]string{"SHARED": "base", "MESSAGE": "one"}
+	config.Versions = map[string]VersionConfig{"2": {File: "compose.v2.yaml", Env: map[string]string{"MESSAGE": "two", "NEW": "enabled"}}}
+	instance, err := newWithProject(fake, config, "rehearse-path-0-1-test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,11 +80,15 @@ func TestComposeCommands(t *testing.T) {
 	prefix := []string{"compose", "-p", "rehearse-path-0-1-test", "-f", "/tmp/rehearsal/compose.yaml", "--project-directory", "/tmp/rehearsal"}
 	wantActions := [][]string{
 		{"pull", "--policy", "missing"},
-		{"up", "-d", "--wait"},
+		{"up", "-d", "--wait", "--remove-orphans"},
 		{"pull", "--policy", "missing"},
-		{"up", "-d", "--wait"},
+		{"config", "--services"},
+		{"config", "--services"},
+		{"rm", "--stop", "--force", "--volumes", "--", "legacy"},
+		{"up", "-d", "--wait", "--remove-orphans"},
 		{"exec", "-T", "app", "cat", "/data/versions"},
 		{"logs", "--no-color", "--timestamps"},
+		{"down", "--volumes", "--remove-orphans"},
 		{"down", "--volumes", "--remove-orphans"},
 	}
 	if len(fake.Calls) != len(wantActions) {
@@ -85,18 +96,19 @@ func TestComposeCommands(t *testing.T) {
 	}
 	for i, call := range fake.Calls {
 		wantArgs := append(append([]string(nil), prefix...), wantActions[i]...)
+		wantEnv := []string{"APP_VERSION=1", "MESSAGE=one", "SHARED=base"}
+		if i == 2 || i == 4 || (i >= 6 && i <= 9) {
+			wantArgs[4] = "/tmp/rehearsal/compose.v2.yaml"
+			wantEnv = []string{"APP_VERSION=2", "MESSAGE=two", "NEW=enabled", "SHARED=base"}
+		}
 		if diff := cmp.Diff(wantArgs, call.Args); diff != "" {
 			t.Errorf("call %d args mismatch (-want +got):\n%s", i, diff)
 		}
-		version := "1"
-		if i >= 2 {
-			version = "2"
-		}
-		if call.Program != "docker" || call.Dir != "/tmp/rehearsal" || !cmp.Equal(call.Env, []string{"APP_VERSION=" + version}) {
+		if call.Program != "docker" || call.Dir != "/tmp/rehearsal" || !cmp.Equal(call.Env, wantEnv) {
 			t.Errorf("call %d command = %+v", i, call)
 		}
 	}
-	if fake.Calls[4].Stdin != stdin {
+	if fake.Calls[7].Stdin != stdin {
 		t.Error("Exec stdin was not forwarded")
 	}
 }

@@ -256,9 +256,20 @@ stop equal to a path's source or target does not add a duplicate hop.
   operation timeout. An existing local image is reused. A pull failure,
   including a missing image tag, is an environment error that
   names the requested version.
-- Install and upgrade are the same command with a different version value: `up -d --wait`. Compose recreates the services whose configuration changed and keeps the volumes, which is how data survives the upgrade.
+- Install and upgrade use the selected version's Compose file and environment
+  within the same project. Both run `up -d --wait --remove-orphans`.
+  Before switching files, the target compares the resolved service lists and
+  runs `rm --stop --force --volumes` for retired services with the old file.
+  `up --remove-orphans` alone leaves those containers' anonymous volumes
+  behind. Compose recreates changed services. A shared named volume keeps
+  its data if both files resolve it to the same volume name and the new
+  service mounts it.
 - `Exec` uses `exec -T <service>`. `Logs` uses `logs --no-color --timestamps`.
-- `Teardown` is `down --volumes --remove-orphans`.
+- Teardown runs `down --volumes --remove-orphans` for each configuration that
+  reached `up`, newest first. Compose only removes named volumes declared in
+  the file passed to `down`, so a volume declared only in an earlier file
+  needs that earlier file during teardown. External volumes are managed by
+  their owner.
 - Paths run one after another in the first releases, so a compose file may publish fixed host ports.
 
 ## Helm target
