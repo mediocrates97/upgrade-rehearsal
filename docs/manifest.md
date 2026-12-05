@@ -178,6 +178,11 @@ masked in captured output. `sql.env` requires `sh` in the container and
 reserves variable names starting with `rehearse_sql_`. Use disposable
 credentials for rehearsals because container processes with sufficient
 access can read a client's environment.
+
+Exec and SQL steps capture up to 1 MiB each of stdout and stderr. If
+either stream is cut, the step reports an error before evaluating its
+expectations. Reduce the command or query output and run the check again.
+
 The health gate reruns its checks in order until all pass or `health.timeout`
 expires. It stops each attempt at the first failing check, waits with capped
 exponential backoff, and reports that check's last message on timeout.

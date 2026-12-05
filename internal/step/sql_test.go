@@ -79,3 +79,22 @@ func TestSQLFailureClassification(t *testing.T) {
 		t.Errorf("environment failure = %+v", got)
 	}
 }
+
+func TestSQLRejectsCutOutput(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		result target.ExecResult
+	}{
+		{name: "matching prefix", result: target.ExecResult{Stdout: []byte("3\n"), StdoutTruncated: true}},
+		{name: "mismatching prefix", result: target.ExecResult{Stdout: []byte("2"), StdoutTruncated: true}},
+		{name: "cut diagnostic", result: target.ExecResult{ExitCode: 3, Stderr: []byte("query error"), StderrTruncated: true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			step := sqlStep(t, manifest.SQL{Service: "db", Query: "select count(*) from items", Expect: "3"})
+			got := step.Run(t.Context(), Env{Target: &fakeTarget{result: tc.result}})
+			if got.Status != Error || !strings.Contains(got.Message, "output was cut") {
+				t.Errorf("outcome = %s, %q", got.Status, got.Message)
+			}
+		})
+	}
+}

@@ -6,6 +6,7 @@ package step
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -137,5 +138,48 @@ func TestExecRejectsInvalidRegex(t *testing.T) {
 	_, err := New(manifest.Step{Name: "bad", Exec: &manifest.Exec{Command: []string{"tool"}, StdoutMatches: "["}})
 	if err == nil || !strings.Contains(err.Error(), "stdoutMatches") {
 		t.Errorf("constructor error = %v", err)
+	}
+}
+
+func TestExecRejectsCutOutput(t *testing.T) {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name string
+		spec manifest.Exec
+	}{
+		{name: "matching prefix", spec: manifest.Exec{StdoutEquals: "ready"}},
+		{name: "missing suffix", spec: manifest.Exec{StdoutContains: "suffix"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.spec.Command = []string{executable, "-test.run=^TestStepOutputHelper$"}
+			tc.spec.Env = map[string]string{"REHEARSE_STEP_OUTPUT_HELPER": "1"}
+			got := execStep(t, tc.spec).Run(t.Context(), Env{Host: execx.Real{}})
+			if got.Status != Error || !strings.Contains(got.Message, "output was cut") {
+				t.Errorf("outcome = %s, %q", got.Status, got.Message)
+			}
+		})
+	}
+}
+
+func TestStepOutputHelper(_ *testing.T) {
+	if os.Getenv("REHEARSE_STEP_OUTPUT_HELPER") != "1" {
+		return
+	}
+	_, _ = fmt.Fprint(os.Stdout, "ready", strings.Repeat(" ", execx.MaxOutputBytes-len("ready")), "suffix")
+	os.Exit(0)
+}
+
+func TestExecServiceRejectsCutOutput(t *testing.T) {
+	step := execStep(t, manifest.Exec{Service: "app", Command: []string{"tool"}, ExitCode: 7})
+	fake := &fakeTarget{
+		result: target.ExecResult{ExitCode: 7, Stderr: []byte("warning"), StderrTruncated: true},
+		err:    &target.Failure{Kind: target.ApplicationFailure, Err: errors.New("exit 7")},
+	}
+	got := step.Run(t.Context(), Env{Target: fake})
+	if got.Status != Error || !strings.Contains(got.Message, "output was cut") {
+		t.Errorf("outcome = %s, %q", got.Status, got.Message)
 	}
 }

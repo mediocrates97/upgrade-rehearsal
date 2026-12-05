@@ -94,7 +94,7 @@ func (a sqlAction) run(ctx context.Context, env Env) Outcome {
 	if errors.As(err, &failure) && failure.Kind == target.ApplicationFailure && result.ExitCode != 0 {
 		err = nil
 	}
-	if err != nil {
+	if err := commandOutputError(err, result); err != nil {
 		return Outcome{Status: Error, Message: "sql could not run: " + a.hidePassword(err.Error()), Excerpt: excerpt}
 	}
 	if result.ExitCode != 0 {

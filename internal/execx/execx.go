@@ -42,6 +42,9 @@ type Result struct {
 	Stderr   []byte
 	Duration time.Duration
 	Killed   bool
+	// StdoutTruncated and StderrTruncated report bytes discarded at the capture limit.
+	StdoutTruncated bool
+	StderrTruncated bool
 }
 
 // Runner executes a command and honors context cancellation.
@@ -106,6 +109,8 @@ func (Real) Run(ctx context.Context, spec Cmd) (result Result, runErr error) {
 	}
 	result.Stdout = stdout.bytes
 	result.Stderr = stderr.bytes
+	result.StdoutTruncated = stdout.truncated
+	result.StderrTruncated = stderr.truncated
 	if command.ProcessState != nil {
 		result.ExitCode = command.ProcessState.ExitCode()
 	}
@@ -122,8 +127,9 @@ func (Real) Run(ctx context.Context, spec Cmd) (result Result, runErr error) {
 }
 
 type limitedWriter struct {
-	bytes  []byte
-	notify chan<- []byte
+	bytes     []byte
+	truncated bool
+	notify    chan<- []byte
 }
 
 func (w *limitedWriter) Write(p []byte) (int, error) {
@@ -135,6 +141,7 @@ func (w *limitedWriter) Write(p []byte) (int, error) {
 		}
 	}
 	remaining := MaxOutputBytes - len(w.bytes)
+	w.truncated = w.truncated || len(p) > remaining
 	if remaining > 0 {
 		w.bytes = append(w.bytes, p[:min(len(p), remaining)]...)
 	}
