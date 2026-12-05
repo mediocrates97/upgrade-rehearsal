@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mediocrates97/upgrade-rehearsal/main/schemas/rehearsal.v1alpha1.schema.json
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: demo-app-helm
+versions: ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]
+target:
+  type: helm
+  helm:
+    release: demo
+    chart: ./chart
+    versionMode: imageTag
+    imageTagValue: app.image.tag
+paths:
+  to: "2.0.0"
+  from:
+    last: 3
+  strategy: direct
+  requiredStops: []
+health:
+  timeout: 1m
+  checks:
+    - name: api is up
+      http:
+        url: http://app.internal/healthz
+        via:
+          service: app
+          port: 8080
+        status: 200
+seed:
+  - name: create customers
+    sql:
+      service: db
+      user: demo
+      database: demo
+      file: seed/customers.sql
+hooks:
+  beforeUpgrade: []
+  afterUpgrade: []
+assertions:
+  - name: customer emails are normalized
+    sql:
+      service: db
+      user: demo
+      database: demo
+      query: select count(*) from customers where email_normalized is distinct from lower(email)
+      expect: "0"
+  - name: api lists customers
+    http:
+      url: http://app.internal/customers
+      via:
+        service: app
+        port: 8080
+      status: 200
+  - name: schema version is current
+    exec:
+      service: app
+      command: ["/app/demo", "schema-version"]
+      stdoutEquals: "2.0.0"
+timeouts:
+  install: 1m
+  upgrade: 30s
+  path: 5m

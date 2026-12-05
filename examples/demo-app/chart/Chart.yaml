@@ -1,0 +1,8 @@
+# Copyright The Upgrade Rehearsal Authors
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v2
+name: demo-app
+description: Disposable demo application and PostgreSQL for Helm rehearsals
+type: application
+version: 0.1.0
+appVersion: 1.0.0

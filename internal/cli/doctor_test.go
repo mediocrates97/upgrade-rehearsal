@@ -87,3 +87,37 @@ func TestDoctorCommandExit(t *testing.T) {
 		t.Errorf("command error = %v, want exit 3", err)
 	}
 }
+
+func TestDoctorHelm(t *testing.T) {
+	var output bytes.Buffer
+	if code := doctorHelm(t.Context(), &execx.Fake{}, "", &output); code != 3 || output.String() != "FAIL context: unavailable; name target.helm.kubeContext or pass --kube-context\n" {
+		t.Fatalf("missing context = %d, %q", code, output.String())
+	}
+	fake := &execx.Fake{Responses: []execx.Response{
+		{Result: execx.Result{Stdout: []byte("v4.3.2\n")}},
+		{Result: execx.Result{Stdout: []byte("Client Version: v1.36\nKustomize Version: v5.8\n")}},
+		{Result: execx.Result{Stdout: []byte("namespace/default\n")}},
+	}}
+	output.Reset()
+	if code := doctorHelm(t.Context(), fake, "kind-test", &output); code != 0 {
+		t.Fatalf("doctorHelm = %d, %q", code, output.String())
+	}
+	if !bytes.Contains(output.Bytes(), []byte("PASS kubectl: Client Version: v1.36 Kustomize Version: v5.8\n")) {
+		t.Errorf("kubectl check was not one line: %q", output.String())
+	}
+	wantArgs := [][]string{
+		{"version", "--short", "--kube-context", "kind-test", "--namespace", "default"},
+		{"--context", "kind-test", "--namespace", "default", "version", "--client"},
+		{"--context", "kind-test", "--namespace", "default", "get", "namespace", "default", "-o", "name"},
+	}
+	for i, call := range fake.Calls {
+		if diff := cmp.Diff(wantArgs[i], call.Args); diff != "" {
+			t.Errorf("call %d (-want +got):\n%s", i, diff)
+		}
+	}
+	fake = &execx.Fake{Responses: []execx.Response{{Result: execx.Result{}}, {Result: execx.Result{}}, {Result: execx.Result{ExitCode: 1}}}}
+	output.Reset()
+	if code := doctorHelm(t.Context(), fake, "missing-context", &output); code != 3 || !bytes.Contains(output.Bytes(), []byte("FAIL context:")) {
+		t.Errorf("missing named context = %d, %q", code, output.String())
+	}
+}
