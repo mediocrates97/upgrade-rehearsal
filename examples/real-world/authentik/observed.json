@@ -1,0 +1,45 @@
+{
+  "platform": "linux/amd64 (GitHub Actions)",
+  "run": "https://github.com/mediocrates97/upgrade-rehearsal/actions/runs/47574078139",
+  "direct": {
+    "exitCode": 1,
+    "manifestSHA256": "a63d91a778e9f5a7cb00e93abf60869983e62495355fab6dfcfef7f25f595389",
+    "paths": [
+      {
+        "from": "2026.5.9",
+        "to": "2026.11.0",
+        "hops": [
+          "2026.11.0"
+        ],
+        "state": "failed",
+        "failedPhase": "upgrade",
+        "failedHop": 1,
+        "failedStep": null
+      }
+    ]
+  },
+  "documented": {
+    "exitCode": 0,
+    "manifestSHA256": "64853cb2f3f1b3a207f2ab363e438c72a5746aa92adc21bd9f67fa42d66c1d2d",
+    "paths": [
+      {
+        "from": "2026.5.9",
+        "to": "2026.11.0",
+        "hops": [
+          "2026.8.7",
+          "2026.11.0"
+        ],
+        "state": "passed",
+        "failedPhase": null,
+        "failedHop": null,
+        "failedStep": null
+      }
+    ]
+  },
+  "imageDigests": {
+    "ghcr.io/goauthentik/server:2026.11.0": "sha256:8c0a4d243e1edd6ecb31b3147e9b799a3a85ce8c4d675d1ef1a2de450dec14b1",
+    "ghcr.io/goauthentik/server:2026.5.9": "sha256:37b766ac6bd024dc088de114ea652241c9fa42baac8af6dfe2a41c84759d1652",
+    "ghcr.io/goauthentik/server:2026.8.7": "sha256:5112124f50967c64e8c6ea1a34c57fffec75de2adc379d3e2b7fea518792ca07",
+    "postgres:16-alpine": "sha256:9d9e487c1bd6413c52ccb3c02f46c8e37fa1e1d1a32a84519eb4e68d0ad1da30"
+  }
+}

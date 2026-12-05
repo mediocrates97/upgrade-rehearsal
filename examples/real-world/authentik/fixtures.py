@@ -34,7 +34,7 @@ def api(path, payload=None):
     except HTTPError as error:
         # The synthetic payload and status identify schema failures without dumping headers.
         detail = error.read(512).decode(errors="replace") if error.code == 400 else ""
-        sys.exit(f"{request.method} {path}: HTTP {error.code} {detail}".rstrip())
+        sys.exit(f"{request.get_method()} {path}: HTTP {error.code} {detail}".rstrip())
 
 
 def seed():
