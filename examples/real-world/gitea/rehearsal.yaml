@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mediocrates97/upgrade-rehearsal/main/schemas/rehearsal.v1alpha1.schema.json
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: gitea-sqlite-users-repositories
+versions: ["28.0.0", "28.1.0", "28.2.0", "28.3.0", "28.4.0"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: GITEA_VERSION
+paths:
+  to: "28.4.0"
+  from:
+    last: 4
+  strategy: direct
+health:
+  timeout: 3m
+  checks:
+    - name: Gitea API answers
+      http:
+        url: http://127.0.0.1:18081/api/v1/version
+        status: 200
+seed:
+  - name: create Alice
+    exec:
+      service: gitea
+      command: ["su-exec", "git", "gitea", "admin", "user", "create", "--username", "alice", "--password", "public-fixture-only", "--email", "alice@example.invalid", "--admin", "--must-change-password=false"]
+  - name: create Alice's repository
+    http:
+      method: POST
+      url: http://127.0.0.1:18081/api/v1/user/repos
+      headers:
+        Authorization: "Basic YWxpY2U6cHVibGljLWZpeHR1cmUtb25seQ=="
+        Content-Type: application/json
+      body: '{"name":"rehearsal-notes","description":"Upgrade notes with existing data","private":false}'
+      status: 201
+assertions:
+  - name: target version is serving
+    http:
+      url: http://127.0.0.1:18081/api/v1/version
+      status: 200
+      bodyContains: '"version":"28.4.0"'
+  - name: Alice remains readable
+    http:
+      url: http://127.0.0.1:18081/api/v1/users/alice
+      status: 200
+      bodyContains: '"login":"alice"'
+  - name: repository remains readable
+    http:
+      url: http://127.0.0.1:18081/api/v1/repos/alice/rehearsal-notes
+      status: 200
+      bodyContains: '"name":"rehearsal-notes"'
+timeouts:
+  install: 5m
+  upgrade: 5m
+  path: 20m
