@@ -30,13 +30,15 @@ either format, and changing a format requires its own migration and notes.
    GitHub. Paste all acceptance evidence into the release issue **before**
    tagging. Stop if any check fails.
 
-For `v0.1.0`, create an annotated tag at the checked tip of `main`:
+Choose the next unused SemVer tag and create an annotated tag at the checked
+tip of `main`. Replace the example version for each release:
 
 ```sh
 git switch main
 git pull --ff-only
-git tag -a v0.1.0 -m "Upgrade Rehearsal v0.1.0"
-git push origin v0.1.0
+VERSION=v0.3.0
+git tag -a "$VERSION" -m "Upgrade Rehearsal $VERSION"
+git push origin "$VERSION"
 ```
 
 The active `protect-release-tags` ruleset allows a new `v*` tag but blocks
@@ -53,20 +55,22 @@ GitHub artifact attestations to sign provenance for the archive hashes.
 It uses the built-in workflow token; no long-lived release secret is needed.
 
 Watch the run with `gh run watch <run-id>`. After it succeeds, inspect
-`gh release view v0.1.0` and verify a downloaded archive. This macOS arm64
-example selects one line from the six-entry checksum file:
+`gh release view "$VERSION"` and verify a downloaded archive. This macOS
+arm64 example selects one line from the six-entry checksum file. Start in a
+clean directory and use the same `VERSION` value as above:
 
 ```sh
-mkdir -p /tmp/rehearse-v0.1.0
-gh release download v0.1.0 -R mediocrates97/upgrade-rehearsal \
-  -p checksums.txt -p rehearse_0.1.0_darwin_arm64.tar.gz \
-  -D /tmp/rehearse-v0.1.0
-cd /tmp/rehearse-v0.1.0
-grep '  rehearse_0.1.0_darwin_arm64.tar.gz$' checksums.txt | shasum -a 256 -c -
-gh attestation verify rehearse_0.1.0_darwin_arm64.tar.gz \
+VERSION=v0.3.0
+ARCHIVE="rehearse_${VERSION#v}_darwin_arm64.tar.gz"
+mkdir -p "/tmp/rehearse-$VERSION"
+gh release download "$VERSION" -R mediocrates97/upgrade-rehearsal \
+  -p checksums.txt -p "$ARCHIVE" -D "/tmp/rehearse-$VERSION"
+cd "/tmp/rehearse-$VERSION"
+awk -v name="$ARCHIVE" '$2 == name { print }' checksums.txt | shasum -a 256 -c -
+gh attestation verify "$ARCHIVE" \
   --repo mediocrates97/upgrade-rehearsal \
   --signer-workflow mediocrates97/upgrade-rehearsal/.github/workflows/release.yml
-tar -xzf rehearse_0.1.0_darwin_arm64.tar.gz
+tar -xzf "$ARCHIVE"
 ./rehearse version
 ```
 
@@ -77,6 +81,6 @@ Check that the release page lists all six archives and `checksums.txt`.
 ## If a release is bad
 
 Do not delete or move the tag. File an issue, fix the cause through a PR,
-and publish a new patch release such as `v0.1.1`. State the problem and the
+and publish the next patch release. State the problem and the
 replacement version in the new release notes, and point users to the new
 release. A failed tag workflow follows the same patch-release path.

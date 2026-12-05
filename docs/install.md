@@ -1,8 +1,10 @@
 # Install Upgrade Rehearsal
 
-The public [v0.2.0 release](https://github.com/mediocrates97/upgrade-rehearsal/releases/tag/v0.2.0)
-provides six archives and `checksums.txt`. Choose the archive for your
-machine. `uname -m` reports `x86_64` for `amd64` and `arm64` or `aarch64`
+This guide uses the public [v0.2.0 release](https://github.com/mediocrates97/upgrade-rehearsal/releases/tag/v0.2.0)
+as a pinned example. For a newer version, check the
+[latest release](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest)
+and substitute its version in the commands and archive names below. Choose
+the archive for your machine. `uname -m` reports `x86_64` for `amd64` and `arm64` or `aarch64`
 for `arm64` on macOS and Linux.
 
 | System | Architecture | Archive |
