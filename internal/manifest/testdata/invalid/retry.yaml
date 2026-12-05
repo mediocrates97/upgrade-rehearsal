@@ -1,0 +1,16 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: invalid retry
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: ../valid/compose.yaml
+    versionEnv: APP_VERSION
+assertions:
+  - name: ready
+    exec:
+      command: ["true"]
+    retry:
+      timeout: 0s

@@ -1,0 +1,2 @@
+assertions[0].retry.timeout: use a positive Go duration such as 2m
+assertions[0].retry.interval: use a positive Go duration such as 2m

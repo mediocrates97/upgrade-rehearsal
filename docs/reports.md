@@ -26,6 +26,7 @@ rehearse report --from rehearsal-out/result.json --format markdown -o supported-
 
 Without `-o`, `rehearse report` writes the rendered format to standard output.
 It accepts only `reportVersion: 1`; an unsupported version is rejected with a
-clear error. JSON durations are nanoseconds. Reports describe the scenario
+clear error. JSON durations are nanoseconds. Step outcomes can include
+`attempts`, the number of times the action started. Reports describe the scenario
 tested; dates are shown in UTC, and a passing path is not a guarantee for
 other environments or data.

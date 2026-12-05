@@ -22,6 +22,8 @@ const (
 func RunHealth(ctx context.Context, health manifest.Health, env Env) ([]Outcome, error) {
 	steps := make([]Step, 0, len(health.Checks))
 	for index, check := range health.Checks {
+		// The health gate owns the deadline and backoff for its checks.
+		check.Retry = nil
 		step, err := New(check)
 		if err != nil {
 			return nil, fmt.Errorf("health.checks[%d]: %w", index, err)

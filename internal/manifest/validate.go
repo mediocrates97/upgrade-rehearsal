@@ -280,6 +280,10 @@ func (v *validator) file(path, file string) {
 func (v *validator) steps(path string, steps []Step) {
 	for i, step := range steps {
 		prefix := fmt.Sprintf("%s[%d]", path, i)
+		if step.Retry != nil {
+			v.duration(prefix+".retry.timeout", &step.Retry.Timeout)
+			v.duration(prefix+".retry.interval", &step.Retry.Interval)
+		}
 		if strings.TrimSpace(step.Name) == "" {
 			v.add(prefix+".name", "provide a step name")
 		}

@@ -38,6 +38,7 @@ type Outcome struct {
 	Duration time.Duration `json:"duration"`
 	Message  string        `json:"message"`
 	Excerpt  string        `json:"excerpt"`
+	Attempts int           `json:"attempts,omitempty"`
 }
 
 // Clock supplies time and cancellable waits for steps and the health gate.
@@ -92,6 +93,7 @@ type action interface {
 type namedStep struct {
 	name   string
 	action action
+	retry  *manifest.Retry
 }
 
 // New turns a manifest step into a runnable check.
@@ -113,6 +115,13 @@ func New(spec manifest.Step) (Step, error) {
 		return nil, fmt.Errorf("step %q: provide exactly one of exec, http, or sql", spec.Name)
 	}
 	step := &namedStep{name: spec.Name}
+	if spec.Retry != nil {
+		if spec.Retry.Timeout <= 0 || spec.Retry.Interval <= 0 {
+			return nil, fmt.Errorf("step.retry: provide a positive timeout and interval")
+		}
+		retry := *spec.Retry
+		step.retry = &retry
+	}
 	switch {
 	case spec.Exec != nil:
 		var err error
@@ -142,8 +151,11 @@ func (s *namedStep) Run(ctx context.Context, env Env) Outcome {
 	var result Outcome
 	if err := ctx.Err(); err != nil {
 		result = Outcome{Status: Error, Message: err.Error()}
+	} else if s.retry != nil {
+		result = s.runWithRetry(ctx, env, clock, started)
 	} else {
 		result = s.action.run(ctx, env)
+		result.Attempts = 1
 	}
 	result.Name = s.name
 	result.Duration = clock.Now().Sub(started)

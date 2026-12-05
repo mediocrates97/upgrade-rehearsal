@@ -33,7 +33,8 @@
         "status": {"enum": ["passed", "failed", "error"]},
         "duration": {"type": "integer"},
         "message": {"type": "string"},
-        "excerpt": {"type": "string"}
+        "excerpt": {"type": "string"},
+        "attempts": {"type": "integer", "minimum": 1}
       }
     },
     "phase": {
