@@ -89,7 +89,7 @@ The [manifest reference](docs/manifest.md), [path strategies](docs/concepts/path
 
 ## Using it in CI
 
-The [GitHub Action](docs/ci/github-actions.md) downloads a checksummed release, writes a job summary and uploads reports even when a path fails. The [GitLab CI template](docs/ci/gitlab.md) uses Docker-in-Docker and publishes JUnit; it has not yet been verified on GitLab.com. [Real-world rehearsals](docs/findings/2026-12.md) run on a separate weekly workflow because they depend on third-party registries. See the [known-answer results](docs/findings/known-answers.md) for documented upgrade rules that the tool reproduced.
+The [GitHub Action](docs/ci/github-actions.md) downloads a checksummed release, writes a job summary and uploads reports even when a path fails. The [GitLab CI template](docs/ci/gitlab.md) uses Docker-in-Docker and publishes JUnit; it has not yet been verified on GitLab.com. [Real-world rehearsals](docs/findings/2026-12.md) run on a separate weekly workflow because they depend on third-party registries. See the [known-answer results](docs/findings/known-answers.md) for documented upgrade rules that the tool reproduced. The [wide-range findings](docs/findings/2026-12-wide-range.md) compare direct and stepwise upgrades with seeded application data.
 
 ## What it does not do
 
