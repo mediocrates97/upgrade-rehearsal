@@ -64,7 +64,9 @@ func TestJSONConformsToPublishedSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := JSON(fixedResult())
+	result := fixedResult()
+	result.Paths[0].Phases[0].Steps[0].Attempts = 3
+	data, err := JSON(result)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,6 +76,9 @@ func TestJSONConformsToPublishedSchema(t *testing.T) {
 	}
 	if err := schema.Validate(document); err != nil {
 		t.Errorf("written result violates schema: %v", err)
+	}
+	if !strings.Contains(string(data), `"attempts": 3`) {
+		t.Error("written result is missing the retry attempt count")
 	}
 }
 

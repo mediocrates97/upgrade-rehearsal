@@ -126,10 +126,17 @@ type Hooks struct {
 
 // Step is one HTTP, command, or SQL action.
 type Step struct {
-	Name string `yaml:"name"`
-	HTTP *HTTP  `yaml:"http"`
-	Exec *Exec  `yaml:"exec"`
-	SQL  *SQL   `yaml:"sql"`
+	Name  string `yaml:"name"`
+	HTTP  *HTTP  `yaml:"http"`
+	Exec  *Exec  `yaml:"exec"`
+	SQL   *SQL   `yaml:"sql"`
+	Retry *Retry `yaml:"retry,omitempty"`
+}
+
+// Retry repeats a step with a fixed wait and a total time budget.
+type Retry struct {
+	Timeout  Duration `yaml:"timeout"`
+	Interval Duration `yaml:"interval"`
 }
 
 // HTTP describes a request and its expected response.

@@ -129,6 +129,9 @@ and guidance on choosing a strategy.
 | `hooks.afterUpgrade` | list of steps | no | empty | `- name: migrate` |
 | `assertions` | list of steps | no | empty | `- name: customers survived` |
 | `*.name` | string | conditional: every step | — | `api is up` |
+| `*.retry` | object | no | one attempt | `{timeout: 5m, interval: 10s}` |
+| `*.retry.timeout` | positive Go duration | yes for `retry` | — | `5m` |
+| `*.retry.interval` | positive Go duration | yes for `retry` | — | `10s` |
 | `*.http` | object | one action per step | — | `url: http://localhost:8080/healthz` |
 | `*.http.url` | absolute HTTP(S) URL | conditional: HTTP | — | `http://localhost:8080/healthz` |
 | `*.http.via` | object | no | — | `service: app` |
@@ -167,8 +170,14 @@ standard input; a query's trimmed output is compared with `expect`.
 The health gate reruns its checks in order until all pass or `health.timeout`
 expires. It stops each attempt at the first failing check, waits with capped
 exponential backoff, and reports that check's last message on timeout.
-An HTTP step sends one request and may follow redirects on the same host; it
-blocks redirects to another host. Health retries happen outside the step.
+For seeds, hooks, and assertions, `retry` repeats the action after a fixed
+interval until it passes or the total timeout expires. The parent phase or
+path can end it sooner. The result records the number of attempts and the
+final outcome. Use retry with polling steps or actions that are safe to
+repeat. The health gate uses its own deadline and backoff even when a check
+has a `retry` block.
+Each HTTP attempt sends one request and may follow redirects on the same
+host. Redirects to another host are blocked.
 For a Helm target, `http.via` opens a short-lived port-forward to the named
 service in the path's namespace and rewrites the URL host and port to localhost.
 The forward closes after the check, including on failure or timeout. Use an

@@ -125,6 +125,13 @@
       "type": "object", "additionalProperties": false, "required": ["name"],
       "properties": {
         "name": {"type": "string", "minLength": 1},
+        "retry": {
+          "type": "object", "additionalProperties": false, "required": ["timeout", "interval"],
+          "properties": {
+            "timeout": {"$ref": "#/$defs/duration"},
+            "interval": {"$ref": "#/$defs/duration"}
+          }
+        },
         "http": {
           "type": "object", "additionalProperties": false, "required": ["url"],
           "properties": {
