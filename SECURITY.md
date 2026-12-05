@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release is supported. The project is pre-alpha and has no release yet.
+Only the [latest release](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) is supported. Earlier releases may not receive security fixes.
 
 ## Reporting a vulnerability
 

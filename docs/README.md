@@ -38,6 +38,7 @@ Start with the [five-minute demo](quickstart.md), then use the references for yo
 - [Charter](charter.md): purpose, audience and scope.
 - [Roadmap](roadmap.md): segment history and future ideas.
 - [Releasing](releasing.md): release gate, versioning and provenance.
+- [Governance](../GOVERNANCE.md), [maintainers](../MAINTAINERS.md) and [support](../SUPPORT.md).
 - [Contributing](../CONTRIBUTING.md), [Code of Conduct](../CODE_OF_CONDUCT.md), [security policy](../SECURITY.md), [license](../LICENSE) and [agent rules](../AGENTS.md).
 - [ADR index](adr/README.md) and [ADR template](adr/template.md). Decisions:
   [1](adr/0001-record-architecture-decisions.md),
