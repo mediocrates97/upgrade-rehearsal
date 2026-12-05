@@ -1,10 +1,33 @@
 # Upgrade Rehearsal
 
-[![CI](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml/badge.svg)](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml/badge.svg)](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/mediocrates97/upgrade-rehearsal)](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
 Upgrade Rehearsal tests upgrades of self-hosted software with data before customers encounter broken paths.
 
-**Status: Docker Compose rehearsals work when built from source. There is no release yet.**
+**Status: v0.1.0 is available for Linux, macOS and Windows. Docker Compose is the supported target.**
+
+## Install
+
+Download the archive for your OS and architecture from the
+[latest release](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest).
+For example, on an Apple Silicon Mac with the GitHub CLI:
+
+```sh
+gh release download v0.1.0 -R mediocrates97/upgrade-rehearsal \
+  -p checksums.txt -p rehearse_0.1.0_darwin_arm64.tar.gz
+grep '  rehearse_0.1.0_darwin_arm64.tar.gz$' checksums.txt | shasum -a 256 -c -
+tar -xzf rehearse_0.1.0_darwin_arm64.tar.gz
+./rehearse version
+```
+
+Or build and install the latest published module with Go 1.27.4:
+
+```sh
+go install github.com/mediocrates97/upgrade-rehearsal/cmd/rehearse@latest
+```
+
+See [installation instructions](docs/install.md) for all six archives,
+Windows checksum verification, provenance verification and PATH setup.
 
 ## Five-minute quickstart
 
@@ -80,13 +103,14 @@ Reports distinguish a product failure from an environment error and state the ex
 - [Upgrade paths](docs/concepts/paths.md): strategy choices and worked plans.
 - [Reports](docs/reports.md): JSON, JUnit, HTML and Markdown outputs.
 - [Releasing](docs/releasing.md): release gate, provenance checks, and versioning.
+- [Installation](docs/install.md): verified downloads and `go install`.
 - [Quickstart](docs/quickstart.md): reproduce and fix the demo's skipped-release failure.
 - [Troubleshooting](docs/troubleshooting.md): symptoms, causes and fixes.
 - [Roadmap](docs/roadmap.md): segments and milestones.
 - [Development guide](docs/development.md): local commands, tests, CI, and dependencies.
 
 GitHub [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases)
-are the changelog. No version has been published yet.
+are the changelog.
 
 ## Contributing
 
