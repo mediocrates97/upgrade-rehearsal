@@ -1,0 +1,53 @@
+version: 2
+
+project_name: rehearse
+
+builds:
+  - id: rehearse
+    main: ./cmd/rehearse
+    binary: rehearse
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/mediocrates97/upgrade-rehearsal/internal/buildinfo.Version={{.Version}} -X github.com/mediocrates97/upgrade-rehearsal/internal/buildinfo.Commit={{.Commit}} -X github.com/mediocrates97/upgrade-rehearsal/internal/buildinfo.Date={{.CommitDate}}
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: rehearse
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    name_template: rehearse_{{.Version}}_{{.Os}}_{{.Arch}}
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: git
+  sort: asc
+  groups:
+    - title: Features
+      regexp: '^feat(\([^)]*\))?!?:'
+      order: 0
+    - title: Fixes
+      regexp: '^fix(\([^)]*\))?!?:'
+      order: 1
+    - title: Other
+      order: 999
+  filters:
+    exclude:
+      - '^(docs|test|ci|chore)(\([^)]*\))?!?:'

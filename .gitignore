@@ -4,6 +4,7 @@
 # Binaries for programs and plugins
 bin/
 rehearsal-out/
+dist/
 *.exe
 *.exe~
 *.dll

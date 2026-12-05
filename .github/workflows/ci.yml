@@ -93,6 +93,27 @@ jobs:
           path: rehearsal-out/e2e/*/report.html
           if-no-files-found: warn
 
+  release-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          distribution: goreleaser
+          version: v2.20.4
+          install-only: true
+      - name: Check release configuration
+        run: goreleaser check
+      - name: Build release snapshot
+        run: goreleaser release --snapshot --clean
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -113,7 +134,7 @@ jobs:
 
   ci-ok:
     if: ${{ always() }}
-    needs: [lint, test, build, integration, e2e, verify]
+    needs: [lint, test, build, integration, e2e, release-check, verify]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -124,6 +145,7 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
+          RELEASE_CHECK_RESULT: ${{ needs.release-check.result }}
           VERIFY_RESULT: ${{ needs.verify.result }}
         run: |
           test "$LINT_RESULT" = success
@@ -131,4 +153,5 @@ jobs:
           test "$BUILD_RESULT" = success
           test "$INTEGRATION_RESULT" = success
           test "$E2E_RESULT" = success
+          test "$RELEASE_CHECK_RESULT" = success
           test "$VERIFY_RESULT" = success
