@@ -49,10 +49,13 @@ updates and deletion. Never retag an existing version.
 Only a `v*.*.*` tag push triggers `.github/workflows/release.yml`. Its single
 job checks out full history, requires the tagged commit to be on `main`
 history, runs unit, Docker integration and demo e2e tests, and runs the free
-open-source GoReleaser. GoReleaser uploads six Linux, macOS and Windows
-archives and `checksums.txt` to GitHub Releases. The workflow then uses
-GitHub artifact attestations to sign provenance for the archive hashes.
-It uses the built-in workflow token; no long-lived release secret is needed.
+open-source GoReleaser. GoReleaser stages six Linux, macOS and Windows
+archives and `checksums.txt` in a draft release. The [attestation action](https://github.com/actions/attest#outputs)
+signs SLSA build provenance for the archive hashes in a Sigstore JSON bundle.
+The workflow verifies the bundle against all six archives, attaches it as
+`provenance.sigstore.json`, and publishes the release. This filename also
+matches the [Scorecard Signed-Releases check](https://github.com/ossf/scorecard/blob/main/docs/checks.md#signed-releases).
+The built-in workflow token is sufficient.
 
 Watch the run with `gh run watch <run-id>`. After it succeeds, inspect
 `gh release view "$VERSION"` and verify a downloaded archive. This macOS
@@ -60,23 +63,27 @@ arm64 example selects one line from the six-entry checksum file. Start in a
 clean directory and use the same `VERSION` value as above:
 
 ```sh
-VERSION=v0.3.0
+VERSION=v0.3.1
 ARCHIVE="rehearse_${VERSION#v}_darwin_arm64.tar.gz"
 mkdir -p "/tmp/rehearse-$VERSION"
 gh release download "$VERSION" -R mediocrates97/upgrade-rehearsal \
-  -p checksums.txt -p "$ARCHIVE" -D "/tmp/rehearse-$VERSION"
+  -p checksums.txt -p provenance.sigstore.json -p "$ARCHIVE" \
+  -D "/tmp/rehearse-$VERSION"
 cd "/tmp/rehearse-$VERSION"
 awk -v name="$ARCHIVE" '$2 == name { print }' checksums.txt | shasum -a 256 -c -
 gh attestation verify "$ARCHIVE" \
+  --bundle provenance.sigstore.json \
   --repo mediocrates97/upgrade-rehearsal \
-  --signer-workflow mediocrates97/upgrade-rehearsal/.github/workflows/release.yml
+  --signer-workflow mediocrates97/upgrade-rehearsal/.github/workflows/release.yml \
+  --source-ref "refs/tags/$VERSION"
 tar -xzf "$ARCHIVE"
 ./rehearse version
 ```
 
 The checksum proves the download matches the published manifest. The
-attestation verifies its digest and the named release workflow's identity.
-Check that the release page lists all six archives and `checksums.txt`.
+attestation verifies the archive digest against the downloaded bundle and
+checks the release workflow identity and source tag. Check that the release
+page lists all six archives, `checksums.txt`, and `provenance.sigstore.json`.
 
 ## If a release is bad
 

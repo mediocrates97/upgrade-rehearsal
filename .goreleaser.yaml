@@ -36,6 +36,9 @@ archives:
 checksum:
   name_template: checksums.txt
 
+release:
+  draft: true
+
 changelog:
   use: git
   sort: asc
