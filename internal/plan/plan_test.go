@@ -72,7 +72,7 @@ func TestExpand(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m := &manifest.Manifest{Versions: versions, Paths: manifest.Paths{To: tt.to, From: tt.from, Strategy: tt.strategy, RequiredStops: tt.stops}}
+			m := &manifest.Manifest{Versions: namedVersions(versions), Paths: manifest.Paths{To: tt.to, From: tt.from, Strategy: tt.strategy, RequiredStops: tt.stops}}
 			got, err := Expand(m)
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -88,4 +88,12 @@ func TestExpand(t *testing.T) {
 			}
 		})
 	}
+}
+
+func namedVersions(names []string) []manifest.Version {
+	versions := make([]manifest.Version, len(names))
+	for i, name := range names {
+		versions[i].Name = name
+	}
+	return versions
 }

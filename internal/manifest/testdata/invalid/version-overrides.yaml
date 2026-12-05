@@ -1,0 +1,20 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: invalid-overrides
+versions:
+  - "1"
+  - name: "1"
+    compose:
+      file: absent.yaml
+    env:
+      BAD-KEY: invalid
+      APP_VERSION: wrong
+  - name: "2"
+target:
+  type: compose
+  compose:
+    file: ../valid/compose.yaml
+    versionEnv: APP_VERSION
+    env:
+      APP_VERSION: wrong

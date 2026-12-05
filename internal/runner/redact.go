@@ -47,6 +47,16 @@ func NewRedactor(m *manifest.Manifest, environ []string) *Redactor {
 			add(name, value)
 		}
 	}
+	if m.Target.Compose != nil {
+		for name, value := range m.Target.Compose.Env {
+			add(name, value)
+		}
+	}
+	for _, version := range m.Versions {
+		for name, value := range version.Env {
+			add(name, value)
+		}
+	}
 	for _, steps := range [][]manifest.Step{m.Health.Checks, m.Seed, m.Hooks.BeforeUpgrade, m.Hooks.AfterUpgrade, m.Assertions} {
 		for _, item := range steps {
 			if item.Exec != nil {

@@ -1,0 +1,5 @@
+services:
+  app:
+    image: example/app:${APP_VERSION}
+  db:
+    image: postgres:${DB_IMAGE_TAG}
