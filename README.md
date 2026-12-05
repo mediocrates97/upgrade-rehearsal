@@ -79,10 +79,14 @@ Reports distinguish a product failure from an environment error and state the ex
 - [Manifest reference](docs/manifest.md): every field, default, and a minimal example.
 - [Upgrade paths](docs/concepts/paths.md): strategy choices and worked plans.
 - [Reports](docs/reports.md): JSON, JUnit, HTML and Markdown outputs.
+- [Releasing](docs/releasing.md): release gate, provenance checks, and versioning.
 - [Quickstart](docs/quickstart.md): reproduce and fix the demo's skipped-release failure.
 - [Troubleshooting](docs/troubleshooting.md): symptoms, causes and fixes.
 - [Roadmap](docs/roadmap.md): segments and milestones.
 - [Development guide](docs/development.md): local commands, tests, CI, and dependencies.
+
+GitHub [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases)
+are the changelog. No version has been published yet.
 
 ## Contributing
 
