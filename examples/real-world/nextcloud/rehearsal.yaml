@@ -1,0 +1,51 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: nextcloud-known-answer
+versions: ["32.0.15", "33.0.11", "34.0.6"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  from:
+    versions: ["32.0.15"]
+  to: "34.0.6"
+  strategy: direct
+  requiredStops: ["33.0.11"]
+health:
+  timeout: 3m
+  checks:
+    - name: installed and out of maintenance mode
+      http:
+        url: http://127.0.0.1:18170/status.php
+        status: 200
+        bodyMatches: '"installed"\s*:\s*true.*"maintenance"\s*:\s*false.*"needsDbUpgrade"\s*:\s*false'
+seed:
+  - name: upload synthetic files through WebDAV
+    exec:
+      command: [python3, fixtures.py, seed]
+hooks:
+  beforeUpgrade:
+    - name: capture the original WebDAV content hashes
+      exec:
+        command: [python3, fixtures.py, save]
+  afterUpgrade:
+    - name: run the documented background migration passes
+      exec:
+        service: app
+        command: [sh, -ec, "for pass in 1 2 3; do su -s /bin/sh www-data -c 'php /var/www/html/cron.php'; done"]
+assertions:
+  - name: compare WebDAV content hashes with the starting version
+    exec:
+      command: [python3, fixtures.py, compare]
+  - name: confirm the target release
+    http:
+      url: http://127.0.0.1:18170/status.php
+      status: 200
+      bodyContains: '"versionstring":"34.0.6"'
+timeouts:
+  install: 8m
+  upgrade: 8m
+  path: 27m
