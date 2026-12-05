@@ -161,6 +161,7 @@ All durations, including `health.timeout`, must be positive. The strings in
 The runner masks the current values of those environment variables, values
 whose variable names contain `PASSWORD`, `SECRET`, `TOKEN`, or `KEY`, and URL
 user information in progress messages, results, logs, and failure bundles.
-It also checks environment maps in manifest steps. This is best-effort exact
-value matching: transformed, encoded, or unknown secrets may remain. Avoid
-putting credentials in commands and query text.
+It also checks environment maps in manifest steps and masks the quoted forms
+used in assertion messages. Matching is best effort. Other transformations,
+encodings, and unknown secrets may remain. Avoid putting credentials in
+commands and query text.

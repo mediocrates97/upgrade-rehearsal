@@ -5,13 +5,19 @@ package runner
 
 import (
 	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/mediocrates97/upgrade-rehearsal/internal/manifest"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/plan"
 	"github.com/mediocrates97/upgrade-rehearsal/internal/step"
+	"github.com/mediocrates97/upgrade-rehearsal/internal/target"
 )
 
 func TestRedactor(t *testing.T) {
@@ -32,6 +38,39 @@ func TestRedactor(t *testing.T) {
 				t.Errorf("Clean() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestFailedAssertionRedactsQuotedSecret(t *testing.T) {
+	const secret = "synthetic\n\"credential\""
+	t.Setenv("REVIEW_VALUE", secret)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "returned "+secret)
+	}))
+	t.Cleanup(server.Close)
+	m := &manifest.Manifest{Redact: []string{"REVIEW_VALUE"}, Assertions: []manifest.Step{{
+		Name: "response", HTTP: &manifest.HTTP{URL: server.URL, BodyContains: "different response"},
+	}}}
+	result := Run(t.Context(), plan.Path{ID: "review-secret", From: "1", To: "1"}, Config{
+		Manifest: m, Factory: func(plan.Path) (target.Target, error) { return &fakeTarget{}, nil }, OutDir: t.TempDir(),
+	})
+	if result.Status != Failed || result.FailurePhase != "assertions" || result.CollectionError != "" {
+		t.Fatalf("assertion result = %+v", result)
+	}
+	assertClean := func(name, text string) {
+		t.Helper()
+		quoted := strconv.Quote(secret)
+		if strings.Contains(text, secret) || strings.Contains(text, quoted[1:len(quoted)-1]) || !strings.Contains(text, "[REDACTED]") {
+			t.Errorf("%s did not redact the synthetic value: %q", name, text)
+		}
+	}
+	assertClean("result message", result.Message)
+	for _, name := range []string{"step-03-00.txt", "timeline.tsv"} {
+		data, err := os.ReadFile(filepath.Join(result.BundleDir, name)) //nolint:gosec // The test reads its own bundle.
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertClean(name, string(data))
 	}
 }
 
