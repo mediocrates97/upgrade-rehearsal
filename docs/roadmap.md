@@ -1,6 +1,6 @@
 # Roadmap
 
-The work is split into segments. Each segment is one GitHub milestone with the same name, and each task in a segment is one issue and one pull request. Live status is on the [milestones page](../../../milestones); this file describes the plan.
+The work is split into segments. Each segment is one GitHub milestone with the same name, and each task in a segment is one issue and one pull request. Live status is on the [milestones page](https://github.com/mediocrates97/upgrade-rehearsal/milestones); this file describes the plan.
 
 ## Segments
 
