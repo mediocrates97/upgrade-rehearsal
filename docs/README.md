@@ -1,0 +1,56 @@
+# Documentation
+
+Start with the [five-minute demo](quickstart.md), then use the references for your own application. [The repository README](../README.md) gives the one-minute overview.
+
+## Getting started
+
+- [Install](install.md): binaries, checksums, attestations and Go installation.
+- [Quickstart](quickstart.md): reproduce the demo's skipped-release failure and fix it with a required stop.
+- [Troubleshooting](troubleshooting.md): symptoms, causes and fixes.
+- [Development](development.md): local build, tests and CI checks.
+
+## Concepts
+
+- [Upgrade paths](concepts/paths.md): direct, stepwise and required stops.
+- [Real-world findings](findings/2026-12.md): rehearsals of Gitea, Miniflux and Listmonk, including limits.
+- Real-world scenario notes: [Gitea](../examples/real-world/gitea/README.md), [Miniflux](../examples/real-world/miniflux/README.md) and [Listmonk](../examples/real-world/listmonk/README.md).
+
+## Reference
+
+- [Manifest](manifest.md): fields, defaults, validation and examples.
+- [Reports](reports.md): JSON, JUnit, HTML and Markdown outputs.
+- [Architecture](architecture.md): interfaces, path lifecycle and safety model.
+- [Manifest JSON Schema](../schemas/rehearsal.v1alpha1.schema.json) and [result JSON Schema](../schemas/result.v1.schema.json).
+
+## Targets
+
+- [Docker Compose](targets/compose.md): isolated projects, versioned images and cleanup.
+- [Helm](targets/helm.md): context safety, namespace ownership and chart version modes.
+
+## CI
+
+- [GitHub Actions](ci/github-actions.md): minimal and scheduled workflows.
+- [Action reference](ci/action-reference.md): inputs, outputs and behavior.
+- [GitLab CI](ci/gitlab.md): Docker-in-Docker template and verification limits.
+
+## Project
+
+- [Charter](charter.md): purpose, audience and scope.
+- [Roadmap](roadmap.md): segment history and future ideas.
+- [Releasing](releasing.md): release gate, versioning and provenance.
+- [Contributing](../CONTRIBUTING.md), [Code of Conduct](../CODE_OF_CONDUCT.md), [security policy](../SECURITY.md), [license](../LICENSE) and [agent rules](../AGENTS.md).
+- [ADR index](adr/README.md) and [ADR template](adr/template.md). Decisions:
+  [1](adr/0001-record-architecture-decisions.md),
+  [2](adr/0002-ship-go-static-binary.md),
+  [3](adr/0003-use-deployment-clis.md),
+  [4](adr/0004-use-strict-versioned-yaml.md),
+  [5](adr/0005-isolate-paths-sequentially.md),
+  [6](adr/0006-use-result-json.md),
+  [7](adr/0007-use-database-cli.md),
+  [8](adr/0008-avoid-unrequested-network-calls.md),
+  [9](adr/0009-use-go-yaml-v4.md),
+  [10](adr/0010-use-jsonschema-v6-in-tests.md),
+  [11](adr/0011-always-write-result-json.md),
+  [12](adr/0012-use-pgx-in-demo.md),
+  [13](adr/0013-reuse-local-compose-images.md),
+  [14](adr/0014-use-kubectl-port-forward-per-http-step.md).
