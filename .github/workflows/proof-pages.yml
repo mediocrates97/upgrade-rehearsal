@@ -7,8 +7,9 @@ on:
     paths:
       - .github/workflows/proof-pages.yml
       - scripts/proof_pages.py
+      - scripts/replay_evidence.py
   workflow_run:
-    workflows: [Real-world rehearsals, Wide-range rehearsals, Known-answer rehearsals]
+    workflows: [Real-world rehearsals, Wide-range rehearsals, Known-answer rehearsals, Historical bug replays]
     branches: [main]
     types: [completed]
 
@@ -41,7 +42,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for suite in real-world wide-range known-answers; do
+          for suite in real-world wide-range known-answers replays; do
             source="rehearsal-out/pages-source/$suite"
             mkdir -p "$source"
             runs() {
@@ -59,7 +60,7 @@ jobs:
             fi
             id=$(jq -er '.[0].databaseId' "$source/run.json")
             gh run download "$id" --dir "$source" --pattern 'real-world-*' \
-              --pattern 'wide-range-*' --pattern 'known-answer-*'
+              --pattern 'wide-range-*' --pattern 'known-answer-*' --pattern 'replay-*'
           done
       - run: python3 scripts/proof_pages.py rehearsal-out/pages-source rehearsal-out/pages
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
