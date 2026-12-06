@@ -34,6 +34,19 @@ Run `rehearse` on real software to see whether it reproduces documented upgrade 
 | S18 Wide-range rehearsals | Three applications across major versions with realistic data | |
 | S19 Publish proof | Public results site, evidence summary | v0.5.0 |
 
+## Value phase
+
+Find upgrade failures that depend on real data and real configuration. Test unreleased builds against those scenarios so maintainers can fix failures before shipping.
+
+| Segment (milestone name) | Outcome |
+| --- | --- |
+| S20 Replay real bugs | Real upgrade bugs from project histories, reproduced |
+| S21 Matrix dimensions | Candidate builds, variants, staged seed data, downtime per hop |
+| S22 Clone mode | Rehearse an upgrade on a copy of a running instance |
+| S23 Upgrade radar | Daily public rehearsal of the newest releases |
+| S24 Chart upgrade paths | Helm chart upgrades across versions and values |
+| S25 Adoption | Container image, `rehearse init`, vendor and update guides |
+
 ## Order and dependencies
 
 Segments run in order. Each one leaves `main` green and releasable. S10 needs the release from S9, because the action downloads a released binary.
