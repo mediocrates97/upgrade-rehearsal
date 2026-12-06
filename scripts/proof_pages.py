@@ -12,6 +12,8 @@ import re
 import subprocess
 import tempfile
 
+from replay_evidence import verify as verify_replay
+
 REPOSITORY = "https://github.com/mediocrates97/upgrade-rehearsal"
 SCOPE = (
     "A pass covers this scenario only. Upgrade Rehearsal is not affiliated "
@@ -21,6 +23,11 @@ STATES = ("passed", "failed", "error", "skipped")
 APPLICATIONS = {
     "gitea": "Gitea", "miniflux": "Miniflux", "listmonk": "Listmonk",
     "nextcloud": "Nextcloud", "authentik": "authentik",
+}
+REPLAYS = {
+    "authentik-migration-order": "authentik migration order",
+    "gitea-null-size": "Gitea nullable size",
+    "miniflux-orphaned-entries": "Miniflux orphaned entries",
 }
 DATASETS = {
     ("real-world", "gitea"): "One CLI-created user and one public repository in SQLite.",
@@ -40,10 +47,13 @@ DATASETS = {
     ),
     ("known-answers", "nextcloud"): "27 synthetic files uploaded and compared through WebDAV.",
     ("known-answers", "authentik"): "15 users, three groups and three applications created through the API.",
+    ("replays", "authentik-migration-order"): "15 synthetic users, three groups and three applications in PostgreSQL.",
+    ("replays", "gitea-null-size"): "One synthetic repository with a historically nullable size in SQLite.",
+    ("replays", "miniflux-orphaned-entries"): "One removed entry whose feed is absent in PostgreSQL.",
 }
 FINDINGS = {
     "real-world": "2026-12.md", "wide-range": "2026-12-wide-range.md",
-    "known-answers": "known-answers.md",
+    "known-answers": "known-answers.md", "replays": "replays.md",
 }
 RULES = {
     "nextcloud": (
@@ -63,6 +73,10 @@ CSP = (
 
 def classify(suite, app, variant, path, directory):
     """Require the application's upgrade guard before crediting a documented rule."""
+    if suite == "replays" and variant == "affected":
+        expected = json.loads((directory.parent / "expected.json").read_text())
+        verify_replay(directory, expected, variant)
+        return "Reproduced the reviewed historical migration error."
     if suite == "known-answers" and variant == "direct" and app in RULES:
         source, target, guard, _ = RULES[app]
         if (
@@ -127,6 +141,8 @@ def layout(suite, event):
         return "real-world", apps, [""]
     if suite == "wide-range":
         return "wide-range", ["gitea", "miniflux", "listmonk"], ["direct", "stepwise"]
+    if suite == "replays":
+        return "replay", list(REPLAYS), ["affected", "fixed"]
     return "known-answer", ["nextcloud", "authentik"], ["direct", "rehearsal"]
 
 
@@ -149,15 +165,21 @@ def render(sources, destination, executable):
                 for variant in variants:
                     directory = root / f"{prefix}-{app}" / variant
                     report = json.loads((directory / "result.json").read_text())
+                    expected = None
+                    if suite == "replays":
+                        expected = json.loads((directory.parent / "expected.json").read_text())
+                        verify_replay(directory, expected, variant)
                     counts, images = prepare_report(report, suite, app, variant, directory)
                     timestamp = re.sub(r"\.\d+", "", report["startedAt"]).replace("Z", "+00:00")
                     date = datetime.fromisoformat(timestamp).astimezone(timezone.utc).date().isoformat()
                     dataset = DATASETS.get((suite, app), DATASETS.get(("known-answers", app)))
-                    scenario = f'{REPOSITORY}/tree/{commit}/examples/real-world/{app}'
+                    scenario_root = "examples/replays" if suite == "replays" else "examples/real-world"
+                    scenario = f'{REPOSITORY}/tree/{commit}/{scenario_root}/{app}'
                     if suite == "wide-range":
                         scenario += "/wide-range"
                     findings = f'{REPOSITORY}/blob/main/docs/findings/{FINDINGS[suite]}'
-                    title = f'{APPLICATIONS[app]} · {suite}' + (f' · {variant}' if variant else "")
+                    app_title = REPLAYS[app] if suite == "replays" else APPLICATIONS[app]
+                    title = f'{app_title} · {suite}' + (f' · {variant}' if variant else "")
                     versions = ", ".join(report["scenario"]["versions"])
                     digests = "<br>".join(f"<code>{escape(image)}</code>" for image in images)
                     details = f"<details><summary>Image digests</summary>{digests}</details>"
@@ -166,7 +188,19 @@ def render(sources, destination, executable):
                         f'<a href="{findings}">Findings</a> · <a href="{run_link}">{trigger}</a>'
                     )
                     rule = ""
-                    if counts["failed"]:
+                    attempts = ""
+                    if suite == "replays":
+                        attempt = int((directory.parent / "run-attempt.txt").read_text().strip())
+                        if attempt < 1:
+                            raise ValueError("invalid workflow attempt number")
+                        attempts = f"<p>Path executions in this run: 1; workflow attempt: {attempt}.</p>"
+                        links += (
+                            f' · <a href="{escape(expected["report"])}">Upstream report</a>'
+                            f' · <a href="{escape(expected["fix"])}">Upstream fix</a>'
+                        )
+                        if variant == "affected":
+                            rule = f'<p>Matched migration error: <code>{escape(expected["affected"]["match"])}</code></p>'
+                    elif counts["failed"]:
                         rule = (
                             "<p>This path did not pass in this scenario. Classification: "
                             "documented requirement rediscovered. "
@@ -175,7 +209,7 @@ def render(sources, destination, executable):
                     panel = (
                         f'<section class="card"><h2>{escape(title)}</h2>'
                         f'<p>{dataset}</p><p>{date} UTC · {links}</p><p>{SCOPE}</p>'
-                        f'{rule}{details}<p><a href="index.html">All rehearsals</a></p></section>'
+                        f'{rule}{attempts}{details}<p><a href="index.html">All rehearsals</a></p></section>'
                     )
                     public_json.write_text(json.dumps(report))
                     html = subprocess.check_output(
@@ -194,7 +228,7 @@ def render(sources, destination, executable):
                     rows.append(
                         f'<tr><th scope="row"><a href="{filename}">{escape(title)}</a></th>'
                         f'<td>{escape(versions)}</td><td>{dataset}<br>{links}</td>'
-                        f'<td>{date}</td>{cells}<td>{rule}{details}</td></tr>'
+                        f'<td>{date}</td>{cells}<td>{rule}{attempts}{details}</td></tr>'
                     )
     (destination / "index.html").write_text(f"""<!doctype html>
 <html lang="en">
@@ -213,7 +247,7 @@ thead {{ background: #eaf0f5; }} a {{ color: #124e83; }} code {{ overflow-wrap: 
 <h1>Upgrade Rehearsal results</h1>
 <p>{SCOPE}</p>
 <p><a href="{REPOSITORY}/blob/main/docs/rehearse-my-project.md">Request an upgrade rehearsal</a></p>
-<p>The proof phase reproduced two documented upgrade requirements and found no undocumented upgrade failures.</p>
+<p>The proof phase reproduced two documented upgrade requirements. Historical bug replays show the affected and corrected releases separately.</p>
 <p>The matrices use the latest completed scheduled runs when available.
 Manual runs are labelled in the table. Known-answer results use a paired run.</p>
 <div class="scroll"><table>
