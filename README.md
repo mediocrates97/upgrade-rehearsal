@@ -2,7 +2,7 @@
 
 Upgrade Rehearsal runs data-filled upgrade paths of a self-hosted application and shows which paths break.
 
-**Status:** [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) provide Linux, macOS and Windows binaries. Source on `main` supports Docker Compose and Helm; check the release notes for the targets in a binary.
+**Status:** Docker Compose and Helm rehearsals are available in [releases for Linux, macOS and Windows](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest). The [public matrices](https://mediocrates97.github.io/upgrade-rehearsal/) show results from five self-hosted applications.
 
 [![CI](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml/badge.svg)](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/mediocrates97/upgrade-rehearsal/badge)](https://scorecard.dev/viewer/?uri=github.com/mediocrates97/upgrade-rehearsal) [![Latest release](https://img.shields.io/github/v/release/mediocrates97/upgrade-rehearsal)](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
@@ -25,6 +25,12 @@ path-2-3  1.2.0  2.0.0  passed
 ```
 
 The demo seeds three customers before upgrading. Version `1.2.0` backfills a new column; `2.0.0` requires it but no longer performs the backfill. [The quickstart](docs/quickstart.md) shows why adding `1.2.0` as a required stop makes every path pass.
+
+## Tried on real software
+
+On 2026-12-05 UTC, 48 of 50 proof paths passed, two failed and zero errored. The seeded scenarios exercised repositories and collaboration records in Gitea, feeds and user state in Miniflux, campaigns and subscribers in Listmonk, files in Nextcloud, and users, groups and applications in authentik. The [public matrices](https://mediocrates97.github.io/upgrade-rehearsal/) show the exact versions, datasets, run dates and resolved image digests.
+
+For the direct major skip in each of Nextcloud and authentik, this path did not pass in this scenario. Both were classified as documented requirements rediscovered, and both passed through the documented stop. The proof phase found no undocumented upgrade failures. A pass covers that scenario only. Upgrade Rehearsal is not affiliated with the projects rehearsed. [Evidence summary](docs/findings/README.md)
 
 ## Install
 
@@ -70,7 +76,8 @@ The manifest names versions, a target, health checks, seed steps and assertions.
 
 - Switch Compose files and environment variables as the application changes between releases. [Changing Compose files](docs/guides/changing-compose-files.md)
 - Retry a hook or assertion while a background migration finishes. [Steps and hooks](docs/manifest.md#health-steps-and-hooks)
-- See the tags and runtime image identities for each install and upgrade in JSON and HTML. [Reports](docs/reports.md)
+- Seed and check PostgreSQL, MySQL or MariaDB through the database service. [SQL steps](docs/manifest.md#health-steps-and-hooks)
+- See resolved image digests and runtime identities for install and upgrade phases in JSON and HTML. [Reports](docs/reports.md)
 
 ```mermaid
 flowchart LR
@@ -89,7 +96,7 @@ The [manifest reference](docs/manifest.md), [path strategies](docs/concepts/path
 
 ## Using it in CI
 
-The [GitHub Action](docs/ci/github-actions.md) downloads a checksummed release, writes a job summary and uploads reports even when a path fails. The [GitLab CI template](docs/ci/gitlab.md) uses Docker-in-Docker and publishes JUnit; it has not yet been verified on GitLab.com. [Real-world rehearsals](docs/findings/2026-12.md) run on a separate weekly workflow because they depend on third-party registries. See the [known-answer results](docs/findings/known-answers.md) for documented upgrade rules that the tool reproduced. The [wide-range findings](docs/findings/2026-12-wide-range.md) compare direct and stepwise upgrades with seeded application data.
+The [GitHub Action](docs/ci/github-actions.md) downloads a checksummed release, writes a job summary and uploads reports even when a path fails. The [GitLab CI template](docs/ci/gitlab.md) uses Docker-in-Docker and publishes JUnit; it has not yet been verified on GitLab.com. The [public matrices](https://mediocrates97.github.io/upgrade-rehearsal/) refresh from separate rehearsal workflows that use third-party registries.
 
 ## What it does not do
 
