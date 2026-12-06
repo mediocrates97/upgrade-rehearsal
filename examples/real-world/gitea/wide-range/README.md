@@ -4,7 +4,7 @@ This scenario crosses from Gitea 1.x into the 28.x line. Gitea [dropped the hist
 
 ## Source and version selection
 
-Gitea's tagged source trees provide the Docker image build, while the Compose examples live in versioned installation documentation. The fixture follows the official rootful, named-volume SQLite layout. It binds HTTP to loopback, omits host SSH, and adds a fixture service that accepts local webhook traffic and reads the SQLite database without writing it. The version-28 file adds strict egress policy for the fixture host and port. Both files retain the same service and data volume.
+Gitea's tagged source trees provide the Docker image build, while the Compose examples live in versioned installation documentation. The base fixture follows the official rootful, named-volume SQLite layout. PostgreSQL and MariaDB variants add the corresponding database service and switch Gitea's database settings; each has its own named database volume. The scenario binds HTTP to loopback, omits host SSH, and adds a fixture service that accepts local webhook traffic. That service reads SQLite without writing it. The version-28 file adds strict egress policy for the fixture host and port. All files retain Gitea's `data` volume, and every path uses an isolated Compose project.
 
 | Release | Tagged image source | Compose reference |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ The earlier releases cover the final 1.26 patch and the first and last 1.27 rele
 
 ## Data and checks
 
-Each source version creates a maintainer, one organisation, public and private repositories with HTTP-pushed commits, three labelled issues with comments, a pull request, a release with an attachment, a webhook, and an SSH public key. The scenario snapshots the objects through the API, then checks their fields, commit history and the attachment hash at the target. It also checks SQLite row counts at both ends and runs Gitea's default doctor checks. It covers webhook configuration and key registration. Webhook delivery and SSH login are outside the assertions.
+Every path creates its maintainer, organisation, public and private repositories with HTTP-pushed commits, three labelled issues with comments, a pull request, a release with an attachment, a webhook, and an SSH public key at **1.26.4**. `paths.history` carries that data to later `from` versions before the rehearsed upgrade starts. The scenario snapshots the objects through the API, then checks their fields, commit history and the attachment hash at the target. It checks SQLite row counts or database repository counts at both ends and runs Gitea's default doctor checks. It covers webhook configuration and key registration. Webhook delivery and SSH login are outside the assertions.
 
 The seed waits for Gitea's pull-request endpoint after pushing the initial branches. On two initial trials, the first Git push had returned when the pull-request route still considered the repository empty. Both failures occurred before any upgrade. The seed now polls the read endpoint before submitting the creation request. [Tagged Gitea repository gate](https://github.com/go-gitea/gitea/blob/95ba37d9af58db7d9163f9e92e07b5eb4f792bbc/models/repo/repo.go)
 
@@ -33,4 +33,4 @@ bin/rehearse run -f examples/real-world/gitea/wide-range/direct.yaml --out rehea
 bin/rehearse run -f examples/real-world/gitea/wide-range/stepwise.yaml --out rehearsal-out/gitea/stepwise
 ```
 
-The data is synthetic and deliberately small. External databases, LFS, package registries, mirrors, Actions runners and large repository migrations are outside this fixture.
+Each strategy has 21 paths: seven start versions across SQLite, PostgreSQL and MariaDB. Repeat `--variant sqlite`, `--variant postgres` or `--variant mariadb` to run one backend. The data is synthetic and deliberately small. External database hosts, LFS, package registries, mirrors, Actions runners and large repository migrations are outside this fixture.

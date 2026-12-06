@@ -16,6 +16,12 @@ versions:
     compose: {file: compose-28.yaml}
   - name: "28.4.0"
     compose: {file: compose-28.yaml}
+variants:
+  - name: sqlite
+  - name: postgres
+    compose: {files: [compose.postgres.yaml]}
+  - name: mariadb
+    compose: {files: [compose.mariadb.yaml]}
 target:
   type: compose
   compose:
@@ -25,6 +31,7 @@ paths:
   to: "28.4.0"
   from: {all: true}
   strategy: direct
+  history: ["1.26.4"]
 health:
   timeout: 3m
   checks:
@@ -34,16 +41,40 @@ health:
         status: 200
 seed:
   - name: create the fixture maintainer
+    at: "1.26.4"
     exec:
       service: gitea
       command: [sh, -ec, 'exec su-exec git gitea admin user create --username maintainer --password "$REHEARSAL_ADMIN_PASSWORD" --email maintainer@example.invalid --admin --must-change-password=false']
   - name: seed public and private repositories and collaboration records
+    at: "1.26.4"
     exec:
       command: [python3, fixture.py, seed]
   - name: verify seed row counts
+    at: "1.26.4"
+    onlyVariants: [sqlite]
     exec:
       service: fixture
       command: [python3, /fixture/fixture.py, counts]
+  - name: verify seeded PostgreSQL repositories
+    at: "1.26.4"
+    onlyVariants: [postgres]
+    sql:
+      engine: postgres
+      service: db
+      user: gitea
+      database: gitea
+      query: SELECT count(*) FROM repository
+      expect: "2"
+  - name: verify seeded MariaDB repositories
+    at: "1.26.4"
+    onlyVariants: [mariadb]
+    sql:
+      engine: mariadb
+      service: db
+      user: gitea
+      database: gitea
+      query: SELECT count(*) FROM repository
+      expect: "2"
 hooks:
   beforeUpgrade:
     - name: capture the original API data
@@ -54,9 +85,28 @@ assertions:
     exec:
       command: [python3, fixture.py, compare]
   - name: verify upgraded row counts
+    onlyVariants: [sqlite]
     exec:
       service: fixture
       command: [python3, /fixture/fixture.py, counts]
+  - name: verify upgraded PostgreSQL repositories
+    onlyVariants: [postgres]
+    sql:
+      engine: postgres
+      service: db
+      user: gitea
+      database: gitea
+      query: SELECT count(*) FROM repository
+      expect: "2"
+  - name: verify upgraded MariaDB repositories
+    onlyVariants: [mariadb]
+    sql:
+      engine: mariadb
+      service: db
+      user: gitea
+      database: gitea
+      query: SELECT count(*) FROM repository
+      expect: "2"
   - name: run Gitea doctor
     exec:
       service: gitea

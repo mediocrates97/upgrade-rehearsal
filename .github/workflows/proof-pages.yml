@@ -49,9 +49,17 @@ jobs:
               gh run list --workflow "$suite.yml" --branch main --status completed \
                 --event "$1" --limit 1 --json databaseId,event,headSha
             }
-            runs schedule > "$source/run.json"
-            if jq -e 'length == 0' "$source/run.json" >/dev/null; then
-              runs workflow_dispatch > "$source/run.json"
+            if [[ "$suite" == wide-range ]]; then
+              # Publish the newest complete matrix, including manual runs.
+              gh run list --workflow "$suite.yml" --branch main \
+                --status completed --limit 20 \
+                --json databaseId,event,headSha,createdAt |
+                jq '[.[] | select(.event == "schedule" or .event == "workflow_dispatch")] | sort_by(.createdAt) | reverse | .[:1]' > "$source/run.json"
+            else
+              runs schedule > "$source/run.json"
+              if jq -e 'length == 0' "$source/run.json" >/dev/null; then
+                runs workflow_dispatch > "$source/run.json"
+              fi
             fi
             if [[ "$suite" == known-answers ]] && jq -e '.[0].event != "schedule"' "$source/run.json" >/dev/null; then
               # Bootstrap with the complete proof run. A single-application dispatch
