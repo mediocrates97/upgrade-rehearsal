@@ -20,3 +20,4 @@ Accepted decisions are listed in the order of the [architecture decisions](../ar
 16. [Append candidate versions at invocation time](0016-append-candidate-versions.md)
 17. [Represent variants as Compose layers](0017-compose-variants.md)
 18. [Seed at visited versions and separate history](0018-stage-seeds-and-history.md)
+19. [Measure Compose downtime from stop to health](0019-compose-downtime.md)

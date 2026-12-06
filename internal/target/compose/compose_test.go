@@ -94,6 +94,7 @@ func TestComposeCommands(t *testing.T) {
 		{Result: execx.Result{ExitCode: 0}}, // install pull
 		{Result: execx.Result{ExitCode: 0}}, // install up
 		{Result: execx.Result{ExitCode: 0}}, // upgrade pull
+		{Result: execx.Result{ExitCode: 0}}, // stop old version
 		{Result: execx.Result{Stdout: []byte("app\nlegacy\n")}},
 		{Result: execx.Result{Stdout: []byte("app\nsidecar\n")}},
 		{Result: execx.Result{ExitCode: 0}}, // remove old service and its anonymous volumes
@@ -121,6 +122,9 @@ func TestComposeCommands(t *testing.T) {
 	if err := instance.Upgrade(ctx, "2"); err != nil {
 		t.Fatal(err)
 	}
+	if instance.DowntimeStarted().IsZero() {
+		t.Error("upgrade did not record old stop time")
+	}
 	stdin := strings.NewReader("input")
 	result, err := instance.Exec(ctx, "app", []string{"cat", "/data/versions"}, stdin)
 	if err != nil || string(result.Stdout) != "1\n2\n" {
@@ -138,6 +142,7 @@ func TestComposeCommands(t *testing.T) {
 		{"pull", "--policy", "missing"},
 		{"up", "-d", "--wait", "--remove-orphans"},
 		{"pull", "--policy", "missing"},
+		{"stop"},
 		{"config", "--services"},
 		{"config", "--services"},
 		{"rm", "--stop", "--force", "--volumes", "--", "legacy"},
@@ -157,7 +162,7 @@ func TestComposeCommands(t *testing.T) {
 	for i, call := range fake.Calls {
 		wantArgs := append(append([]string(nil), prefix...), wantActions[i]...)
 		wantEnv := []string{"APP_VERSION=1", "MESSAGE=one", "SHARED=base"}
-		if i == 2 || i == 4 || (i >= 6 && i <= 13) {
+		if i == 2 || i == 5 || (i >= 7 && i <= 14) {
 			wantArgs[4] = "/tmp/rehearsal/compose.v2.yaml"
 			wantEnv = []string{"APP_VERSION=2", "MESSAGE=two", "NEW=enabled", "SHARED=base"}
 		}

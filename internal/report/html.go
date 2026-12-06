@@ -65,7 +65,7 @@ func HTML(result Result) ([]byte, error) {
 		}
 		view.Details = append(view.Details, detail)
 	}
-	tmpl, err := template.New("report").Funcs(template.FuncMap{"join": func(items []string) string { return strings.Join(items, " → ") }, "duration": func(d time.Duration) string { return d.Round(time.Millisecond).String() }}).Parse(htmlSource)
+	tmpl, err := template.New("report").Funcs(template.FuncMap{"join": func(items []string) string { return strings.Join(items, " → ") }, "duration": func(d time.Duration) string { return d.Round(time.Millisecond).String() }, "downtime": func(d *time.Duration) string { return d.Round(time.Millisecond).String() }}).Parse(htmlSource)
 	if err != nil {
 		return nil, fmt.Errorf("parse embedded HTML report: %w", err)
 	}

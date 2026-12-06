@@ -42,6 +42,9 @@ flowchart LR
    after the initial installation; a seed with `at` runs when its version is
    reached. History failures are `error` because the rehearsed path was not reached.
 4. **Upgrade.** For each hop: run `beforeUpgrade` hooks, switch the target to the next version, wait for the health gate, run `afterUpgrade` hooks.
+   For Compose, record the interval from the old deployment stopping until
+   the new health gate passes. Targets without an explicit stop event leave
+   the interval unavailable.
 5. **Assert.** Run the assertions.
 6. **Collect.** On failure, save logs, target status and step output into a failure bundle.
 7. **Teardown.** Always remove the environment, including Compose volumes or the Helm namespace, unless the user passed `--keep-on-failure` and the path failed.
@@ -293,6 +296,9 @@ visited; paths starting later skip it.
   operation timeout. An existing local image is reused. A pull failure,
   including a missing image tag, is an environment error that
   names the requested version.
+- Upgrade stops the old Compose deployment after pulling the new image and
+  before applying the new configuration. Stop completion starts the per-hop
+  downtime clock.
 - Install and upgrade use the selected version's Compose file and environment
   followed by the selected variant's extra files and environment overrides.
   within the same project. Both run `up -d --wait --remove-orphans`.
@@ -379,12 +385,15 @@ durations in JSON are nanoseconds. The public shape is checked against
 - **HTML:** one self-contained file with no external assets. A from-by-to matrix with a text label in every cell, and a drill-down per path with phases, timings and the failing step.
   For variant runs, it shows one matrix per variant.
   History preparation and rehearsed hops have separate timeline tables.
+  The timeline shows downtime on each health phase with a measured interval.
   The scenario box states that a pass covers that scenario only. Text labels
   accompany state colours, and template escaping covers manifest and step text.
 - **Markdown:** a "supported upgrade paths" table that a project can paste into its documentation.
   It shows required stops separately from other stepwise hops, plus result
   and rehearsal date, followed by the generating tool and scenario. A variant
   column appears when variants are present.
+  Its downtime column lists each measured hop and states that the interval
+  depends on the data set and machine.
 
 Every report states the scenario it covers, so a pass is not mistaken for a general guarantee.
 
@@ -431,6 +440,7 @@ Each row is an ADR in `docs/adr/`.
 | 16 | Append candidate versions at invocation time | Rehearse unreleased builds without editing a scenario |
 | 17 | Represent variants as Compose layers and environment | Reuse one scenario across deployment configurations |
 | 18 | Seed at visited versions and mark history separately | Build aged data without treating preparation failures as product findings |
+| 19 | Measure Compose downtime from stop to health | Report a bounded interruption without claiming unobserved Helm downtime |
 
 ## Out of scope for now
 
