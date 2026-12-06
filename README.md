@@ -32,6 +32,8 @@ On 2026-12-05 UTC, 48 of 50 proof paths passed, two failed and zero errored. The
 
 For the direct major skip in each of Nextcloud and authentik, this path did not pass in this scenario. Both were classified as documented requirements rediscovered, and both passed through the documented stop. The proof phase found no undocumented upgrade failures. A pass covers that scenario only. Upgrade Rehearsal is not affiliated with the projects rehearsed. [Evidence summary](docs/findings/README.md)
 
+Maintain a self-hosted application? [Request an upgrade rehearsal](docs/rehearse-my-project.md).
+
 ## Install
 
 Download the archive for your system from [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) and verify its checksum. For example, on an Apple Silicon Mac with the GitHub CLI, start in an empty directory:

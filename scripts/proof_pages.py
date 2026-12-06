@@ -212,6 +212,7 @@ thead {{ background: #eaf0f5; }} a {{ color: #124e83; }} code {{ overflow-wrap: 
 <body><main>
 <h1>Upgrade Rehearsal results</h1>
 <p>{SCOPE}</p>
+<p><a href="{REPOSITORY}/blob/main/docs/rehearse-my-project.md">Request an upgrade rehearsal</a></p>
 <p>The proof phase reproduced two documented upgrade requirements and found no undocumented upgrade failures.</p>
 <p>The matrices use the latest completed scheduled runs when available.
 Manual runs are labelled in the table. Known-answer results use a paired run.</p>
