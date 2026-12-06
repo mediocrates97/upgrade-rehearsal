@@ -1,0 +1,176 @@
+{
+  "platform": "linux/arm64",
+  "affected": {
+    "from": "2026.5.6",
+    "to": "2026.8.2",
+    "stops": [
+      "2026.5.7"
+    ],
+    "state": "failed",
+    "exitCode": 1,
+    "startedAt": "2026-12-06T16:38:18.461086Z",
+    "phase": "upgrade",
+    "hop": 2,
+    "phases": [
+      {
+        "phase": "install",
+        "version": "2026.5.6",
+        "state": "passed",
+        "images": [
+          {
+            "name": "postgres",
+            "tag": "16-alpine",
+            "digest": "sha256:ddc1c45d23db7f0702f5a2727e28f24cbb75746f625c8c5083a190e50cf01740"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.5.6",
+            "digest": "sha256:6b2ab3f4bc6fde73d93b8276ecff70eb2df0da41efb3c1bf750dd711dffcc0d6"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.5.6",
+            "digest": "sha256:6b2ab3f4bc6fde73d93b8276ecff70eb2df0da41efb3c1bf750dd711dffcc0d6"
+          }
+        ]
+      },
+      {
+        "phase": "upgrade",
+        "version": "2026.5.7",
+        "state": "passed",
+        "images": [
+          {
+            "name": "postgres",
+            "tag": "16-alpine",
+            "digest": "sha256:ddc1c45d23db7f0702f5a2727e28f24cbb75746f625c8c5083a190e50cf01740"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.5.7",
+            "digest": "sha256:41b86e81034cf106773b368f8470018969ee731a3046c43379147fb1ab8a5b53"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.5.7",
+            "digest": "sha256:41b86e81034cf106773b368f8470018969ee731a3046c43379147fb1ab8a5b53"
+          }
+        ]
+      },
+      {
+        "phase": "upgrade",
+        "version": "2026.8.2",
+        "state": "failed",
+        "images": [
+          {
+            "name": "postgres",
+            "tag": "16-alpine",
+            "digest": "sha256:ddc1c45d23db7f0702f5a2727e28f24cbb75746f625c8c5083a190e50cf01740"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.8.2",
+            "digest": "sha256:220868f9287a3026c49682c573761fdff242842f3b85b514fb90bfccaba6b234"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.8.2",
+            "digest": "sha256:220868f9287a3026c49682c573761fdff242842f3b85b514fb90bfccaba6b234"
+          }
+        ]
+      },
+      {
+        "phase": "teardown",
+        "version": "",
+        "state": "passed",
+        "images": []
+      }
+    ],
+    "matchingError": "InconsistentMigrationHistory: Migration authentik_core.0064_user_authentik_c_usernam_2f0e4b_idx is applied before its dependency authentik_core.0063_actor on database 'default'.",
+    "step": "Django migration consistency check"
+  },
+  "fixed": {
+    "from": "2026.5.6",
+    "to": "2026.8.3",
+    "stops": [
+      "2026.5.7"
+    ],
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-12-06T16:27:45.685Z",
+    "phases": [
+      {
+        "phase": "install",
+        "version": "2026.5.6",
+        "state": "passed",
+        "images": [
+          {
+            "name": "postgres",
+            "tag": "16-alpine",
+            "digest": "sha256:ddc1c45d23db7f0702f5a2727e28f24cbb75746f625c8c5083a190e50cf01740"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.5.6",
+            "digest": "sha256:6b2ab3f4bc6fde73d93b8276ecff70eb2df0da41efb3c1bf750dd711dffcc0d6"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.5.6",
+            "digest": "sha256:6b2ab3f4bc6fde73d93b8276ecff70eb2df0da41efb3c1bf750dd711dffcc0d6"
+          }
+        ]
+      },
+      {
+        "phase": "upgrade",
+        "version": "2026.5.7",
+        "state": "passed",
+        "images": [
+          {
+            "name": "postgres",
+            "tag": "16-alpine",
+            "digest": "sha256:ddc1c45d23db7f0702f5a2727e28f24cbb75746f625c8c5083a190e50cf01740"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.5.7",
+            "digest": "sha256:41b86e81034cf106773b368f8470018969ee731a3046c43379147fb1ab8a5b53"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.5.7",
+            "digest": "sha256:41b86e81034cf106773b368f8470018969ee731a3046c43379147fb1ab8a5b53"
+          }
+        ]
+      },
+      {
+        "phase": "upgrade",
+        "version": "2026.8.3",
+        "state": "passed",
+        "images": [
+          {
+            "name": "postgres",
+            "tag": "16-alpine",
+            "digest": "sha256:ddc1c45d23db7f0702f5a2727e28f24cbb75746f625c8c5083a190e50cf01740"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.8.3",
+            "digest": "sha256:07d651bda7295ce48da09871f47d516854eb64305df7a140fa234fa735100de4"
+          },
+          {
+            "name": "ghcr.io/goauthentik/server",
+            "tag": "2026.8.3",
+            "digest": "sha256:07d651bda7295ce48da09871f47d516854eb64305df7a140fa234fa735100de4"
+          }
+        ]
+      },
+      {
+        "phase": "teardown",
+        "version": "",
+        "state": "passed",
+        "images": []
+      }
+    ]
+  },
+  "classification": "reproduced"
+}

@@ -1,0 +1,14 @@
+{
+  "report": "https://github.com/goauthentik/authentik/issues/25996",
+  "fix": "https://github.com/goauthentik/authentik/pull/26209",
+  "affected": {
+    "from": "2026.5.6", "to": "2026.8.2", "hops": ["2026.5.7", "2026.8.2"],
+    "state": "failed", "exitCode": 1, "phase": "upgrade", "hop": 2,
+    "step": "Django migration consistency check",
+    "match": "InconsistentMigrationHistory: Migration authentik_core.0064_user_authentik_c_usernam_2f0e4b_idx is applied before its dependency"
+  },
+  "fixed": {
+    "from": "2026.5.6", "to": "2026.8.3", "hops": ["2026.5.7", "2026.8.3"],
+    "state": "passed", "exitCode": 0
+  }
+}

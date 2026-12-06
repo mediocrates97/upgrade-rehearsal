@@ -1,0 +1,50 @@
+# Server, worker and PostgreSQL layout from the tagged authentik Compose examples.
+x-authentik: &authentik
+  image: ghcr.io/goauthentik/server:${APP_VERSION}
+  depends_on:
+    postgresql:
+      condition: service_healthy
+  shm_size: 512mb
+  volumes:
+    - data:/data
+
+x-environment: &environment
+  AUTHENTIK_POSTGRESQL__HOST: postgresql
+  AUTHENTIK_POSTGRESQL__NAME: authentik
+  AUTHENTIK_POSTGRESQL__USER: authentik
+  AUTHENTIK_POSTGRESQL__PASSWORD: ${REHEARSAL_DB_PASSWORD:?set a disposable database password}
+  AUTHENTIK_SECRET_KEY: ${REHEARSAL_SECRET_KEY:?set a disposable signing secret}
+  AUTHENTIK_WEB__BASE_URL: ${AUTHENTIK_WEB__BASE_URL:-}
+
+services:
+  postgresql:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: ${REHEARSAL_DB_PASSWORD:?set a disposable database password}
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, authentik, -d, authentik]
+      interval: 3s
+      timeout: 3s
+      retries: 45
+    volumes:
+      - database:/var/lib/postgresql/data
+  server:
+    <<: *authentik
+    command: server
+    ports:
+      - 127.0.0.1:18172:9000
+    environment: *environment
+  worker:
+    <<: *authentik
+    command: worker
+    environment:
+      <<: *environment
+      AUTHENTIK_BOOTSTRAP_EMAIL: admin@rehearsal.example
+      AUTHENTIK_BOOTSTRAP_PASSWORD: ${REHEARSAL_ADMIN_PASSWORD:?set a disposable admin password}
+      AUTHENTIK_BOOTSTRAP_TOKEN: ${REHEARSAL_API_TOKEN:?set a disposable API token}
+
+volumes:
+  data:
+  database:
