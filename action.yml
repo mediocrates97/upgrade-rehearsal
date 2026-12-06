@@ -1,5 +1,9 @@
 name: Upgrade Rehearsal
-description: Rehearse Docker Compose upgrade paths with a verified release
+description: Rehearse Docker Compose or Helm application upgrades from older releases with realistic data in CI
+
+branding:
+  icon: refresh-cw
+  color: blue
 
 inputs:
   version:
