@@ -160,6 +160,7 @@ for complete scenarios and the Helm namespace safety model.
 | `paths.from.versions` | list of listed version strings | selector | — | `["1.0"]` |
 | `paths.strategy` | `direct` or `stepwise` | no | `direct` | `stepwise` |
 | `paths.requiredStops` | list of listed version strings | no | empty | `["1.5"]` |
+| `paths.history` | ordered list of listed older versions | no | empty | `["1.0", "1.5"]` |
 
 Use one `paths.from` selector. Every source must precede `paths.to`. Explicit
 source versions and required stops follow the order of `versions`; required
@@ -167,6 +168,12 @@ stops can equal the target but cannot come after it. `direct` hops from each
 source toward the target, including required stops. `stepwise` visits each
 intermediate version. See [Upgrade paths](concepts/paths.md) for worked plans
 and guidance on choosing a strategy.
+
+`paths.history` prepares older data before each rehearsed path. For a path
+from `2.0` to `3.0` with history `["1.0", "1.5"]`, the runner installs `1.0`,
+upgrades to `1.5` and `2.0`, then rehearses the `2.0` to `3.0` path. A path
+from `1.5` uses only `1.0` as history; a path from `1.0` uses none. History
+failures are reported as errors, not product findings for the rehearsed path.
 
 ## Health, steps and hooks
 
@@ -176,6 +183,7 @@ and guidance on choosing a strategy.
 | `health.timeout` | Go duration | no | `2m` | `90s` |
 | `health.checks` | list of steps | no | empty | `- name: api is up` |
 | `seed` | list of steps | no | empty | `- name: add customers` |
+| `seed[].at` | listed version string | no | initial installed version | `"1.5"` |
 | `hooks` | object | no | empty | `beforeUpgrade: []` |
 | `hooks.beforeUpgrade` | list of steps | no | empty | `- name: backup` |
 | `hooks.afterUpgrade` | list of steps | no | empty | `- name: migrate` |

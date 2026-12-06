@@ -38,6 +38,13 @@ type htmlView struct {
 	Date    string
 	Summary string
 	Groups  []matrixGroup
+	Details []pathDetail
+}
+
+type pathDetail struct {
+	Path
+	HistoryPhases   []runner.PhaseResult
+	RehearsalPhases []runner.PhaseResult
 }
 
 // HTML renders a self-contained, escaped matrix and path timeline.
@@ -47,6 +54,17 @@ func HTML(result Result) ([]byte, error) {
 	}
 	view := htmlView{Result: result, Date: result.EndedAt.UTC().Format("2 January 2006, 15:04 UTC"), Summary: htmlSummary(result.Paths)}
 	view.Groups = buildGroups(result)
+	for _, path := range result.Paths {
+		detail := pathDetail{Path: path}
+		for _, phase := range path.Phases {
+			if phase.History {
+				detail.HistoryPhases = append(detail.HistoryPhases, phase)
+			} else {
+				detail.RehearsalPhases = append(detail.RehearsalPhases, phase)
+			}
+		}
+		view.Details = append(view.Details, detail)
+	}
 	tmpl, err := template.New("report").Funcs(template.FuncMap{"join": func(items []string) string { return strings.Join(items, " → ") }, "duration": func(d time.Duration) string { return d.Round(time.Millisecond).String() }}).Parse(htmlSource)
 	if err != nil {
 		return nil, fmt.Errorf("parse embedded HTML report: %w", err)

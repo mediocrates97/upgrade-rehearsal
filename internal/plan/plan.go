@@ -19,6 +19,7 @@ type Path struct {
 	From    string   `json:"from"`
 	To      string   `json:"to"`
 	Hops    []string `json:"hops"`
+	History []string `json:"history,omitempty"`
 }
 
 // Expand returns paths in source-version order without parsing version labels.
@@ -78,6 +79,15 @@ func Expand(m *manifest.Manifest) ([]Path, error) {
 	for _, variant := range variants {
 		for _, source := range sources {
 			path := Path{ID: fmt.Sprintf("path-%d-%d", source, to), Variant: variant, From: versions[source], To: versions[to]}
+			for _, version := range m.Paths.History {
+				position, ok := positions[version]
+				if !ok {
+					return nil, fmt.Errorf("paths.history: version %q is not in versions", version)
+				}
+				if position < source {
+					path.History = append(path.History, version)
+				}
+			}
 			if variant != "" {
 				path.ID += "-" + variant
 			}

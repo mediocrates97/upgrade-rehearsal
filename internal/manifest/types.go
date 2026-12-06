@@ -116,6 +116,7 @@ type Paths struct {
 	From          From     `yaml:"from"`
 	Strategy      string   `yaml:"strategy"`
 	RequiredStops []string `yaml:"requiredStops"`
+	History       []string `yaml:"history"`
 }
 
 // From selects source versions by one of last, all, or versions.
@@ -141,6 +142,7 @@ type Hooks struct {
 type Step struct {
 	Name         string   `yaml:"name"`
 	OnlyVariants []string `yaml:"onlyVariants,omitempty"`
+	At           string   `yaml:"at,omitempty"`
 	HTTP         *HTTP    `yaml:"http"`
 	Exec         *Exec    `yaml:"exec"`
 	SQL          *SQL     `yaml:"sql"`

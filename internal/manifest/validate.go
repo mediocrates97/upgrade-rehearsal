@@ -314,6 +314,22 @@ func (v *validator) paths(paths Paths) {
 		}
 		stops[version] = true
 	}
+	previous = -1
+	for i, version := range paths.History {
+		path := fmt.Sprintf("paths.history[%d]", i)
+		position, exists := v.positions[version]
+		if !exists {
+			v.add(path, fmt.Sprintf("version %q is not in versions", version))
+			continue
+		}
+		if position >= to && toExists {
+			v.add(path, "history version must come before paths.to")
+		}
+		if position <= previous {
+			v.add(path, "list history versions in version order without duplicates")
+		}
+		previous = position
+	}
 }
 
 func (v *validator) duration(path string, value *Duration) {
@@ -334,6 +350,14 @@ func (v *validator) file(path, file string) {
 func (v *validator) steps(path string, steps []Step) {
 	for i, step := range steps {
 		prefix := fmt.Sprintf("%s[%d]", path, i)
+		if step.At != "" {
+			if path != "seed" {
+				v.add(prefix+".at", "use at only on seed steps")
+			}
+			if _, exists := v.positions[step.At]; !exists {
+				v.add(prefix+".at", fmt.Sprintf("version %q is not in versions", step.At))
+			}
+		}
 		if step.OnlyVariants != nil {
 			if path != "seed" && path != "health.checks" && path != "assertions" {
 				v.add(prefix+".onlyVariants", "use onlyVariants on seed, health checks, or assertions")

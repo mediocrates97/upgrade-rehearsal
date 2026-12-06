@@ -131,7 +131,8 @@
           "maxProperties": 1
         },
         "strategy": {"enum": ["direct", "stepwise"]},
-        "requiredStops": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+        "requiredStops": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "history": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
       }
     },
     "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}},
@@ -140,6 +141,7 @@
       "properties": {
         "name": {"type": "string", "minLength": 1},
         "onlyVariants": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "at": {"type": "string", "minLength": 1},
         "retry": {
           "type": "object", "additionalProperties": false, "required": ["timeout", "interval"],
           "properties": {
