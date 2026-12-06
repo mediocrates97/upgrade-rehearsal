@@ -66,6 +66,13 @@ func (m *Manifest) resolveFiles(path string) error {
 			version.Compose.File = resolveFile(dir, version.Compose.File)
 		}
 	}
+	for i := range m.Variants {
+		if m.Variants[i].Compose != nil {
+			for j, file := range m.Variants[i].Compose.Files {
+				m.Variants[i].Compose.Files[j] = resolveFile(dir, file)
+			}
+		}
+	}
 	if m.Target.Helm != nil {
 		if m.Target.Helm.VersionMode == "" {
 			m.Target.Helm.VersionMode = "chartVersion"

@@ -17,6 +17,7 @@ type Manifest struct {
 	Kind       string    `yaml:"kind"`
 	Metadata   Metadata  `yaml:"metadata"`
 	Versions   []Version `yaml:"versions"`
+	Variants   []Variant `yaml:"variants"`
 	Target     Target    `yaml:"target"`
 	Paths      Paths     `yaml:"paths"`
 	Health     Health    `yaml:"health"`
@@ -25,6 +26,18 @@ type Manifest struct {
 	Assertions []Step    `yaml:"assertions"`
 	Timeouts   Timeouts  `yaml:"timeouts"`
 	Redact     []string  `yaml:"redact"`
+}
+
+// Variant names Compose file layers and environment overrides for one matrix dimension.
+type Variant struct {
+	Name    string            `yaml:"name"`
+	Compose *VariantCompose   `yaml:"compose,omitempty"`
+	Env     map[string]string `yaml:"env,omitempty"`
+}
+
+// VariantCompose adds Compose files after the selected version's file.
+type VariantCompose struct {
+	Files []string `yaml:"files"`
 }
 
 // Version is a version name with optional Compose deployment settings.
@@ -126,11 +139,12 @@ type Hooks struct {
 
 // Step is one HTTP, command, or SQL action.
 type Step struct {
-	Name  string `yaml:"name"`
-	HTTP  *HTTP  `yaml:"http"`
-	Exec  *Exec  `yaml:"exec"`
-	SQL   *SQL   `yaml:"sql"`
-	Retry *Retry `yaml:"retry,omitempty"`
+	Name         string   `yaml:"name"`
+	OnlyVariants []string `yaml:"onlyVariants,omitempty"`
+	HTTP         *HTTP    `yaml:"http"`
+	Exec         *Exec    `yaml:"exec"`
+	SQL          *SQL     `yaml:"sql"`
+	Retry        *Retry   `yaml:"retry,omitempty"`
 }
 
 // Retry repeats a step with a fixed wait and a total time budget.
