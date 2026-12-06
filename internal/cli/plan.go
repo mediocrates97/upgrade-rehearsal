@@ -20,6 +20,7 @@ func newPlanCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "plan", Short: "Show upgrade paths", Args: cobra.NoArgs}
 	cmd.Flags().StringP("file", "f", "rehearsal.yaml", "manifest file")
 	cmd.Flags().StringP("output", "o", "text", "output format: text or json")
+	addCandidateFlags(cmd)
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		path, err := cmd.Flags().GetString("file")
 		if err != nil {
@@ -32,7 +33,7 @@ func newPlanCommand() *cobra.Command {
 		if format != "text" && format != "json" {
 			return fmt.Errorf("output format %q: choose text or json", format)
 		}
-		code := planFile(cmd.Context(), path, format, cmd.OutOrStdout(), cmd.ErrOrStderr())
+		code := planFileCandidate(cmd.Context(), path, format, candidateFlags(cmd), cmd.OutOrStdout(), cmd.ErrOrStderr())
 		if code != 0 {
 			return commandExit(code)
 		}
@@ -42,7 +43,11 @@ func newPlanCommand() *cobra.Command {
 }
 
 func planFile(ctx context.Context, path, format string, stdout, stderr io.Writer) int {
-	m, code := validatedManifest(ctx, path, stderr)
+	return planFileCandidate(ctx, path, format, candidateOptions{}, stdout, stderr)
+}
+
+func planFileCandidate(ctx context.Context, path, format string, candidate candidateOptions, stdout, stderr io.Writer) int {
+	m, code := validatedManifestCandidate(ctx, path, candidate, stderr)
 	if code != 0 {
 		return code
 	}

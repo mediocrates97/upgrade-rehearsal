@@ -10,9 +10,12 @@ import subprocess
 import sys
 
 
-def command(binary, manifest, out, formats, extra):
+def command(binary, manifest, out, formats, extra, candidate=""):
     """Build an argv, keeping user-supplied arguments separate from the shell."""
-    return [binary, "run", *shlex.split(extra), "-f", manifest, "--out", str(out), "--format", formats]
+    argv = [binary, "run", *shlex.split(extra), "-f", manifest, "--out", str(out), "--format", formats]
+    if candidate:
+        argv.extend(["--candidate", candidate])
+    return argv
 
 
 def counts(result):
@@ -51,7 +54,8 @@ def main():
 
     binary = os.environ["ACTION_BINARY"]
     argv = command(binary, os.environ["ACTION_MANIFEST"], out,
-                   os.environ["ACTION_FORMATS"], os.environ["ACTION_ARGS"])
+                   os.environ["ACTION_FORMATS"], os.environ["ACTION_ARGS"],
+                   os.environ.get("ACTION_CANDIDATE", ""))
     completed = subprocess.run(argv, cwd=directory, check=False)
     output("exit-code", completed.returncode)
 

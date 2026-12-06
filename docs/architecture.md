@@ -248,6 +248,10 @@ With versions `1.0.0, 1.1.0, 1.2.0, 2.0.0`, target `2.0.0` and all older version
 | `stepwise` | `1.0.0 → 1.1.0 → 1.2.0 → 2.0.0`, `1.1.0 → 1.2.0 → 2.0.0`, `1.2.0 → 2.0.0` |
 
 Version order comes from the manifest list. The planner never parses version strings, so tags that are not semantic versions work.
+`plan` and `run` can append an unreleased candidate version at invocation time.
+It becomes the path target and inherits the last listed version's Compose
+settings; command-line candidate Compose and environment overrides take
+precedence. The manifest file is not changed.
 Each path has a stable ID based on source and target positions and a `hops`
 list of visited versions after the source, including the target. A required
 stop equal to a path's source or target does not add a duplicate hop.
@@ -293,8 +297,8 @@ stop equal to a path's source or target does not add a duplicate hop.
 | Command | Purpose |
 |---|---|
 | `rehearse validate -f rehearsal.yaml` | Check a manifest and print every problem with its field path |
-| `rehearse plan -f rehearsal.yaml [-o text\|json]` | Show the paths that would run |
-| `rehearse run -f rehearsal.yaml [--out DIR] [--path ID] [--fail-fast] [--keep-on-failure] [--format LIST] [--kube-context NAME]` | Run the rehearsal |
+| `rehearse plan -f rehearsal.yaml [-o text\|json] [--candidate VERSION]` | Show the paths that would run |
+| `rehearse run -f rehearsal.yaml [--candidate VERSION] [--out DIR] [--path ID] [--fail-fast] [--keep-on-failure] [--format LIST] [--kube-context NAME]` | Run the rehearsal |
 | `rehearse report --from result.json --format html\|junit\|markdown` | Render a report from an earlier run |
 | `rehearse doctor [-f rehearsal.yaml] [--kube-context NAME]` | Check the selected target's tools and cluster access; without `-f`, check Compose |
 | `rehearse version` | Print version, commit, build date and Go version |
@@ -390,6 +394,7 @@ Each row is an ADR in `docs/adr/`.
 | 13 | Reuse local Compose images before pulling | Support images built from source without hiding missing tags |
 | 14 | Use a kubectl port-forward for each Helm HTTP step | Keep service access scoped to one check and close it on every outcome |
 | 15 | Scope per-version overrides to Compose deployment settings | Allow release-specific definitions within the same isolated project |
+| 16 | Append candidate versions at invocation time | Rehearse unreleased builds without editing a scenario |
 
 ## Out of scope for now
 

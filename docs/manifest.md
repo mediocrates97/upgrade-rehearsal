@@ -49,6 +49,15 @@ individual values from `target.compose.env`. Relative files resolve against
 the manifest directory. Compose variable names match `[A-Za-z_][A-Za-z0-9_]*`.
 Both environment maps reserve `versionEnv` for `rehearse`.
 
+To rehearse an unreleased image or chart version, append it at invocation
+time with `rehearse plan --candidate nightly` or `rehearse run --candidate
+nightly`. It becomes the target, and the previous last version may become a
+source path. The candidate inherits the last listed version's Compose file
+and environment. Use `--candidate-compose-file compose.nightly.yaml` to
+replace its file or repeat `--candidate-env KEY=VALUE` to override values.
+These two override flags require a Compose target. The manifest on disk is
+unchanged; `rehearse validate` checks only the listed versions.
+
 ```yaml
 apiVersion: rehearsal/v1alpha1
 kind: Rehearsal
