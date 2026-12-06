@@ -1,0 +1,49 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: gitea-null-size
+versions: ["1.20.5", "1.21.2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  from:
+    versions: ["1.20.5"]
+  to: "1.21.2"
+  strategy: direct
+health:
+  timeout: 45s
+  checks:
+    - name: Gitea serves after migration 263
+      http:
+        url: http://127.0.0.1:18181/api/v1/version
+        status: 200
+seed:
+  - name: create synthetic user through Gitea
+    exec:
+      service: gitea
+      command: [su-exec, git, gitea, admin, user, create, --username, maintainer, --password, public-fixture-only, --email, maintainer@example.invalid, --admin, --must-change-password=false]
+  - name: create synthetic repository through Gitea
+    exec:
+      command: [python3, fixture.py, seed]
+hooks:
+  beforeUpgrade:
+    - name: emulate historical empty repository size
+      exec:
+        service: fixture
+        command: [python3, /fixture/fixture.py, inject]
+assertions:
+  - name: target version serves
+    http:
+      url: http://127.0.0.1:18181/api/v1/version
+      status: 200
+      bodyContains: '"version":"1.21.2"'
+  - name: repository remains readable
+    exec:
+      command: [python3, fixture.py, check]
+timeouts:
+  install: 5m
+  upgrade: 5m
+  path: 10m

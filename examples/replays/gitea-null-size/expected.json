@@ -1,0 +1,15 @@
+{
+  "report": "https://forum.gitea.com/t/failed-upgrade-from-1-20-5-1-21-0/8151",
+  "fix": "https://github.com/go-gitea/gitea/pull/28336",
+  "affected": {
+    "from": "1.20.5", "to": "1.21.0",
+    "state": "error", "exitCode": 3, "phase": "health", "hop": 1,
+    "step": "Gitea serves after migration 263",
+    "migrationStep": "Migration[263]: Add git_size and lfs_size columns to repository table",
+    "match": "migration[263]: Add git_size and lfs_size columns to repository table failed: NOT NULL constraint failed: repository.git_size"
+  },
+  "fixed": {
+    "from": "1.20.5", "to": "1.21.2",
+    "state": "passed", "exitCode": 0
+  }
+}
