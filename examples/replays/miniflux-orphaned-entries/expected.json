@@ -1,0 +1,15 @@
+{
+  "report": "https://github.com/miniflux/v2/issues/4432",
+  "fix": "https://github.com/miniflux/v2/commit/79d920bc1ac900834322fcfe13b6e228228c2fe0",
+  "release": "https://miniflux.app/releases/2.3.3.html",
+  "affected": {
+    "from": "2.2.19", "to": "2.3.0",
+    "state": "failed", "exitCode": 1, "phase": "upgrade", "hop": 1,
+    "match": "[Migration v127] pq: insert or update on table \"entry_tombstones\" violates foreign key constraint \"entry_tombstones_feed_id_fkey\" (23503)"
+  },
+  "fixed": {
+    "from": "2.2.19", "to": "2.3.3",
+    "state": "passed", "exitCode": 0,
+    "orphanedRemovedEntries": 0
+  }
+}

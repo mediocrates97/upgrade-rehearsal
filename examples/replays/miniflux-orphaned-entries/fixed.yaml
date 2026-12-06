@@ -1,0 +1,72 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: miniflux-orphaned-entries
+versions: ["2.2.19", "2.3.3"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  from:
+    versions: ["2.2.19"]
+  to: "2.3.3"
+  strategy: direct
+health:
+  timeout: 45s
+  checks:
+    - name: Miniflux serves after migration 127
+      http:
+        url: http://127.0.0.1:18183/healthcheck
+        status: 200
+seed:
+  - name: create one local feed and entry
+    exec:
+      command: [python3, fixture.py, seed]
+hooks:
+  beforeUpgrade:
+    - name: mark the entry removed for tombstone migration
+      sql:
+        service: db
+        database: miniflux
+        user: miniflux
+        query: UPDATE entries SET status = 'removed' WHERE feed_id IN (SELECT id FROM feeds)
+        expect: "UPDATE 1"
+    - name: emulate a restore without foreign key checks
+      sql:
+        service: db
+        database: miniflux
+        user: miniflux
+        query: |
+          SET session_replication_role = replica;
+          DELETE FROM feeds WHERE feed_url = 'http://fixture:8000/orphan.rss';
+          SET session_replication_role = origin;
+        expect: |-
+          SET
+          DELETE 1
+          SET
+    - name: confirm the orphaned removed entry
+      sql:
+        service: db
+        database: miniflux
+        user: miniflux
+        query: >-
+          SELECT count(*) FROM entries e LEFT JOIN feeds f ON f.id = e.feed_id
+          WHERE f.id IS NULL AND e.status = 'removed' AND e.hash <> ''
+        expect: "1"
+assertions:
+  - name: removed orphan was cleaned up
+    sql:
+      service: db
+      database: miniflux
+      user: miniflux
+      query: SELECT count(*) FROM entries
+      expect: "0"
+  - name: confirm the target release
+    exec:
+      command: [python3, fixture.py, version, "2.3.3"]
+timeouts:
+  install: 5m
+  upgrade: 5m
+  path: 10m

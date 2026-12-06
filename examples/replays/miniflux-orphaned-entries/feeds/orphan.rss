@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Disposable feed</title>
+  <link>http://fixture:8000/</link>
+  <description>Synthetic migration fixture</description>
+  <item>
+    <guid>http://fixture:8000/entry/1</guid>
+    <link>http://fixture:8000/entry/1</link>
+    <title>Entry to orphan</title>
+    <description>Local fixture content</description>
+  </item>
+</channel></rss>
