@@ -35,6 +35,7 @@ type Path struct {
 	From            string               `json:"from"`
 	To              string               `json:"to"`
 	Stops           []string             `json:"stops"`
+	History         []string             `json:"history,omitempty"`
 	RequiredStops   []string             `json:"requiredStops"`
 	Status          runner.Status        `json:"state"`
 	FailurePhase    string               `json:"failedPhase,omitempty"`
@@ -88,7 +89,11 @@ func New(m *manifest.Manifest, planned []plan.Path, outcomes []runner.PathResult
 				requiredStops = append(requiredStops, clean(stop))
 			}
 		}
-		result.Paths = append(result.Paths, Path{ID: outcome.ID, Variant: clean(plannedPath.Variant), From: clean(outcome.From), To: clean(outcome.To), Stops: stops, RequiredStops: requiredStops, Status: outcome.Status, FailurePhase: outcome.FailurePhase, FailureHop: outcome.FailureHop, FailureStep: clean(outcome.FailureStep), Message: clean(outcome.Message), Phases: append([]runner.PhaseResult{}, outcome.Phases...), BundleDir: outcome.BundleDir, CollectionError: clean(outcome.CollectionError)})
+		history := make([]string, 0, len(plannedPath.History))
+		for _, version := range plannedPath.History {
+			history = append(history, clean(version))
+		}
+		result.Paths = append(result.Paths, Path{ID: outcome.ID, Variant: clean(plannedPath.Variant), From: clean(outcome.From), To: clean(outcome.To), Stops: stops, History: history, RequiredStops: requiredStops, Status: outcome.Status, FailurePhase: outcome.FailurePhase, FailureHop: outcome.FailureHop, FailureStep: clean(outcome.FailureStep), Message: clean(outcome.Message), Phases: append([]runner.PhaseResult{}, outcome.Phases...), BundleDir: outcome.BundleDir, CollectionError: clean(outcome.CollectionError)})
 	}
 	sort.SliceStable(result.Paths, func(i, j int) bool { return positions[result.Paths[i].ID] < positions[result.Paths[j].ID] })
 	return result

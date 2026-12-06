@@ -3,6 +3,8 @@ kind: Rehearsal
 metadata:
   name: matrix
 versions: ["1", "2"]
+paths:
+  history: ["1"]
 variants:
   - name: sqlite
   - name: postgres
@@ -23,6 +25,7 @@ health:
         url: http://localhost:8080/healthz
 seed:
   - name: add row
+    at: "1"
     onlyVariants: [postgres]
     exec:
       command: ["true"]

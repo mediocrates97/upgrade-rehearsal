@@ -38,6 +38,7 @@ type PhaseResult struct {
 	Name       string         `json:"name"`
 	Version    string         `json:"version,omitempty"`
 	Hop        int            `json:"hop,omitempty"`
+	History    bool           `json:"history,omitempty"`
 	Status     Status         `json:"status"`
 	Duration   time.Duration  `json:"duration"`
 	Message    string         `json:"message,omitempty"`
@@ -91,7 +92,7 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 	limit := duration(config.Manifest.Timeouts.Path, 30*time.Minute)
 	pathCtx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
-	phases := phasePlan(path)
+	phases := phasePlan(path, config.Manifest)
 	instance, err := config.Factory(path)
 	if err != nil {
 		phases[0].Status, phases[0].Message = Error, "create target: "+err.Error()
@@ -142,11 +143,14 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 			phase.Steps, err = healthGate(pathCtx, health, env)
 			phase.Status, phase.Message = classifySteps(phase.Steps, err)
 		case "seed", "beforeUpgrade", "afterUpgrade", "assertions":
-			phase.Steps, err = runSteps(pathCtx, phase.Name, config.Manifest, path.Variant, stepFactory, env)
+			phase.Steps, err = runSteps(pathCtx, phase.Name, phase.Version, phase.Hop == 0, config.Manifest, path.Variant, stepFactory, env)
 			phase.Status, phase.Message = classifySteps(phase.Steps, err)
 		}
 		if pathCtx.Err() != nil {
 			phase.Status, phase.Message = Error, pathCtx.Err().Error()
+		}
+		if phase.History && phase.Status != Passed {
+			phase.Status = Error
 		}
 		phase.Duration = time.Since(started)
 		redactor.RedactPhase(phase)
@@ -244,12 +248,32 @@ func duration(value *manifest.Duration, fallback time.Duration) time.Duration {
 	return time.Duration(*value)
 }
 
-func phasePlan(path plan.Path) []PhaseResult {
-	phases := []PhaseResult{{Name: "install", Version: path.From, Status: Skipped}, {Name: "health", Version: path.From, Status: Skipped}, {Name: "seed", Version: path.From, Status: Skipped}}
+func phasePlan(path plan.Path, m *manifest.Manifest) []PhaseResult {
+	initial := path.From
+	if len(path.History) > 0 {
+		initial = path.History[0]
+	}
+	preparing := len(path.History) > 0
+	phases := []PhaseResult{{Name: "install", Version: initial, History: preparing, Status: Skipped}, {Name: "health", Version: initial, History: preparing, Status: Skipped}, {Name: "seed", Version: initial, History: preparing, Status: Skipped}}
+	if preparing {
+		for i, version := range append(append([]string{}, path.History[1:]...), path.From) {
+			phases = appendHop(phases, version, i+1, true, m)
+		}
+	}
 	for i, hop := range path.Hops {
-		phases = append(phases, PhaseResult{Name: "beforeUpgrade", Version: hop, Hop: i + 1, Status: Skipped}, PhaseResult{Name: "upgrade", Version: hop, Hop: i + 1, Status: Skipped}, PhaseResult{Name: "health", Version: hop, Hop: i + 1, Status: Skipped}, PhaseResult{Name: "afterUpgrade", Version: hop, Hop: i + 1, Status: Skipped})
+		phases = appendHop(phases, hop, i+1, false, m)
 	}
 	return append(phases, PhaseResult{Name: "assertions", Version: path.To, Status: Skipped}, PhaseResult{Name: "teardown", Status: Skipped})
+}
+
+func appendHop(phases []PhaseResult, version string, hop int, history bool, m *manifest.Manifest) []PhaseResult {
+	phases = append(phases, PhaseResult{Name: "beforeUpgrade", Version: version, Hop: hop, History: history, Status: Skipped}, PhaseResult{Name: "upgrade", Version: version, Hop: hop, History: history, Status: Skipped}, PhaseResult{Name: "health", Version: version, Hop: hop, History: history, Status: Skipped}, PhaseResult{Name: "afterUpgrade", Version: version, Hop: hop, History: history, Status: Skipped})
+	for _, seed := range m.Seed {
+		if seed.At == version {
+			return append(phases, PhaseResult{Name: "seed", Version: version, Hop: hop, History: history, Status: Skipped})
+		}
+	}
+	return phases
 }
 
 func classify(err, contextErr error) (Status, string) {
@@ -284,7 +308,7 @@ func classifySteps(outcomes []step.Outcome, err error) (Status, string) {
 	return Status(last.Status), last.Message
 }
 
-func runSteps(ctx context.Context, phase string, m *manifest.Manifest, variant string, factory func(manifest.Step) (step.Step, error), env step.Env) ([]step.Outcome, error) {
+func runSteps(ctx context.Context, phase, version string, initial bool, m *manifest.Manifest, variant string, factory func(manifest.Step) (step.Step, error), env step.Env) ([]step.Outcome, error) {
 	var specs []manifest.Step
 	switch phase {
 	case "seed":
@@ -297,6 +321,15 @@ func runSteps(ctx context.Context, phase string, m *manifest.Manifest, variant s
 		specs = m.Assertions
 	}
 	specs = variantSteps(specs, variant)
+	if phase == "seed" {
+		filtered := make([]manifest.Step, 0, len(specs))
+		for _, spec := range specs {
+			if spec.At == version || (initial && spec.At == "") {
+				filtered = append(filtered, spec)
+			}
+		}
+		specs = filtered
+	}
 	steps := make([]step.Step, 0, len(specs))
 	for i, spec := range specs {
 		item, err := factory(spec)

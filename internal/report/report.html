@@ -79,17 +79,23 @@
   </section>
   <section aria-labelledby="paths-heading">
     <h2 id="paths-heading">Path details</h2>
-    {{range .Paths}}
+    {{range .Details}}
     <article class="card path" id="path-{{.ID}}" aria-labelledby="heading-{{.ID}}">
       <div class="path-head"><h3 id="heading-{{.ID}}">{{.From}} → {{.To}}</h3><span class="state {{.Status}}">{{.Status}}</span></div>
       <p class="path-meta"><strong>ID:</strong> <code>{{.ID}}</code>{{if .Variant}} · <strong>Variant:</strong> {{.Variant}}{{end}} · <strong>Stops:</strong> {{if .Stops}}{{join .Stops}}{{else}}None{{end}}</p>
       {{if .FailurePhase}}<div class="failure"><strong>Failure:</strong> {{.FailurePhase}}{{if .FailureHop}} at hop {{.FailureHop}}{{end}}{{if .FailureStep}}, step {{.FailureStep}}{{end}}. {{.Message}}</div>{{end}}
+{{if .HistoryPhases}}<h4>History preparation</h4>
       <div class="scroll">
         <table class="timeline">
           <thead><tr><th scope="col">Phase</th><th scope="col">Version</th><th scope="col">State and steps</th><th scope="col">Duration</th></tr></thead>
-          <tbody>{{range .Phases}}<tr><th scope="row">{{.Name}}{{if .Hop}} · hop {{.Hop}}{{end}}</th><td>{{.Version}}</td><td><span class="state {{.Status}}">{{.Status}}</span>{{if .Steps}}<ul class="steps">{{range .Steps}}<li>{{.Name}}: {{.Status}}{{if .Message}} — {{.Message}}{{end}}</li>{{end}}</ul>{{end}}{{template "phaseImages" .}}</td><td>{{duration .Duration}}</td></tr>{{end}}</tbody>
+          <tbody>{{range .HistoryPhases}}{{template "phaseRow" .}}{{end}}</tbody>
         </table>
-      </div>
+      </div>{{end}}
+{{if .HistoryPhases}}<h4>Rehearsed path</h4>{{end}}
+      <div class="scroll"><table class="timeline">
+        <thead><tr><th scope="col">Phase</th><th scope="col">Version</th><th scope="col">State and steps</th><th scope="col">Duration</th></tr></thead>
+        <tbody>{{range .RehearsalPhases}}{{template "phaseRow" .}}{{end}}</tbody>
+      </table></div>
       {{if .BundleDir}}<p class="muted">Failure bundle: <code>{{.BundleDir}}</code></p>{{end}}
     </article>
     {{end}}
@@ -97,7 +103,9 @@
 </main>
 </body>
 </html>
-{{define "phaseImages" -}}
+{{define "phaseRow" -}}
+<tr><th scope="row">{{.Name}}{{if .Hop}} · hop {{.Hop}}{{end}}</th><td>{{.Version}}</td><td><span class="state {{.Status}}">{{.Status}}</span>{{if .Steps}}<ul class="steps">{{range .Steps}}<li>{{.Name}}: {{.Status}}{{if .Message}} — {{.Message}}{{end}}</li>{{end}}</ul>{{end}}{{template "phaseImages" .}}</td><td>{{duration .Duration}}</td></tr>
+{{- end}}{{define "phaseImages" -}}
 {{if or .Images .ImageError -}}
 <details>
   <summary>Image evidence</summary>

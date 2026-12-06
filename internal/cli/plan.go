@@ -78,17 +78,30 @@ func planFileCandidateVariants(ctx context.Context, path, format string, candida
 		return 0
 	}
 	writer := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
+	withHistory := len(m.Paths.History) > 0
 	if len(m.Variants) > 0 {
-		if _, err := fmt.Fprintln(writer, "ID\tVARIANT\tFROM\tTO\tHOPS"); err != nil {
+		header := "ID\tVARIANT\tFROM\tTO\tHOPS"
+		if withHistory {
+			header += "\tHISTORY"
+		}
+		if _, err := fmt.Fprintln(writer, header); err != nil {
 			return 3
 		}
-	} else if _, err := fmt.Fprintln(writer, "ID\tFROM\tTO\tHOPS"); err != nil {
+	} else if _, err := fmt.Fprintln(writer, func() string {
+		if withHistory {
+			return "ID\tFROM\tTO\tHOPS\tHISTORY"
+		}
+		return "ID\tFROM\tTO\tHOPS"
+	}()); err != nil {
 		return 3
 	}
 	for _, path := range paths {
 		line := fmt.Sprintf("%s\t%s\t%s\t%s\n", path.ID, path.From, path.To, strings.Join(path.Hops, " -> "))
 		if len(m.Variants) > 0 {
 			line = fmt.Sprintf("%s\t%s\t%s\t%s\t%s\n", path.ID, path.Variant, path.From, path.To, strings.Join(path.Hops, " -> "))
+		}
+		if withHistory {
+			line = strings.TrimSuffix(line, "\n") + "\t" + strings.Join(path.History, " -> ") + "\n"
 		}
 		if _, err := io.WriteString(writer, line); err != nil {
 			return 3

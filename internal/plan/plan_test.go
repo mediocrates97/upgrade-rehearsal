@@ -114,3 +114,14 @@ func TestExpandVariants(t *testing.T) {
 		t.Errorf("paths (-want +got):\n%s", diff)
 	}
 }
+
+func TestExpandHistoryBeforeEachSource(t *testing.T) {
+	m := &manifest.Manifest{Versions: namedVersions([]string{"1", "1.5", "2", "3"}), Paths: manifest.Paths{To: "3", From: manifest.From{All: true}, Strategy: "direct", History: []string{"1", "1.5"}}}
+	paths, err := Expand(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(paths) != 3 || len(paths[0].History) != 0 || !cmp.Equal(paths[1].History, []string{"1"}) || !cmp.Equal(paths[2].History, []string{"1", "1.5"}) {
+		t.Errorf("histories = %+v", paths)
+	}
+}

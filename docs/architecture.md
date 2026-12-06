@@ -37,6 +37,10 @@ flowchart LR
 1. **Prepare.** Create a unique environment name and an output directory.
 2. **Install.** Bring the application up at the `from` version. Wait for the health gate.
 3. **Seed.** Run the seed steps to load data.
+   If `paths.history` lists older versions, install the oldest applicable
+   version first and upgrade through history to `from`. An untagged seed runs
+   after the initial installation; a seed with `at` runs when its version is
+   reached. History failures are `error` because the rehearsed path was not reached.
 4. **Upgrade.** For each hop: run `beforeUpgrade` hooks, switch the target to the next version, wait for the health gate, run `afterUpgrade` hooks.
 5. **Assert.** Run the assertions.
 6. **Collect.** On failure, save logs, target status and step output into a failure bundle.
@@ -178,6 +182,7 @@ paths:
     last: 3                   # or `all: true`, or `versions: ["1.0.0"]`
   strategy: direct            # direct | stepwise
   requiredStops: []           # versions every path must stop at
+  history: []                 # older versions traversed before from
 
 health:
   timeout: 2m
@@ -189,6 +194,7 @@ health:
 
 seed:
   - name: create customers
+    at: "1.0.0"              # optional: run when this version is reached
     sql:
       service: db
       user: app
@@ -274,6 +280,10 @@ variant order, and appends the variant name to its ID. `--variant` on plan or
 run selects one or more names. A path's variant selects its Compose layers
 and environment. Health checks, seed steps and assertions with
 `onlyVariants` run only on matching paths.
+`paths.history` is an ordered list of earlier listed versions. Each path uses
+only entries before its own `from`, then upgrades to `from` before the
+rehearsed hops. A seed tagged with `at` runs after health at that version if
+visited; paths starting later skip it.
 
 ## Docker Compose target
 
@@ -368,6 +378,7 @@ durations in JSON are nanoseconds. The public shape is checked against
   The diagnostic names the failed phase, hop and step before its message.
 - **HTML:** one self-contained file with no external assets. A from-by-to matrix with a text label in every cell, and a drill-down per path with phases, timings and the failing step.
   For variant runs, it shows one matrix per variant.
+  History preparation and rehearsed hops have separate timeline tables.
   The scenario box states that a pass covers that scenario only. Text labels
   accompany state colours, and template escaping covers manifest and step text.
 - **Markdown:** a "supported upgrade paths" table that a project can paste into its documentation.
@@ -419,6 +430,7 @@ Each row is an ADR in `docs/adr/`.
 | 15 | Scope per-version overrides to Compose deployment settings | Allow release-specific definitions within the same isolated project |
 | 16 | Append candidate versions at invocation time | Rehearse unreleased builds without editing a scenario |
 | 17 | Represent variants as Compose layers and environment | Reuse one scenario across deployment configurations |
+| 18 | Seed at visited versions and mark history separately | Build aged data without treating preparation failures as product findings |
 
 ## Out of scope for now
 
