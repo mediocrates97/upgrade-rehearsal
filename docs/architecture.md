@@ -24,6 +24,7 @@ flowchart LR
 | Term | Meaning |
 |---|---|
 | Version | A released version of the application under test. The manifest lists versions oldest first; that order defines "older" |
+| Variant | A named Compose file and environment configuration run across paths |
 | Path | One rehearsal: start at a `from` version and end at the `to` version |
 | Hop | One upgrade inside a path, from one version to the next stop |
 | Phase | A stage of a path: `install`, `seed`, `upgrade`, `assert`, `teardown` |
@@ -157,6 +158,14 @@ metadata:
 # Released versions, oldest first.
 versions: ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]
 
+variants:
+  - name: sqlite
+  - name: postgres
+    compose:
+      files: [compose.postgres.yaml]
+    env:
+      DB_TYPE: postgres
+
 target:
   type: compose
   compose:
@@ -220,6 +229,11 @@ redact:
 ```
 
 A step has a `name` and exactly one of `http`, `exec` or `sql`.
+Seed steps, health checks and assertions may name a nonempty `onlyVariants`
+list. A variant adds Compose files after the selected version's file and
+overrides environment values. Variant names are unique, lowercase path-safe
+labels. Without variants, the manifest retains its existing single-path
+behavior. Variants are supported for Compose targets.
 The health gate reruns checks in order until all pass or its timeout expires.
 It stops each attempt at the first failure and retries with capped exponential
 backoff; the timeout reports the last failing check and message.
@@ -395,6 +409,7 @@ Each row is an ADR in `docs/adr/`.
 | 14 | Use a kubectl port-forward for each Helm HTTP step | Keep service access scoped to one check and close it on every outcome |
 | 15 | Scope per-version overrides to Compose deployment settings | Allow release-specific definitions within the same isolated project |
 | 16 | Append candidate versions at invocation time | Rehearse unreleased builds without editing a scenario |
+| 17 | Represent variants as Compose layers and environment | Reuse one scenario across deployment configurations |
 
 ## Out of scope for now
 

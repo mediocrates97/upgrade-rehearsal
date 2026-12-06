@@ -1,0 +1,33 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: matrix
+versions: ["1", "2"]
+variants:
+  - name: sqlite
+  - name: postgres
+    compose:
+      files: [compose.yaml]
+    env:
+      DB_TYPE: postgres
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+health:
+  checks:
+    - name: app is healthy
+      onlyVariants: [sqlite]
+      http:
+        url: http://localhost:8080/healthz
+seed:
+  - name: add row
+    onlyVariants: [postgres]
+    exec:
+      command: ["true"]
+assertions:
+  - name: check row
+    onlyVariants: [postgres]
+    exec:
+      command: ["true"]

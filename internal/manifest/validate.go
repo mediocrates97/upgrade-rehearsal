@@ -26,7 +26,7 @@ func (p Problem) Error() string { return p.Path + ": " + p.Message }
 
 // Validate reports every semantic problem in a loaded manifest.
 func (m *Manifest) Validate() []Problem {
-	v := validator{positions: make(map[string]int)}
+	v := validator{positions: make(map[string]int), variantNames: make(map[string]bool)}
 	if m.APIVersion != "rehearsal/v1alpha1" {
 		v.add("apiVersion", "set to rehearsal/v1alpha1")
 	}
@@ -38,6 +38,7 @@ func (m *Manifest) Validate() []Problem {
 	}
 	v.versions(m)
 	v.target(m.Target)
+	v.variants(m)
 	v.paths(m.Paths)
 	v.duration("health.timeout", m.Health.Timeout)
 	v.steps("health.checks", m.Health.Checks)
@@ -52,8 +53,48 @@ func (m *Manifest) Validate() []Problem {
 }
 
 type validator struct {
-	problems  []Problem
-	positions map[string]int
+	problems     []Problem
+	positions    map[string]int
+	variantNames map[string]bool
+}
+
+func (v *validator) variants(m *Manifest) {
+	for i, variant := range m.Variants {
+		path := fmt.Sprintf("variants[%d]", i)
+		switch {
+		case !validVariantName(variant.Name):
+			v.add(path+".name", "use a lowercase name starting with a letter and containing only letters, digits, or hyphens")
+		case v.variantNames[variant.Name]:
+			v.add(path+".name", fmt.Sprintf("variant %q is repeated", variant.Name))
+		default:
+			v.variantNames[variant.Name] = true
+		}
+		if m.Target.Type != "compose" || m.Target.Compose == nil {
+			v.add(path, "variants require a Compose target")
+			continue
+		}
+		if variant.Compose != nil {
+			if len(variant.Compose.Files) == 0 {
+				v.add(path+".compose.files", "list at least one extra Compose file")
+			}
+			for j, file := range variant.Compose.Files {
+				v.file(fmt.Sprintf("%s.compose.files[%d]", path, j), file)
+			}
+		}
+		v.composeEnv(path+".env", m.Target.Compose.VersionEnv, variant.Env)
+	}
+}
+
+func validVariantName(name string) bool {
+	if name == "" || name[0] < 'a' || name[0] > 'z' {
+		return false
+	}
+	for _, char := range name[1:] {
+		if (char < 'a' || char > 'z') && (char < '0' || char > '9') && char != '-' {
+			return false
+		}
+	}
+	return true
 }
 
 func (v *validator) add(path, message string) {
@@ -293,6 +334,24 @@ func (v *validator) file(path, file string) {
 func (v *validator) steps(path string, steps []Step) {
 	for i, step := range steps {
 		prefix := fmt.Sprintf("%s[%d]", path, i)
+		if step.OnlyVariants != nil {
+			if path != "seed" && path != "health.checks" && path != "assertions" {
+				v.add(prefix+".onlyVariants", "use onlyVariants on seed, health checks, or assertions")
+			} else if len(step.OnlyVariants) == 0 {
+				v.add(prefix+".onlyVariants", "list at least one variant")
+			}
+			seen := make(map[string]bool)
+			for j, name := range step.OnlyVariants {
+				entry := fmt.Sprintf("%s.onlyVariants[%d]", prefix, j)
+				if !v.variantNames[name] {
+					v.add(entry, fmt.Sprintf("variant %q is not in variants", name))
+				}
+				if seen[name] {
+					v.add(entry, fmt.Sprintf("variant %q is repeated", name))
+				}
+				seen[name] = true
+			}
+		}
 		if step.Retry != nil {
 			v.duration(prefix+".retry.timeout", &step.Retry.Timeout)
 			v.duration(prefix+".retry.interval", &step.Retry.Interval)

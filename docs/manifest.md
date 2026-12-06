@@ -49,6 +49,46 @@ individual values from `target.compose.env`. Relative files resolve against
 the manifest directory. Compose variable names match `[A-Za-z_][A-Za-z0-9_]*`.
 Both environment maps reserve `versionEnv` for `rehearse`.
 
+## Variants
+
+Variants name configurations to run across the same upgrade paths. Each
+variant can add Compose files after the selected version's file and override
+environment values. Compose resolves files in the listed order, so later
+files take precedence. With no `variants` block, existing path behavior is
+unchanged. Variant names use lowercase letters, digits and hyphens, beginning
+with a letter, and must be unique. Variants require a Compose target.
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: matrix-app
+versions: ["1.0", "2.0"]
+variants:
+  - name: sqlite
+  - name: postgres
+    compose:
+      files: [compose.yaml]
+    env:
+      DB_TYPE: postgres
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+```
+
+| Field | Type | Required | Default | Example |
+|---|---|---|---|---|
+| `variants` | list of named variants | no | no variant dimension | `[{name: sqlite}]` |
+| `variants[].name` | unique lowercase name | yes | — | `postgres` |
+| `variants[].compose.files` | nonempty list of extra file paths | when `compose` is set | — | `[compose.postgres.yaml]` |
+| `variants[].env` | map of variable names to strings | no | `{}` | `DB_TYPE: postgres` |
+
+Seed steps, health checks and assertions can use `onlyVariants: [postgres]`.
+The named variants must exist, and the list must not be empty. Steps without
+this field run for every variant. Hooks remain common to every variant.
+
 To rehearse an unreleased image or chart version, append it at invocation
 time with `rehearse plan --candidate nightly` or `rehearse run --candidate
 nightly`. It becomes the target, and the previous last version may become a

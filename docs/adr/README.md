@@ -18,3 +18,4 @@ Accepted decisions are listed in the order of the [architecture decisions](../ar
 14. [Use a kubectl port-forward for each Helm HTTP step](0014-use-kubectl-port-forward-per-http-step.md)
 15. [Scope per-version overrides to Compose deployment settings](0015-scope-per-version-overrides-to-compose.md)
 16. [Append candidate versions at invocation time](0016-append-candidate-versions.md)
+17. [Represent variants as Compose layers](0017-compose-variants.md)
