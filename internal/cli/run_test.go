@@ -26,6 +26,30 @@ type runFakeTarget struct {
 	teardown int
 }
 
+func TestRunVariantFilterAndResult(t *testing.T) {
+	file := runFixture(t, "\nvariants:\n  - name: sqlite\n  - name: postgres\n")
+	var stdout, stderr bytes.Buffer
+	called := 0
+	out := t.TempDir()
+	code := runFile(t.Context(), file, runOptions{out: out, variants: []string{"postgres"}}, &stdout, &stderr, func(_ *manifest.Manifest, path plan.Path, _ string) (target.Target, error) {
+		called++
+		if path.Variant != "postgres" {
+			t.Errorf("ran variant %q", path.Variant)
+		}
+		return &runFakeTarget{}, nil
+	})
+	if code != 0 || called != 1 {
+		t.Fatalf("code = %d, called = %d, stderr = %q", code, called, stderr.String())
+	}
+	data, err := os.ReadFile(filepath.Join(out, "result.json")) //nolint:gosec // The file is inside this test's temporary output directory.
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(data, []byte(`"variant": "postgres"`)) || bytes.Contains(data, []byte(`"variant": "sqlite"`)) {
+		t.Errorf("result = %s", data)
+	}
+}
+
 func TestHelmRunRequiresExplicitContext(t *testing.T) {
 	file := filepath.Join("..", "manifest", "testdata", "valid", "helm.yaml")
 	var stdout, stderr bytes.Buffer

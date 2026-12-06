@@ -97,3 +97,20 @@ func namedVersions(names []string) []manifest.Version {
 	}
 	return versions
 }
+
+func TestExpandVariants(t *testing.T) {
+	m := &manifest.Manifest{Versions: namedVersions([]string{"1", "2", "3"}), Variants: []manifest.Variant{{Name: "sqlite"}, {Name: "postgres"}}, Paths: manifest.Paths{To: "3", From: manifest.From{All: true}, Strategy: "direct"}}
+	paths, err := Expand(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Path{
+		{ID: "path-0-2-sqlite", Variant: "sqlite", From: "1", To: "3", Hops: []string{"3"}},
+		{ID: "path-1-2-sqlite", Variant: "sqlite", From: "2", To: "3", Hops: []string{"3"}},
+		{ID: "path-0-2-postgres", Variant: "postgres", From: "1", To: "3", Hops: []string{"3"}},
+		{ID: "path-1-2-postgres", Variant: "postgres", From: "2", To: "3", Hops: []string{"3"}},
+	}
+	if diff := cmp.Diff(want, paths); diff != "" {
+		t.Errorf("paths (-want +got):\n%s", diff)
+	}
+}

@@ -37,6 +37,7 @@ type runOptions struct {
 	formats       string
 	kubeContext   string
 	candidate     candidateOptions
+	variants      []string
 }
 
 type targetMaker func(*manifest.Manifest, plan.Path, string) (target.Target, error)
@@ -48,6 +49,7 @@ func newRunCommand() *cobra.Command {
 	cmd.Flags().StringP("file", "f", "rehearsal.yaml", "manifest file")
 	cmd.Flags().String("out", "./rehearsal-out", "result directory")
 	cmd.Flags().StringArray("path", nil, "run only this path ID; repeat to select more")
+	cmd.Flags().StringArray("variant", nil, "run only this variant; repeat to select more")
 	cmd.Flags().Bool("fail-fast", false, "skip remaining paths after a failure")
 	cmd.Flags().Bool("keep-on-failure", false, "keep a failed target for inspection")
 	cmd.Flags().String("format", "json,html", "comma-separated reports: json,junit,html,markdown")
@@ -57,11 +59,12 @@ func newRunCommand() *cobra.Command {
 		file, _ := cmd.Flags().GetString("file")
 		out, _ := cmd.Flags().GetString("out")
 		paths, _ := cmd.Flags().GetStringArray("path")
+		variants, _ := cmd.Flags().GetStringArray("variant")
 		failFast, _ := cmd.Flags().GetBool("fail-fast")
 		keep, _ := cmd.Flags().GetBool("keep-on-failure")
 		formats, _ := cmd.Flags().GetString("format")
 		kubeContext, _ := cmd.Flags().GetString("kube-context")
-		code := runFile(cmd.Context(), file, runOptions{out: out, paths: paths, failFast: failFast, keepOnFailure: keep, formats: formats, kubeContext: kubeContext, candidate: candidateFlags(cmd)}, cmd.OutOrStdout(), cmd.ErrOrStderr(), selectedTarget)
+		code := runFile(cmd.Context(), file, runOptions{out: out, paths: paths, variants: variants, failFast: failFast, keepOnFailure: keep, formats: formats, kubeContext: kubeContext, candidate: candidateFlags(cmd)}, cmd.OutOrStdout(), cmd.ErrOrStderr(), selectedTarget)
 		if code != 0 {
 			return commandExit(code)
 		}
@@ -94,8 +97,19 @@ func composeTarget(m *manifest.Manifest, path plan.Path, dir string) (target.Tar
 		versions[version.Name] = config
 	}
 	config := m.Target.Compose
+	var variantFiles []string
+	var variantEnv map[string]string
+	for _, variant := range m.Variants {
+		if variant.Name == path.Variant {
+			if variant.Compose != nil {
+				variantFiles = variant.Compose.Files
+			}
+			variantEnv = variant.Env
+			break
+		}
+	}
 	return compose.New(execx.Real{}, compose.Config{
-		ManifestDir: dir, File: config.File, VersionEnv: config.VersionEnv, Env: config.Env, Versions: versions,
+		ManifestDir: dir, File: config.File, VersionEnv: config.VersionEnv, Env: config.Env, Versions: versions, VariantFiles: variantFiles, VariantEnv: variantEnv,
 		PathID: path.ID, InstallTimeout: runnerTimeout(m.Timeouts.Install), UpgradeTimeout: runnerTimeout(m.Timeouts.Upgrade),
 	})
 }
@@ -127,6 +141,11 @@ func runFile(ctx context.Context, file string, opts runOptions, stdout, stderr i
 		}
 	}
 	paths, err := plan.Expand(m)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 2
+	}
+	paths, err = filterVariants(paths, opts.variants)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, err)
 		return 2
@@ -195,6 +214,30 @@ func runFile(ctx context.Context, file string, opts runOptions, stdout, stderr i
 		return 3
 	}
 	return exitForPaths(pathResults, ctx.Err())
+}
+
+func filterVariants(paths []plan.Path, names []string) ([]plan.Path, error) {
+	if len(names) == 0 {
+		return paths, nil
+	}
+	available := make(map[string]bool)
+	for _, path := range paths {
+		available[path.Variant] = true
+	}
+	selected := make(map[string]bool)
+	for _, name := range names {
+		if !available[name] || name == "" {
+			return nil, fmt.Errorf("variant %q: unknown variant; use rehearse plan to list variants", name)
+		}
+		selected[name] = true
+	}
+	filtered := make([]plan.Path, 0, len(paths))
+	for _, path := range paths {
+		if selected[path.Variant] {
+			filtered = append(filtered, path)
+		}
+	}
+	return filtered, nil
 }
 
 func writeRunResult(out string, result runResult) error {

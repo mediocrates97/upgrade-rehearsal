@@ -14,10 +14,11 @@ import (
 // Path is one upgrade from a source version through Hops to a target version.
 // Hops excludes From and includes To.
 type Path struct {
-	ID   string   `json:"id"`
-	From string   `json:"from"`
-	To   string   `json:"to"`
-	Hops []string `json:"hops"`
+	ID      string   `json:"id"`
+	Variant string   `json:"variant,omitempty"`
+	From    string   `json:"from"`
+	To      string   `json:"to"`
+	Hops    []string `json:"hops"`
 }
 
 // Expand returns paths in source-version order without parsing version labels.
@@ -66,20 +67,32 @@ func Expand(m *manifest.Manifest) ([]Path, error) {
 		previous = position
 		stops = append(stops, position)
 	}
-	paths := make([]Path, 0, len(sources))
-	for _, source := range sources {
-		path := Path{ID: fmt.Sprintf("path-%d-%d", source, to), From: versions[source], To: versions[to]}
-		if m.Paths.Strategy == "stepwise" {
-			path.Hops = append(path.Hops, versions[source+1:to+1]...)
-		} else {
-			for _, stop := range stops {
-				if stop > source && stop < to {
-					path.Hops = append(path.Hops, versions[stop])
-				}
-			}
-			path.Hops = append(path.Hops, versions[to])
+	paths := make([]Path, 0, len(sources)*max(1, len(m.Variants)))
+	variants := []string{""}
+	if len(m.Variants) > 0 {
+		variants = nil
+		for _, variant := range m.Variants {
+			variants = append(variants, variant.Name)
 		}
-		paths = append(paths, path)
+	}
+	for _, variant := range variants {
+		for _, source := range sources {
+			path := Path{ID: fmt.Sprintf("path-%d-%d", source, to), Variant: variant, From: versions[source], To: versions[to]}
+			if variant != "" {
+				path.ID += "-" + variant
+			}
+			if m.Paths.Strategy == "stepwise" {
+				path.Hops = append(path.Hops, versions[source+1:to+1]...)
+			} else {
+				for _, stop := range stops {
+					if stop > source && stop < to {
+						path.Hops = append(path.Hops, versions[stop])
+					}
+				}
+				path.Hops = append(path.Hops, versions[to])
+			}
+			paths = append(paths, path)
+		}
 	}
 	return paths, nil
 }

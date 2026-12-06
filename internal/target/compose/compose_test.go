@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,6 +22,29 @@ import (
 
 func testConfig() Config {
 	return Config{ManifestDir: "/tmp/rehearsal", File: "compose.yaml", VersionEnv: "APP_VERSION", PathID: "path-0-1", InstallTimeout: time.Minute, UpgradeTimeout: 2 * time.Minute}
+}
+
+func TestVariantComposeLayersAndEnvironment(t *testing.T) {
+	fake := &execx.Fake{Responses: []execx.Response{{Result: execx.Result{}}}}
+	config := testConfig()
+	config.VariantFiles = []string{"/tmp/rehearsal/db.yaml", "/tmp/rehearsal/custom.yaml"}
+	config.Env = map[string]string{"DB_TYPE": "default"}
+	config.Versions = map[string]VersionConfig{"2": {Env: map[string]string{"DB_TYPE": "version"}}}
+	config.VariantEnv = map[string]string{"DB_TYPE": "postgres"}
+	instance, err := newWithProject(fake, config, "rehearse-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := instance.runVersion(t.Context(), "2", "config", "--services"); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"compose", "-p", "rehearse-test", "-f", "/tmp/rehearsal/compose.yaml", "-f", "/tmp/rehearsal/db.yaml", "-f", "/tmp/rehearsal/custom.yaml", "--project-directory", "/tmp/rehearsal", "config", "--services"}
+	if diff := cmp.Diff(want, fake.Calls[0].Args); diff != "" {
+		t.Errorf("args (-want +got):\n%s", diff)
+	}
+	if !slices.Contains(fake.Calls[0].Env, "DB_TYPE=postgres") {
+		t.Errorf("env = %v", fake.Calls[0].Env)
+	}
 }
 
 func TestComposeImagesUsesContainerIdentity(t *testing.T) {

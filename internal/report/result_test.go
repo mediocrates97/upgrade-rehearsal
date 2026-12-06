@@ -66,6 +66,8 @@ func TestJSONConformsToPublishedSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	result := fixedResult()
+	result.Scenario.Variants = []string{"postgres"}
+	result.Paths[0].Variant = "postgres"
 	result.Paths[0].Phases[0].Steps[0].Attempts = 3
 	result.Paths[0].Phases[0].Images = []target.Image{{Service: "db", Container: "db-1", Name: "postgres", Tag: "17", Digest: "sha256:manifest", ImageID: "sha256:id"}}
 	data, err := JSON(result)

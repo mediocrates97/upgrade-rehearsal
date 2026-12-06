@@ -62,26 +62,27 @@
       <dt>Application</dt><dd>{{.Scenario.Application}}</dd>
       <dt>Target</dt><dd>{{.Scenario.TargetType}}</dd>
       <dt>Strategy</dt><dd>{{.Scenario.Strategy}}</dd>
-      <dt>Listed versions</dt><dd>{{join .Scenario.Versions}}</dd>
+      <dt>Listed versions</dt><dd>{{join .Scenario.Versions}}</dd>{{if .Scenario.Variants}}
+      <dt>Variants</dt><dd>{{join .Scenario.Variants}}</dd>{{end}}
     </dl>
     <p class="scope">A pass covers this scenario only. It does not guarantee other versions, environments or data.</p>
   </section>
   <p class="summary">{{.Summary}}</p>
   <section aria-labelledby="matrix-heading">
-    <h2 id="matrix-heading">Upgrade path matrix</h2>
-    <div class="scroll card">
+    <h2 id="matrix-heading">Upgrade path matrix</h2>{{range .Groups}}
+    {{if .Variant}}<h3>{{.Variant}}</h3>{{end}}<div class="scroll card">
       <table class="matrix">
         <thead><tr><th scope="col">From ↓ / To →</th>{{range .Columns}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
         <tbody>{{range .Rows}}<tr><th scope="row">{{.From}}</th>{{range .Cells}}<td>{{if .Path}}<a href="#path-{{.Path.ID}}"><span class="state {{.Path.Status}}">{{.Path.Status}}</span></a>{{else}}—{{end}}</td>{{end}}</tr>{{end}}</tbody>
       </table>
-    </div>
+    </div>{{end}}
   </section>
   <section aria-labelledby="paths-heading">
     <h2 id="paths-heading">Path details</h2>
     {{range .Paths}}
     <article class="card path" id="path-{{.ID}}" aria-labelledby="heading-{{.ID}}">
       <div class="path-head"><h3 id="heading-{{.ID}}">{{.From}} → {{.To}}</h3><span class="state {{.Status}}">{{.Status}}</span></div>
-      <p class="path-meta"><strong>ID:</strong> <code>{{.ID}}</code> · <strong>Stops:</strong> {{if .Stops}}{{join .Stops}}{{else}}None{{end}}</p>
+      <p class="path-meta"><strong>ID:</strong> <code>{{.ID}}</code>{{if .Variant}} · <strong>Variant:</strong> {{.Variant}}{{end}} · <strong>Stops:</strong> {{if .Stops}}{{join .Stops}}{{else}}None{{end}}</p>
       {{if .FailurePhase}}<div class="failure"><strong>Failure:</strong> {{.FailurePhase}}{{if .FailureHop}} at hop {{.FailureHop}}{{end}}{{if .FailureStep}}, step {{.FailureStep}}{{end}}. {{.Message}}</div>{{end}}
       <div class="scroll">
         <table class="timeline">

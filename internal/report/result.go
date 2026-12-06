@@ -25,11 +25,13 @@ type Scenario struct {
 	TargetType  string   `json:"targetType"`
 	Strategy    string   `json:"strategy"`
 	Versions    []string `json:"versions"`
+	Variants    []string `json:"variants,omitempty"`
 }
 
 // Path is one planned upgrade and its recorded outcome.
 type Path struct {
 	ID              string               `json:"id"`
+	Variant         string               `json:"variant,omitempty"`
 	From            string               `json:"from"`
 	To              string               `json:"to"`
 	Stops           []string             `json:"stops"`
@@ -63,6 +65,9 @@ func New(m *manifest.Manifest, planned []plan.Path, outcomes []runner.PathResult
 	for _, version := range m.Versions {
 		result.Scenario.Versions = append(result.Scenario.Versions, clean(version.Name))
 	}
+	for _, variant := range m.Variants {
+		result.Scenario.Variants = append(result.Scenario.Variants, clean(variant.Name))
+	}
 	positions := make(map[string]int, len(planned))
 	paths := make(map[string]plan.Path, len(planned))
 	for i, path := range planned {
@@ -83,7 +88,7 @@ func New(m *manifest.Manifest, planned []plan.Path, outcomes []runner.PathResult
 				requiredStops = append(requiredStops, clean(stop))
 			}
 		}
-		result.Paths = append(result.Paths, Path{ID: outcome.ID, From: clean(outcome.From), To: clean(outcome.To), Stops: stops, RequiredStops: requiredStops, Status: outcome.Status, FailurePhase: outcome.FailurePhase, FailureHop: outcome.FailureHop, FailureStep: clean(outcome.FailureStep), Message: clean(outcome.Message), Phases: append([]runner.PhaseResult{}, outcome.Phases...), BundleDir: outcome.BundleDir, CollectionError: clean(outcome.CollectionError)})
+		result.Paths = append(result.Paths, Path{ID: outcome.ID, Variant: clean(plannedPath.Variant), From: clean(outcome.From), To: clean(outcome.To), Stops: stops, RequiredStops: requiredStops, Status: outcome.Status, FailurePhase: outcome.FailurePhase, FailureHop: outcome.FailureHop, FailureStep: clean(outcome.FailureStep), Message: clean(outcome.Message), Phases: append([]runner.PhaseResult{}, outcome.Phases...), BundleDir: outcome.BundleDir, CollectionError: clean(outcome.CollectionError)})
 	}
 	sort.SliceStable(result.Paths, func(i, j int) bool { return positions[result.Paths[i].ID] < positions[result.Paths[j].ID] })
 	return result

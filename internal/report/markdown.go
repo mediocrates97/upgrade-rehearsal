@@ -15,13 +15,21 @@ func Markdown(result Result) ([]byte, error) {
 		return nil, fmt.Errorf("reportVersion %d: expected %d", result.ReportVersion, Version)
 	}
 	var output bytes.Buffer
-	output.WriteString("| From version | To version | Required stops | Result | Date rehearsed |\n")
-	output.WriteString("|---|---|---|---|---|\n")
+	if len(result.Scenario.Variants) > 0 {
+		output.WriteString("| Variant | From version | To version | Required stops | Result | Date rehearsed |\n")
+		output.WriteString("|---|---|---|---|---|---|\n")
+	} else {
+		output.WriteString("| From version | To version | Required stops | Result | Date rehearsed |\n")
+		output.WriteString("|---|---|---|---|---|\n")
+	}
 	date := result.EndedAt.UTC().Format("2006-01-02")
 	for _, path := range result.Paths {
 		stops := "None"
 		if len(path.RequiredStops) > 0 {
 			stops = strings.Join(path.RequiredStops, " → ")
+		}
+		if len(result.Scenario.Variants) > 0 {
+			_, _ = fmt.Fprintf(&output, "| %s ", markdownCell(path.Variant))
 		}
 		_, _ = fmt.Fprintf(&output, "| %s | %s | %s | %s | %s |\n", markdownCell(path.From), markdownCell(path.To), markdownCell(stops), markdownCell(string(path.Status)), date)
 	}

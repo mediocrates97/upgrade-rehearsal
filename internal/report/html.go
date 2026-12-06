@@ -27,12 +27,17 @@ type matrixRow struct {
 	Cells []matrixCell
 }
 
+type matrixGroup struct {
+	Variant string
+	Columns []string
+	Rows    []matrixRow
+}
+
 type htmlView struct {
 	Result
 	Date    string
 	Summary string
-	Columns []string
-	Rows    []matrixRow
+	Groups  []matrixGroup
 }
 
 // HTML renders a self-contained, escaped matrix and path timeline.
@@ -41,7 +46,7 @@ func HTML(result Result) ([]byte, error) {
 		return nil, fmt.Errorf("reportVersion %d: expected %d", result.ReportVersion, Version)
 	}
 	view := htmlView{Result: result, Date: result.EndedAt.UTC().Format("2 January 2006, 15:04 UTC"), Summary: htmlSummary(result.Paths)}
-	view.Columns, view.Rows = buildMatrix(result)
+	view.Groups = buildGroups(result)
 	tmpl, err := template.New("report").Funcs(template.FuncMap{"join": func(items []string) string { return strings.Join(items, " → ") }, "duration": func(d time.Duration) string { return d.Round(time.Millisecond).String() }}).Parse(htmlSource)
 	if err != nil {
 		return nil, fmt.Errorf("parse embedded HTML report: %w", err)
@@ -61,16 +66,38 @@ func htmlSummary(paths []Path) string {
 	return fmt.Sprintf("%d paths: %d passed, %d failed, %d errors, %d skipped", len(paths), counts[runner.Passed], counts[runner.Failed], counts[runner.Error], counts[runner.Skipped])
 }
 
-func buildMatrix(result Result) ([]string, []matrixRow) {
+func buildGroups(result Result) []matrixGroup {
+	variants := result.Scenario.Variants
+	if len(variants) == 0 {
+		variants = []string{""}
+	}
+	groups := make([]matrixGroup, 0, len(variants))
+	for _, variant := range variants {
+		var paths []Path
+		for _, path := range result.Paths {
+			if path.Variant == variant {
+				paths = append(paths, path)
+			}
+		}
+		if len(paths) == 0 {
+			continue
+		}
+		columns, rows := buildMatrix(result.Scenario.Versions, paths)
+		groups = append(groups, matrixGroup{Variant: variant, Columns: columns, Rows: rows})
+	}
+	return groups
+}
+
+func buildMatrix(versions []string, selected []Path) ([]string, []matrixRow) {
 	fromSet, toSet := map[string]bool{}, map[string]bool{}
-	paths := make(map[string]*Path, len(result.Paths))
-	for i := range result.Paths {
-		path := &result.Paths[i]
+	paths := make(map[string]*Path, len(selected))
+	for i := range selected {
+		path := &selected[i]
 		fromSet[path.From], toSet[path.To] = true, true
 		paths[path.From+"\x00"+path.To] = path
 	}
-	order := make(map[string]int, len(result.Scenario.Versions))
-	for i, version := range result.Scenario.Versions {
+	order := make(map[string]int, len(versions))
+	for i, version := range versions {
 		order[version] = i
 	}
 	var from, to []string

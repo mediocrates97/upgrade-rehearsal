@@ -269,6 +269,11 @@ precedence. The manifest file is not changed.
 Each path has a stable ID based on source and target positions and a `hops`
 list of visited versions after the source, including the target. A required
 stop equal to a path's source or target does not add a duplicate hop.
+When variants are listed, the planner makes each path once per variant, in
+variant order, and appends the variant name to its ID. `--variant` on plan or
+run selects one or more names. A path's variant selects its Compose layers
+and environment. Health checks, seed steps and assertions with
+`onlyVariants` run only on matching paths.
 
 ## Docker Compose target
 
@@ -279,6 +284,7 @@ stop equal to a path's source or target does not add a duplicate hop.
   including a missing image tag, is an environment error that
   names the requested version.
 - Install and upgrade use the selected version's Compose file and environment
+  followed by the selected variant's extra files and environment overrides.
   within the same project. Both run `up -d --wait --remove-orphans`.
   Before switching files, the target compares the resolved service lists and
   runs `rm --stop --force --volumes` for retired services with the old file.
@@ -311,8 +317,8 @@ stop equal to a path's source or target does not add a duplicate hop.
 | Command | Purpose |
 |---|---|
 | `rehearse validate -f rehearsal.yaml` | Check a manifest and print every problem with its field path |
-| `rehearse plan -f rehearsal.yaml [-o text\|json] [--candidate VERSION]` | Show the paths that would run |
-| `rehearse run -f rehearsal.yaml [--candidate VERSION] [--out DIR] [--path ID] [--fail-fast] [--keep-on-failure] [--format LIST] [--kube-context NAME]` | Run the rehearsal |
+| `rehearse plan -f rehearsal.yaml [-o text\|json] [--candidate VERSION] [--variant NAME]` | Show the paths that would run |
+| `rehearse run -f rehearsal.yaml [--candidate VERSION] [--variant NAME] [--out DIR] [--path ID] [--fail-fast] [--keep-on-failure] [--format LIST] [--kube-context NAME]` | Run the rehearsal |
 | `rehearse report --from result.json --format html\|junit\|markdown` | Render a report from an earlier run |
 | `rehearse doctor [-f rehearsal.yaml] [--kube-context NAME]` | Check the selected target's tools and cluster access; without `-f`, check Compose |
 | `rehearse version` | Print version, commit, build date and Go version |
@@ -321,8 +327,9 @@ stop equal to a path's source or target does not add a duplicate hop.
 is omitted. It prints one `path: message` diagnostic per problem to standard
 error and exits with code 2 for an invalid manifest.
 `rehearse plan` has the same file default and diagnostics. Its text output is
-an aligned table with ID, FROM, TO, and HOPS columns. `-o json` emits an array
-of objects with `id`, `from`, `to`, and `hops` fields.
+an aligned table with ID, FROM, TO, and HOPS columns, plus VARIANT when
+variants exist. `-o json` emits an array of objects with `id`, `from`, `to`,
+and `hops` fields, plus an optional `variant`.
 `rehearse doctor` checks the Docker CLI, Compose plugin, and daemon separately.
 It prints each check and a remedy for failures, exiting 0 only when all three
 work and 3 otherwise.
@@ -360,11 +367,13 @@ durations in JSON are nanoseconds. The public shape is checked against
   `failed` becomes a failure, `error` an error, and `skipped` a skipped case.
   The diagnostic names the failed phase, hop and step before its message.
 - **HTML:** one self-contained file with no external assets. A from-by-to matrix with a text label in every cell, and a drill-down per path with phases, timings and the failing step.
+  For variant runs, it shows one matrix per variant.
   The scenario box states that a pass covers that scenario only. Text labels
   accompany state colours, and template escaping covers manifest and step text.
 - **Markdown:** a "supported upgrade paths" table that a project can paste into its documentation.
   It shows required stops separately from other stepwise hops, plus result
-  and rehearsal date, followed by the generating tool and scenario.
+  and rehearsal date, followed by the generating tool and scenario. A variant
+  column appears when variants are present.
 
 Every report states the scenario it covers, so a pass is not mistaken for a general guarantee.
 
