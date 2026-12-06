@@ -61,6 +61,12 @@ type Target interface {
 	Teardown(ctx context.Context) error
 }
 
+// DowntimeSource exposes when a target finished stopping the old version for
+// its latest upgrade. Targets that do not explicitly stop it omit this method.
+type DowntimeSource interface {
+	DowntimeStarted() time.Time
+}
+
 // Forward is a temporary localhost route to one target service port.
 type Forward struct {
 	Address string

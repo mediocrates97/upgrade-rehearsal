@@ -41,6 +41,7 @@ type PhaseResult struct {
 	History    bool           `json:"history,omitempty"`
 	Status     Status         `json:"status"`
 	Duration   time.Duration  `json:"duration"`
+	Downtime   *time.Duration `json:"downtime,omitempty"`
 	Message    string         `json:"message,omitempty"`
 	Steps      []step.Outcome `json:"steps,omitempty"`
 	Images     []target.Image `json:"images,omitempty"`
@@ -116,6 +117,7 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 		healthGate = step.RunHealth
 	}
 	failed := false
+	var downtimeStart time.Time
 	for i := range phases[:len(phases)-1] {
 		phase := &phases[i]
 		if failed {
@@ -132,7 +134,11 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 			if phase.Name == "install" {
 				err = instance.Install(stageCtx, phase.Version)
 			} else {
+				downtimeStart = time.Time{}
 				err = instance.Upgrade(stageCtx, phase.Version)
+				if source, ok := instance.(target.DowntimeSource); ok {
+					downtimeStart = source.DowntimeStarted()
+				}
 			}
 			phase.Status, phase.Message = classify(err, stageCtx.Err())
 			stageCancel()
@@ -142,6 +148,11 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 			health.Checks = variantSteps(health.Checks, path.Variant)
 			phase.Steps, err = healthGate(pathCtx, health, env)
 			phase.Status, phase.Message = classifySteps(phase.Steps, err)
+			if phase.Status == Passed && !downtimeStart.IsZero() {
+				elapsed := time.Since(downtimeStart)
+				phase.Downtime = &elapsed
+				downtimeStart = time.Time{}
+			}
 		case "seed", "beforeUpgrade", "afterUpgrade", "assertions":
 			phase.Steps, err = runSteps(pathCtx, phase.Name, phase.Version, phase.Hop == 0, config.Manifest, path.Variant, stepFactory, env)
 			phase.Status, phase.Message = classifySteps(phase.Steps, err)

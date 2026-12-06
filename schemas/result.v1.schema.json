@@ -60,6 +60,7 @@
         "history": {"type": "boolean"},
         "status": {"$ref": "#/$defs/state"},
         "duration": {"type": "integer"},
+        "downtime": {"type": "integer", "minimum": 0},
         "message": {"type": "string"},
         "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}},
         "images": {"type": "array", "items": {"$ref": "#/$defs/image"}},

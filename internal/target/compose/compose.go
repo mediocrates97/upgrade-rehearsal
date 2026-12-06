@@ -47,6 +47,7 @@ type Compose struct {
 	config      Config
 	project     string
 	lastVersion string
+	stoppedAt   time.Time
 	started     []string
 }
 
@@ -105,11 +106,17 @@ func (c *Compose) ProjectName() string { return c.project }
 
 // Install pulls the version's image, then starts and waits for services.
 func (c *Compose) Install(ctx context.Context, version string) error {
+	c.stoppedAt = time.Time{}
 	return c.deploy(ctx, version, c.config.InstallTimeout, "install")
 }
 
+// DowntimeStarted returns when the previous Compose deployment stopped for
+// the latest upgrade, or zero if the stop has not completed.
+func (c *Compose) DowntimeStarted() time.Time { return c.stoppedAt }
+
 // Upgrade pulls the new image, then recreates changed services with volumes intact.
 func (c *Compose) Upgrade(ctx context.Context, version string) error {
+	c.stoppedAt = time.Time{}
 	return c.deploy(ctx, version, c.config.UpgradeTimeout, "upgrade")
 }
 
@@ -120,6 +127,12 @@ func (c *Compose) deploy(ctx context.Context, version string, timeout time.Durat
 	defer cancel()
 	if _, err := c.run(ctx, "pull", "--policy", "missing"); err != nil {
 		return &target.Failure{Kind: target.EnvironmentFailure, Operation: operation + " image pull", Err: fmt.Errorf("version %q: %w", version, err)}
+	}
+	if previous != "" {
+		if _, err := c.runVersion(ctx, previous, "stop"); err != nil {
+			return &target.Failure{Kind: target.EnvironmentFailure, Operation: operation + " stop", Err: err}
+		}
+		c.stoppedAt = time.Now()
 	}
 	if previous != "" && (c.file(previous) != c.file(version) || !maps.Equal(c.config.Versions[previous].Env, c.config.Versions[version].Env)) {
 		if err := c.removeRetiredServices(ctx, previous, version); err != nil {

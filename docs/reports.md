@@ -31,6 +31,12 @@ clear error. JSON durations are nanoseconds. Step outcomes can include
 tested; dates are shown in UTC, and a passing path is not a guarantee for
 other environments or data.
 
+The Markdown upgrade-path table includes downtime for each measured hop.
+The HTML path timeline shows it beside the health phase. It is measured on
+the run's data set and machine, from completion of the old Compose stop to
+the new health gate passing. `n/a` means the interval was unavailable, such
+as a failed health gate or a Helm upgrade without an explicit stop event.
+
 Install and upgrade phases include `images` when the target observes running
 or previously started containers. Entries record the Compose service or Helm
 pod, the container, the image name and tag, its runtime `imageID`, and the
