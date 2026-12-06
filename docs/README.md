@@ -15,6 +15,7 @@ Start with the [five-minute demo](quickstart.md), then use the references for yo
 
 - [Upgrade paths](concepts/paths.md): direct, stepwise and required stops.
 - [Comparison with related tools](comparison.md): when to choose an environment matrix, migration tool, custom harness or version-path rehearsal.
+- [Request an upgrade rehearsal](rehearse-my-project.md) for a project you maintain.
 - [Proof-phase evidence and findings index](findings/README.md) summarize the verified matrices and their limits.
 - [Public report publishing](findings/publication.md) explains how workflow artifacts become public pages.
 - [Real-world findings](findings/2026-12.md): rehearsals of Gitea, Miniflux and Listmonk, including limits.
