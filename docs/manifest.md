@@ -88,6 +88,9 @@ target:
 Seed steps, health checks and assertions can use `onlyVariants: [postgres]`.
 The named variants must exist, and the list must not be empty. Steps without
 this field run for every variant. Hooks remain common to every variant.
+`plan` and `run` expand each source path once per variant; IDs end in the
+variant name. Repeat `--variant NAME` to select variants. HTML reports show
+one matrix per variant, while Markdown and `result.json` label each path.
 
 To rehearse an unreleased image or chart version, append it at invocation
 time with `rehearse plan --candidate nightly` or `rehearse run --candidate

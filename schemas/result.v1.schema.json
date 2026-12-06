@@ -18,7 +18,8 @@
         "application": {"type": "string"},
         "targetType": {"type": "string"},
         "strategy": {"type": "string"},
-        "versions": {"type": "array", "items": {"type": "string"}}
+        "versions": {"type": "array", "items": {"type": "string"}},
+        "variants": {"type": "array", "items": {"type": "string"}}
       }
     },
     "paths": {"type": "array", "items": {"$ref": "#/$defs/path"}}
@@ -69,6 +70,7 @@
       "required": ["id", "from", "to", "stops", "requiredStops", "state", "phases"],
       "properties": {
         "id": {"type": "string"},
+        "variant": {"type": "string"},
         "from": {"type": "string"},
         "to": {"type": "string"},
         "stops": {"type": "array", "items": {"type": "string"}},

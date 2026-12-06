@@ -137,10 +137,12 @@ func Run(ctx context.Context, path plan.Path, config Config) PathResult {
 			stageCancel()
 			collectImages(pathCtx, instance, phase)
 		case "health":
-			phase.Steps, err = healthGate(pathCtx, config.Manifest.Health, env)
+			health := config.Manifest.Health
+			health.Checks = variantSteps(health.Checks, path.Variant)
+			phase.Steps, err = healthGate(pathCtx, health, env)
 			phase.Status, phase.Message = classifySteps(phase.Steps, err)
 		case "seed", "beforeUpgrade", "afterUpgrade", "assertions":
-			phase.Steps, err = runSteps(pathCtx, phase.Name, config.Manifest, stepFactory, env)
+			phase.Steps, err = runSteps(pathCtx, phase.Name, config.Manifest, path.Variant, stepFactory, env)
 			phase.Status, phase.Message = classifySteps(phase.Steps, err)
 		}
 		if pathCtx.Err() != nil {
@@ -282,7 +284,7 @@ func classifySteps(outcomes []step.Outcome, err error) (Status, string) {
 	return Status(last.Status), last.Message
 }
 
-func runSteps(ctx context.Context, phase string, m *manifest.Manifest, factory func(manifest.Step) (step.Step, error), env step.Env) ([]step.Outcome, error) {
+func runSteps(ctx context.Context, phase string, m *manifest.Manifest, variant string, factory func(manifest.Step) (step.Step, error), env step.Env) ([]step.Outcome, error) {
 	var specs []manifest.Step
 	switch phase {
 	case "seed":
@@ -294,6 +296,7 @@ func runSteps(ctx context.Context, phase string, m *manifest.Manifest, factory f
 	case "assertions":
 		specs = m.Assertions
 	}
+	specs = variantSteps(specs, variant)
 	steps := make([]step.Step, 0, len(specs))
 	for i, spec := range specs {
 		item, err := factory(spec)
@@ -303,4 +306,14 @@ func runSteps(ctx context.Context, phase string, m *manifest.Manifest, factory f
 		steps = append(steps, item)
 	}
 	return step.RunAll(ctx, steps, env), nil
+}
+
+func variantSteps(specs []manifest.Step, variant string) []manifest.Step {
+	var selected []manifest.Step
+	for _, spec := range specs {
+		if len(spec.OnlyVariants) == 0 || slices.Contains(spec.OnlyVariants, variant) {
+			selected = append(selected, spec)
+		}
+	}
+	return selected
 }

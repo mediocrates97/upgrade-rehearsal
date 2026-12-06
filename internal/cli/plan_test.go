@@ -85,3 +85,18 @@ func TestPlanDefaultFile(t *testing.T) {
 		t.Errorf("code = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
 	}
 }
+
+func TestPlanVariantFilter(t *testing.T) {
+	file := "../manifest/testdata/valid/variants.yaml"
+	var stdout, stderr bytes.Buffer
+	code := Run(t.Context(), []string{"plan", "-f", file, "--variant", "postgres", "-o", "json"}, &stdout, &stderr)
+	if code != 0 || !bytes.Contains(stdout.Bytes(), []byte(`"variant": "postgres"`)) || bytes.Contains(stdout.Bytes(), []byte(`"variant": "sqlite"`)) {
+		t.Errorf("code = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
+	}
+	stdout.Reset()
+	stderr.Reset()
+	code = Run(t.Context(), []string{"plan", "-f", file, "--variant", "absent"}, &stdout, &stderr)
+	if code != 2 || !bytes.Contains(stderr.Bytes(), []byte("unknown variant")) {
+		t.Errorf("unknown variant code = %d, stderr = %q", code, stderr.String())
+	}
+}

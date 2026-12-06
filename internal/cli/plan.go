@@ -20,6 +20,7 @@ func newPlanCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "plan", Short: "Show upgrade paths", Args: cobra.NoArgs}
 	cmd.Flags().StringP("file", "f", "rehearsal.yaml", "manifest file")
 	cmd.Flags().StringP("output", "o", "text", "output format: text or json")
+	cmd.Flags().StringArray("variant", nil, "show only this variant; repeat to select more")
 	addCandidateFlags(cmd)
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		path, err := cmd.Flags().GetString("file")
@@ -33,7 +34,8 @@ func newPlanCommand() *cobra.Command {
 		if format != "text" && format != "json" {
 			return fmt.Errorf("output format %q: choose text or json", format)
 		}
-		code := planFileCandidate(cmd.Context(), path, format, candidateFlags(cmd), cmd.OutOrStdout(), cmd.ErrOrStderr())
+		variants, _ := cmd.Flags().GetStringArray("variant")
+		code := planFileCandidateVariants(cmd.Context(), path, format, candidateFlags(cmd), variants, cmd.OutOrStdout(), cmd.ErrOrStderr())
 		if code != 0 {
 			return commandExit(code)
 		}
@@ -47,6 +49,10 @@ func planFile(ctx context.Context, path, format string, stdout, stderr io.Writer
 }
 
 func planFileCandidate(ctx context.Context, path, format string, candidate candidateOptions, stdout, stderr io.Writer) int {
+	return planFileCandidateVariants(ctx, path, format, candidate, nil, stdout, stderr)
+}
+
+func planFileCandidateVariants(ctx context.Context, path, format string, candidate candidateOptions, variants []string, stdout, stderr io.Writer) int {
 	m, code := validatedManifestCandidate(ctx, path, candidate, stderr)
 	if code != 0 {
 		return code
@@ -58,6 +64,11 @@ func planFileCandidate(ctx context.Context, path, format string, candidate candi
 		}
 		return 2
 	}
+	paths, err = filterVariants(paths, variants)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 2
+	}
 	if format == "json" {
 		encoder := json.NewEncoder(stdout)
 		encoder.SetIndent("", "  ")
@@ -67,11 +78,19 @@ func planFileCandidate(ctx context.Context, path, format string, candidate candi
 		return 0
 	}
 	writer := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
-	if _, err := fmt.Fprintln(writer, "ID\tFROM\tTO\tHOPS"); err != nil {
+	if len(m.Variants) > 0 {
+		if _, err := fmt.Fprintln(writer, "ID\tVARIANT\tFROM\tTO\tHOPS"); err != nil {
+			return 3
+		}
+	} else if _, err := fmt.Fprintln(writer, "ID\tFROM\tTO\tHOPS"); err != nil {
 		return 3
 	}
 	for _, path := range paths {
-		if _, err := fmt.Fprintf(writer, "%s\t%s\t%s\t%s\n", path.ID, path.From, path.To, strings.Join(path.Hops, " -> ")); err != nil {
+		line := fmt.Sprintf("%s\t%s\t%s\t%s\n", path.ID, path.From, path.To, strings.Join(path.Hops, " -> "))
+		if len(m.Variants) > 0 {
+			line = fmt.Sprintf("%s\t%s\t%s\t%s\t%s\n", path.ID, path.Variant, path.From, path.To, strings.Join(path.Hops, " -> "))
+		}
+		if _, err := io.WriteString(writer, line); err != nil {
 			return 3
 		}
 	}

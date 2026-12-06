@@ -28,6 +28,8 @@ type Config struct {
 	VersionEnv     string
 	Env            map[string]string
 	Versions       map[string]VersionConfig
+	VariantFiles   []string
+	VariantEnv     map[string]string
 	PathID         string
 	InstallTimeout time.Duration
 	UpgradeTimeout time.Duration
@@ -207,7 +209,11 @@ func (c *Compose) run(ctx context.Context, action ...string) (execx.Result, erro
 }
 
 func (c *Compose) runVersion(ctx context.Context, version string, action ...string) (execx.Result, error) {
-	args := []string{"compose", "-p", c.project, "-f", c.file(version), "--project-directory", c.config.ManifestDir}
+	args := []string{"compose", "-p", c.project, "-f", c.file(version)}
+	for _, file := range c.config.VariantFiles {
+		args = append(args, "-f", file)
+	}
+	args = append(args, "--project-directory", c.config.ManifestDir)
 	args = append(args, action...)
 	command := execx.Cmd{Program: "docker", Args: args, Dir: c.config.ManifestDir, Env: c.environment(version)}
 	result, err := c.runner.Run(ctx, command)
@@ -236,9 +242,10 @@ func (c *Compose) file(version string) string {
 }
 
 func (c *Compose) environment(version string) []string {
-	values := make(map[string]string, len(c.config.Env)+len(c.config.Versions[version].Env)+1)
+	values := make(map[string]string, len(c.config.Env)+len(c.config.Versions[version].Env)+len(c.config.VariantEnv)+1)
 	maps.Copy(values, c.config.Env)
 	maps.Copy(values, c.config.Versions[version].Env)
+	maps.Copy(values, c.config.VariantEnv)
 	if version != "" {
 		values[c.config.VersionEnv] = version
 	}
