@@ -35,7 +35,8 @@ DATASETS = {
     ("real-world", "listmonk"): "One SQL-seeded public mailing list in PostgreSQL.",
     ("wide-range", "gitea"): (
         "An organisation, two repositories with commits, issues, comments, labels, "
-        "a pull request, a release attachment, a webhook and an SSH key in SQLite."
+        "a pull request, a release attachment, a webhook and an SSH key, seeded "
+        "at 1.26.4 and carried across SQLite, PostgreSQL and MariaDB paths."
     ),
     ("wide-range", "miniflux"): (
         "Two local RSS feeds and 12 entries, read and starred states, two categories, "
@@ -132,6 +133,19 @@ def prepare_report(report, suite, app, variant, directory):
     return counts, sorted(images)
 
 
+def gitea_backend_summary(report):
+    """Show reviewed Gitea path counts for each database backend."""
+    rows = []
+    for backend in ("sqlite", "postgres", "mariadb"):
+        counts = Counter(path["state"] for path in report["paths"]
+                         if path.get("variant") == backend)
+        if sum(counts.values()) != 7:
+            raise ValueError(f"Gitea {backend}: expected 7 paths")
+        rows.append(f"{backend}: {counts['passed']} passed, {counts['failed']} failed, "
+                    f"{counts['error']} errors, {counts['skipped']} skipped")
+    return "<p>Database matrix: " + "; ".join(rows) + ".</p>"
+
+
 def layout(suite, event):
     """List the reviewed inputs expected for this workflow."""
     if suite == "real-world":
@@ -170,6 +184,8 @@ def render(sources, destination, executable):
                         expected = json.loads((directory.parent / "expected.json").read_text())
                         verify_replay(directory, expected, variant)
                     counts, images = prepare_report(report, suite, app, variant, directory)
+                    backend_summary = (gitea_backend_summary(report)
+                                       if suite == "wide-range" and app == "gitea" else "")
                     timestamp = re.sub(r"\.\d+", "", report["startedAt"]).replace("Z", "+00:00")
                     date = datetime.fromisoformat(timestamp).astimezone(timezone.utc).date().isoformat()
                     dataset = DATASETS.get((suite, app), DATASETS.get(("known-answers", app)))
@@ -209,7 +225,7 @@ def render(sources, destination, executable):
                     panel = (
                         f'<section class="card"><h2>{escape(title)}</h2>'
                         f'<p>{dataset}</p><p>{date} UTC · {links}</p><p>{SCOPE}</p>'
-                        f'{rule}{attempts}{details}<p><a href="index.html">All rehearsals</a></p></section>'
+                        f'{rule}{attempts}{backend_summary}{details}<p><a href="index.html">All rehearsals</a></p></section>'
                     )
                     public_json.write_text(json.dumps(report))
                     html = subprocess.check_output(
@@ -228,7 +244,7 @@ def render(sources, destination, executable):
                     rows.append(
                         f'<tr><th scope="row"><a href="{filename}">{escape(title)}</a></th>'
                         f'<td>{escape(versions)}</td><td>{dataset}<br>{links}</td>'
-                        f'<td>{date}</td>{cells}<td>{rule}{attempts}{details}</td></tr>'
+                        f'<td>{date}</td>{cells}<td>{rule}{attempts}{backend_summary}{details}</td></tr>'
                     )
     (destination / "index.html").write_text(f"""<!doctype html>
 <html lang="en">
@@ -248,8 +264,9 @@ thead {{ background: #eaf0f5; }} a {{ color: #124e83; }} code {{ overflow-wrap: 
 <p>{SCOPE}</p>
 <p><a href="{REPOSITORY}/blob/main/docs/rehearse-my-project.md">Request an upgrade rehearsal</a></p>
 <p>The proof phase reproduced two documented upgrade requirements. Historical bug replays show the affected and corrected releases separately.</p>
-<p>The matrices use the latest completed scheduled runs when available.
-Manual runs are labelled in the table. Known-answer results use a paired run.</p>
+<p>The wide-range matrix uses its latest completed scheduled or manual run.
+Other matrices prefer scheduled runs when available. Manual runs are labelled
+in the table. Known-answer results use a paired run.</p>
 <div class="scroll"><table>
 <thead><tr><th>Application and matrix</th><th>Versions</th><th>Dataset and sources</th><th>Date (UTC)</th>
 <th>Passed</th><th>Failed</th><th>Errored</th><th>Skipped</th><th>Evidence</th></tr></thead>

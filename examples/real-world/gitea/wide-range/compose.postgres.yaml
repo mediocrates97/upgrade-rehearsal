@@ -1,0 +1,26 @@
+# Adapted from the official Gitea Docker PostgreSQL example.
+services:
+  gitea:
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      GITEA__database__DB_TYPE: postgres
+      GITEA__database__HOST: db:5432
+      GITEA__database__NAME: gitea
+      GITEA__database__USER: gitea
+      GITEA__database__PASSWD: ${REHEARSAL_DB_PASSWORD:?source scripts/known-answer-env.sh}
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: gitea
+      POSTGRES_DB: gitea
+      POSTGRES_PASSWORD: ${REHEARSAL_DB_PASSWORD:?source scripts/known-answer-env.sh}
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, gitea]
+      interval: 2s
+      timeout: 2s
+      retries: 40
+    volumes:
+      - db-data:/var/lib/postgresql/data
+volumes:
+  db-data:

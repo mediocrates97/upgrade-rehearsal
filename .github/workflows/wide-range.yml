@@ -12,7 +12,7 @@ jobs:
   rehearse:
     name: ${{ matrix.application }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -41,6 +41,22 @@ jobs:
             bin/rehearse run -f "$root/$strategy.yaml" --out "$out" \
               --format json,html,junit,markdown || exit_code=$?
             printf '%s\n' "$exit_code" > "$out/exit-code.txt"
+            if [[ "$APPLICATION" == gitea ]]; then
+              python3 - "$out/result.json" "$strategy" <<'PY'
+          import collections
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              paths = json.load(stream)["paths"]
+          for backend in ("sqlite", "postgres", "mariadb"):
+              states = collections.Counter(path["state"] for path in paths
+                                           if path.get("variant") == backend)
+              if sum(states.values()) != 7:
+                  sys.exit(f"{sys.argv[2]} {backend}: expected 7 paths, got {sum(states.values())}")
+              print(f"{sys.argv[2]} {backend}: {dict(states)}")
+          PY
+            fi
             if (( exit_code != 0 )); then failure=1; fi
           done
           exit "$failure"

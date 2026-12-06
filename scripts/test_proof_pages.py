@@ -5,10 +5,20 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from proof_pages import classify, prepare_report
+from proof_pages import classify, prepare_report, gitea_backend_summary
 
 
 class ProofPagesTest(unittest.TestCase):
+    def test_gitea_backend_counts(self):
+        report = {"paths": [{"variant": backend, "state": "passed"}
+                            for backend in ("sqlite", "postgres", "mariadb")
+                            for _ in range(7)]}
+        summary = gitea_backend_summary(report)
+        self.assertIn("postgres: 7 passed", summary)
+        report["paths"].pop()
+        with self.assertRaisesRegex(ValueError, "expected 7 paths"):
+            gitea_backend_summary(report)
+
     def test_require_application_guard_for_documented_classification(self):
         path = dict(id="path-0-2", state="failed", failedPhase="upgrade",
                     failedHop=1, **{"from": "32.0.15", "to": "34.0.6"})
