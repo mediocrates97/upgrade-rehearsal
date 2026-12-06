@@ -15,6 +15,7 @@ independent: set `version` explicitly when pinning the action source.
 | --- | --- | --- |
 | `version` | `latest` | Release tag for the CLI binary. |
 | `manifest` | `rehearsal.yaml` | Manifest relative to `working-directory`. |
+| `candidate` | empty | Append an unreleased version as the target. |
 | `working-directory` | `.` | Directory relative to the checkout. |
 | `formats` | `json,html,junit` | Comma-separated output formats. |
 | `out` | `rehearsal-out` | Output directory relative to `working-directory`. |
@@ -31,3 +32,8 @@ The action fails when `rehearse run` returns a nonzero status. The artifact
 upload still runs after a failed rehearsal. A failure before the CLI starts,
 such as a download or checksum error, also fails the action and may leave
 the result outputs empty.
+
+For a pull request image tagged with its commit SHA, set `candidate` to that
+tag. The candidate inherits the last manifest version's Compose configuration.
+Use `args` for `--candidate-compose-file` or repeated `--candidate-env` values
+when the build needs different deployment settings.

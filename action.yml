@@ -8,6 +8,9 @@ inputs:
   manifest:
     description: Manifest path relative to the working directory
     default: rehearsal.yaml
+  candidate:
+    description: Unreleased version to append as the target
+    default: ''
   working-directory:
     description: Directory containing the manifest
     default: .
@@ -74,6 +77,7 @@ runs:
         ACTION_FORMATS: ${{ inputs.formats }}
         ACTION_OUT: ${{ inputs.out }}
         ACTION_ARGS: ${{ inputs.args }}
+        ACTION_CANDIDATE: ${{ inputs.candidate }}
       run: python3 "$ACTION_PATH/scripts/action_run.py"
     - name: Upload rehearsal output
       if: ${{ always() && inputs.upload-artifact == 'true' }}

@@ -36,6 +36,7 @@ type runOptions struct {
 	keepOnFailure bool
 	formats       string
 	kubeContext   string
+	candidate     candidateOptions
 }
 
 type targetMaker func(*manifest.Manifest, plan.Path, string) (target.Target, error)
@@ -51,6 +52,7 @@ func newRunCommand() *cobra.Command {
 	cmd.Flags().Bool("keep-on-failure", false, "keep a failed target for inspection")
 	cmd.Flags().String("format", "json,html", "comma-separated reports: json,junit,html,markdown")
 	cmd.Flags().String("kube-context", "", "explicit Kubernetes context for a Helm target")
+	addCandidateFlags(cmd)
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		file, _ := cmd.Flags().GetString("file")
 		out, _ := cmd.Flags().GetString("out")
@@ -59,7 +61,7 @@ func newRunCommand() *cobra.Command {
 		keep, _ := cmd.Flags().GetBool("keep-on-failure")
 		formats, _ := cmd.Flags().GetString("format")
 		kubeContext, _ := cmd.Flags().GetString("kube-context")
-		code := runFile(cmd.Context(), file, runOptions{out: out, paths: paths, failFast: failFast, keepOnFailure: keep, formats: formats, kubeContext: kubeContext}, cmd.OutOrStdout(), cmd.ErrOrStderr(), selectedTarget)
+		code := runFile(cmd.Context(), file, runOptions{out: out, paths: paths, failFast: failFast, keepOnFailure: keep, formats: formats, kubeContext: kubeContext, candidate: candidateFlags(cmd)}, cmd.OutOrStdout(), cmd.ErrOrStderr(), selectedTarget)
 		if code != 0 {
 			return commandExit(code)
 		}
@@ -111,7 +113,7 @@ func runFile(ctx context.Context, file string, opts runOptions, stdout, stderr i
 		_, _ = fmt.Fprintln(stderr, err)
 		return 2
 	}
-	m, code := validatedManifest(ctx, file, stderr)
+	m, code := validatedManifestCandidate(ctx, file, opts.candidate, stderr)
 	if code != 0 {
 		return code
 	}

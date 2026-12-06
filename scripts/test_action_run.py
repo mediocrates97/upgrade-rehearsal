@@ -24,6 +24,11 @@ class ActionRunTest(unittest.TestCase):
                             ["passed", "failed", "error", "skipped", "passed"]]}
         self.assertEqual(counts(result), {"passed": 2, "failed": 1, "errored": 1})
 
+    def test_candidate_is_a_separate_argument(self):
+        argv = command("/bin/rehearse", "rehearsal.yaml", "/tmp/out", "json",
+                       "", "nightly build")
+        self.assertEqual(argv[-2:], ["--candidate", "nightly build"])
+
     def test_failed_rehearsal_keeps_exit_code_and_publishes_result(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
