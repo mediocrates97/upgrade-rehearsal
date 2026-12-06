@@ -1,0 +1,47 @@
+{
+  "platform": "linux/arm64",
+  "affected": {
+    "from": "1.20.5",
+    "to": "1.21.0",
+    "state": "error",
+    "exitCode": 3,
+    "startedAt": "2026-12-06T16:58:19.740519Z",
+    "images": [
+      {
+        "name": "gitea/gitea",
+        "tag": "1.20.5",
+        "digest": "sha256:c101093290a32b4f4036618b1dd49b48e8f5b3d457daebec670d69f8cc0a96e6"
+      },
+      {
+        "name": "gitea/gitea",
+        "tag": "1.21.0",
+        "digest": "sha256:54dc2aeb69f37251ef9e6674e9c92c1893e0350cbefa3b0628b5dea4fdfae9da"
+      }
+    ],
+    "phase": "health",
+    "hop": 1,
+    "step": "Gitea serves after migration 263",
+    "migrationStep": "Migration[263]: Add git_size and lfs_size columns to repository table",
+    "matchingError": "migration[263]: Add git_size and lfs_size columns to repository table failed: NOT NULL constraint failed: repository.git_size"
+  },
+  "fixed": {
+    "from": "1.20.5",
+    "to": "1.21.2",
+    "state": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-12-06T16:58:03.77316Z",
+    "images": [
+      {
+        "name": "gitea/gitea",
+        "tag": "1.20.5",
+        "digest": "sha256:c101093290a32b4f4036618b1dd49b48e8f5b3d457daebec670d69f8cc0a96e6"
+      },
+      {
+        "name": "gitea/gitea",
+        "tag": "1.21.2",
+        "digest": "sha256:18e877f13157606c38619437fa09018db89d240c5cf98061965ebfa84c1fa3ee"
+      }
+    ]
+  },
+  "classification": "reproduced"
+}
