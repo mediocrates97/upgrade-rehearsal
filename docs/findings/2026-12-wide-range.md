@@ -1,5 +1,38 @@
 # Wide-range upgrade rehearsals, December 2026
 
+## Gitea database matrix, Segment 21
+
+The expanded Gitea fixture runs seven starting versions by three database
+backends, with direct and stepwise strategies. Each path installs and seeds
+synthetic data at 1.26.4, carries it through history hops to its selected
+starting version, and then rehearses the upgrade to 28.4.0. SQLite uses the
+original named data volume; PostgreSQL 17 and MariaDB 11.4 use separate named
+database volumes. API objects, Git commits, the attachment hash, database
+repository counts and Gitea doctor checks are verified. The fixture does not
+exercise database engine migrations or production-scale data.
+
+The local run used Docker Desktop 29.10.1 on Linux ARM64. The separate
+[GitHub Actions run](https://github.com/mediocrates97/upgrade-rehearsal/actions/runs/47687572588)
+uses Linux AMD64. A path passes only when its final
+assertions pass; a history failure is an error rather than an upgrade finding.
+See the [matrix fixture](../../examples/real-world/gitea/wide-range/README.md)
+and the [public direct](https://mediocrates97.github.io/upgrade-rehearsal/wide-range-gitea-direct.html)
+and [stepwise](https://mediocrates97.github.io/upgrade-rehearsal/wide-range-gitea-stepwise.html)
+reports for per-path details and image digests. Downtime in those reports was
+measured on each runner and this synthetic data set; it is not a production
+availability estimate.
+
+| Backend | Local direct | Local stepwise | Actions direct | Actions stepwise |
+| --- | ---: | ---: | ---: | ---: |
+| SQLite | 7 passed | 7 passed | 7 passed | 7 passed |
+| PostgreSQL | 7 passed | 7 passed | 7 passed | 7 passed |
+| MariaDB | 7 passed | 7 passed | 7 passed | 7 passed |
+
+All 42 local and 42 Actions path executions passed. There were zero
+non-passing paths to classify and no suspected application defects.
+
+## Earlier proof snapshot
+
 We ran the same seed and assertions on every selected starting release, then compared direct and stepwise upgrades to the target. A path starts with a fresh install and keeps that project's data through every hop. The weekly smoke scenarios remain separate from these larger matrices.
 
 | Platform | Paths | Passed | Failed | Errored | Skipped |
