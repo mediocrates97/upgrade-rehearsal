@@ -1,0 +1,47 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: authentik-migration-order
+versions:
+  - "2026.5.6"
+  - "2026.5.7"
+  - name: "2026.8.3"
+    env:
+      AUTHENTIK_WEB__BASE_URL: http://127.0.0.1:18172
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  from:
+    versions: ["2026.5.6"]
+  to: "2026.8.3"
+  strategy: direct
+  requiredStops: ["2026.5.7"]
+health:
+  timeout: 3m
+  checks:
+    - name: worker and server accept authenticated API calls
+      exec:
+        command: [python3, fixture.py, ready]
+seed:
+  - name: create synthetic users, groups and applications
+    exec:
+      command: [python3, fixture.py, seed]
+hooks:
+  beforeUpgrade:
+    - name: capture the original API state
+      exec:
+        command: [python3, fixture.py, save]
+assertions:
+  - name: compare users, memberships, groups and application fields
+    exec:
+      command: [python3, fixture.py, compare]
+  - name: confirm the running target release
+    exec:
+      command: [python3, fixture.py, version, "2026.8.3"]
+timeouts:
+  install: 5m
+  upgrade: 5m
+  path: 18m
