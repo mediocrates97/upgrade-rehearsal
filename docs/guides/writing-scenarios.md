@@ -77,7 +77,8 @@ the upgrade and compare them afterward. Put the baseline in the scenario's
 working directory, reset it for each path, and remove only fields that are
 expected to change. Use `hooks.beforeUpgrade` to capture the baseline once,
 then use `assertions` to compare it. The [step reference](../manifest.md#steps) lists
-HTTP, exec, and SQL options.
+HTTP, exec, and SQL options. See the
+[complete data comparison example](comparing-data.md) for a manifest and script.
 
 If a migration continues after the API responds, add an `afterUpgrade` hook
 with `retry` that checks migration completion. Set its timeout from observed
