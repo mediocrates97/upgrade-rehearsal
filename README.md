@@ -78,6 +78,8 @@ For every path, `rehearse run` then:
 
 You can get an HTML matrix, a JUnit file for CI, a JSON result, and a "supported upgrade paths" table you can paste into your own documentation. When a path fails, a bundle holds the logs and names the step.
 
+See [how a rehearsal works](docs/concepts/overview.md) for the terms in the plan and reports.
+
 It handles:
 
 - Docker Compose applications and Helm charts

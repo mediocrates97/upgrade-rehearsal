@@ -14,6 +14,7 @@ Find the guide or reference you need to install, run, and interpret Upgrade Rehe
 - [Writing scenarios](guides/writing-scenarios.md): choose data, paths, and checks for an application.
 - [Changing Compose files](guides/changing-compose-files.md): handle release-specific deployment settings.
 - [Upgrade paths](concepts/paths.md): choose direct, stepwise, or required-stop paths.
+- [How a rehearsal works](concepts/overview.md): understand versions, phases, steps, and results.
 - [Docker Compose](targets/compose.md): set up and clean up isolated Compose rehearsals.
 - [Helm](targets/helm.md): select a cluster context and rehearse charts safely.
 - [GitHub Actions](ci/github-actions.md): run rehearsals in a workflow.
