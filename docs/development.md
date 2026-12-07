@@ -76,6 +76,19 @@ bin/rehearse run -f test/e2e/testdata/versioned-compose/rehearsal.yaml \
 
 The path passes when both definitions retain the expected seed data.
 
+## Helm integration fixture
+
+The Helm integration test creates a disposable kind cluster, loads the demo
+images, rehearses the chart, and deletes the cluster. With Docker, kind,
+Helm, and kubectl installed, run:
+
+```sh
+make test-helm-integration
+```
+
+The user-facing [Helm guide](targets/helm.md) uses a chart supplied by the
+reader instead of this repository fixture.
+
 ## Adding a dependency
 
 Prefer the standard library. The approved choices are Cobra, one maintained YAML library, and `go-cmp` for tests. Add an ADR in the same pull request for a dependency outside that set. Use `go get` for the version you need, run `make tidy` and `make verify`, and commit both `go.mod` and `go.sum`. Explain the need and licensing in the pull request.

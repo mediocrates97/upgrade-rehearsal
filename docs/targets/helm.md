@@ -1,157 +1,116 @@
 # Helm target
 
-Rehearse chart upgrades in a new Kubernetes namespace for each path. The Helm
-target works with
-a local chart, a chart from a repository, or an OCI chart. The
-[demo chart](../../examples/demo-app/chart/) and its
-[manifest](../../examples/demo-app/helm-rehearsal.yaml) are runnable examples.
+Rehearse your chart's upgrade paths in isolated Kubernetes namespaces. You
+need an [installed `rehearse` binary](../install.md), `helm`, `kubectl`, a
+reachable cluster, a chart, and images the cluster can pull. Choose a named
+Kubernetes context before running anything.
 
-## Prerequisites and safety
+## Describe a small application
 
-Install `helm`, `kubectl`, a reachable local Kubernetes cluster and the chart's
-images. The [kind integration test](../../test/helm/helm_test.go) creates and
-deletes its own cluster and loads the four demo app images. Run it with
-`make test-helm-integration`; it also needs Docker. For a manual demo, create a
-disposable kind cluster and load the images into it before running the manifest.
-
-Name the kube context in `target.helm.kubeContext` or pass `--kube-context` to
-`rehearse run`. The flag overrides the manifest value. Without either,
-`rehearse run` exits 2 before touching a cluster. It never falls back to the
-current context. Check access first:
-
-```sh
-rehearse doctor -f examples/demo-app/helm-rehearsal.yaml \
-  --kube-context kind-my-disposable-cluster
-```
-
-For each path, `rehearse` atomically creates a new namespace with a random
-name and a unique ownership label. A name collision fails the path; it never
-installs into an existing namespace. Every Helm and kubectl command carries the
-selected context and generated namespace. Teardown checks the exact ownership
-label before uninstalling the release and deleting the namespace. It does
-nothing to a namespace it did not create or whose label changed. Teardown also
-runs after an install or upgrade failure. `--keep-on-failure` intentionally
-leaves a failed path for inspection; remove it yourself after checking its
-namespace and ownership label. Use a disposable cluster for CI and for charts
-you do not trust.
-
-## Complete example
-
-This manifest uses the demo chart and PostgreSQL. Save it beside `chart/` and
-`seed/customers.sql`. Supply your disposable context on the command line.
+Suppose your notes chart creates a Service named `notes` on port 8080 and
+uses `image.tag` to select an application image. Its persistent volume claim
+must keep the same data across chart upgrades. Adapt the chart, values key,
+Service, and API paths below to your application. Save this manifest beside
+`chart/` as `rehearsal.yaml`:
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mediocrates97/upgrade-rehearsal/main/schemas/rehearsal.v1alpha1.schema.json
 apiVersion: rehearsal/v1alpha1
 kind: Rehearsal
 metadata:
-  name: demo-app-helm
-versions: ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]
+  name: notes-helm-upgrade
+versions: ["1.9.0", "2.0.0"]
 target:
   type: helm
   helm:
-    release: demo
+    kubeContext: kind-notes-test
+    release: notes
     chart: ./chart
     versionMode: imageTag
-    imageTagValue: app.image.tag
-paths:
-  to: "2.0.0"
-  from:
-    last: 3
-  strategy: direct
-  requiredStops: []
+    imageTagValue: image.tag
 health:
-  timeout: 1m
   checks:
-    - name: api is up
+    - name: notes API is ready
       http:
-        url: http://app.internal/healthz
-        via:
-          service: app
-          port: 8080
+        url: http://notes.internal/healthz
+        via: {service: notes, port: 8080}
         status: 200
 seed:
-  - name: create customers
-    sql:
-      service: db
-      user: demo
-      database: demo
-      file: seed/customers.sql
-assertions:
-  - name: customer emails are normalized
-    sql:
-      service: db
-      user: demo
-      database: demo
-      query: select count(*) from customers where email_normalized is distinct from lower(email)
-      expect: "0"
-  - name: api lists customers
+  - name: create an old note
     http:
-      url: http://app.internal/customers
-      via:
-        service: app
-        port: 8080
+      url: http://notes.internal/api/notes
+      via: {service: notes, port: 8080}
+      method: POST
+      headers: {Content-Type: application/json}
+      body: '{"title":"first"}'
+      status: 201
+assertions:
+  - name: old note remains
+    http:
+      url: http://notes.internal/api/notes/first
+      via: {service: notes, port: 8080}
       status: 200
-  - name: schema version is current
-    exec:
-      service: app
-      command: ["/app/demo", "schema-version"]
-      stdoutEquals: "2.0.0"
-timeouts:
-  install: 1m
-  upgrade: 30s
-  path: 5m
+      bodyContains: first
 ```
 
-Run `rehearse validate -f examples/demo-app/helm-rehearsal.yaml`, then
-`rehearse plan -f examples/demo-app/helm-rehearsal.yaml` before running.
-The same seeded direct matrix as Compose has two failed upgrades and one pass.
-Add `requiredStops: ["1.2.0"]` to make all paths pass. The
-[main branch kind run](https://github.com/mediocrates97/upgrade-rehearsal/actions/runs/47529922241)
-passed all four demo scenarios and uploaded the reports.
+`imageTag` keeps the local chart fixed and sets `image.tag` to each listed
+version with Helm `--set-literal`. The `via` block opens a localhost
+port-forward to the named Service for one HTTP step, then closes it. The URL
+path and query stay the same. `exec` and `sql` steps can run inside a named
+workload through `kubectl exec`.
 
-## Version modes and chart inputs
+## Check and run
 
-`chartVersion` is the default. Each version from `versions` becomes Helm's
-`--version` for a repository or OCI chart. For example:
+Replace `kind-notes-test` with a context for a disposable test cluster, and
+adapt the illustrative API calls. Check prerequisites and the path first:
+
+```sh
+rehearse doctor -f rehearsal.yaml
+rehearse validate -f rehearsal.yaml
+rehearse plan -f rehearsal.yaml
+rehearse run -f rehearsal.yaml --out rehearsal-out --format json,html
+```
+
+You can pass `--kube-context NAME` to `doctor` or `run` to override the
+manifest's context. Without a context from either place, `run` stops before
+touching a cluster. It does not silently use the current context. Read
+`rehearsal-out/report.html` after the run. A failure bundle includes pod logs
+and `pods.txt`.
+
+## Choose chart versions instead
+
+For a chart published to a repository or OCI registry, use `chartVersion`.
+The labels in `versions` become Helm's `--version` values. For example, a
+repository chart can use:
 
 ```yaml
 target:
   type: helm
   helm:
-    kubeContext: kind-my-disposable-cluster
-    release: my-app
-    chart: my-app
+    kubeContext: kind-notes-test
+    release: notes
+    chart: notes
     repo: https://charts.example.org
     versionMode: chartVersion
     values: [values.yaml]
-    set:
-      replicaCount: "1"
+    set: {replicaCount: "1"}
 ```
 
-`repo` passes the repository URL to Helm. An OCI reference can instead use
-`chart: oci://registry.example.org/charts/my-app` without `repo`. A local
-chart directory or archive is resolved relative to the manifest directory;
-Helm's `--version` does not switch a local chart's source files, so use a
-repository/OCI chart for chart-version comparisons.
+An OCI chart can use `chart: oci://registry.example.org/charts/notes` without
+`repo`. Local chart and values paths resolve from the manifest directory.
+Helm's `--version` does not switch the source of a local chart, so use a
+repository or OCI chart to compare published chart versions.
 
-`imageTag` keeps the chart fixed and sets one values key to each version with
-Helm `--set-literal`. The complete demo uses `app.image.tag`. `values` files
-resolve relative to the manifest; `set` pairs are additional literal values.
-The cluster must be able to fetch each image, or you must load it into kind.
-Image pull failures are environment errors. A readiness deadline is classified
-from pod state: a crash loop is an application failure, while image pull and
-scheduling failures are environment errors.
+## Safety and limits
 
-An HTTP step's `via` block opens a localhost `kubectl port-forward` to the
-named Service for that step only. The URL path and query remain unchanged; the
-forward closes after success, failure, timeout or interrupt. `exec` and `sql`
-steps run with `kubectl exec` in the named workload. A plain name such as `db`
-means `deployment/db`; use a resource-qualified name for another workload.
-Failure bundles include pod logs and `pods.txt`.
+Each path creates a new randomly named namespace with an ownership label.
+The runner sends the chosen context and namespace to every Helm and kubectl
+command. Before teardown, it checks that the namespace still has its exact
+ownership label; a changed label prevents deletion. Teardown also runs after
+an install or upgrade failure. `--keep-on-failure` leaves a failed path for
+inspection and requires you to remove it afterward.
 
-## CI with a disposable cluster
-
-Build or pull test images, create a
-fresh cluster, pass its named context explicitly, and remove the cluster even
-when the rehearsal fails.
+Use a disposable cluster for CI or untrusted charts. Image pull and
+scheduling failures are environment errors; an application crash loop can
+be an application failure. A pass covers only this chart, cluster, images,
+data, and checks. See the [manifest reference](../manifest.md#target) for
+fields and the [reports reference](../reports.md) for image evidence.
