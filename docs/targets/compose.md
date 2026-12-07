@@ -1,47 +1,95 @@
 # Docker Compose target
 
-Rehearse Compose upgrades in a separate project for each path, preserving its named
-volumes through upgrades and removing them after the path. Start with the
-[demo manifest](../../examples/demo-app/rehearsal.yaml) and
-[Compose file](../../examples/demo-app/compose.yaml).
+Rehearse your application's Compose upgrade paths in separate projects while
+keeping each path's data through its hops. You need an
+[installed `rehearse` binary](../install.md), Docker with Compose and a running
+daemon, a Compose file, and images for the versions you want to test.
 
-Install Docker with Compose and start its daemon. Check it with
-`rehearse doctor`, or pass `-f rehearsal.yaml` for a Compose manifest.
-Install `rehearse` and build the demo images, then run:
+## Describe a small application
 
-```sh
-make demo-images
-rehearse plan -f examples/demo-app/rehearsal.yaml
-rehearse run -f examples/demo-app/rehearsal.yaml --out rehearsal-out/demo
-```
-
-A minimal target block is:
+Suppose a notes service stores its records in `/data`, serves HTTP on port
+8080, and has image tags matching its release labels. Adapt the image, port,
+volume, and endpoints below to your application. Save this as `compose.yaml`:
 
 ```yaml
+services:
+  notes:
+    image: registry.example.org/notes:${APP_VERSION}
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - notes-data:/data
+volumes:
+  notes-data: {}
+```
+
+The named volume keeps the records when Compose replaces the container.
+Save this manifest beside the Compose file as `rehearsal.yaml`:
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: notes-upgrade
+versions: ["1.9.0", "2.0.0"]
 target:
   type: compose
   compose:
     file: compose.yaml
     versionEnv: APP_VERSION
+health:
+  checks:
+    - name: notes API is ready
+      http:
+        url: http://127.0.0.1:18080/healthz
+        status: 200
+seed:
+  - name: create an old note
+    http:
+      url: http://127.0.0.1:18080/api/notes
+      method: POST
+      headers: {Content-Type: application/json}
+      body: '{"title":"first"}'
+      status: 201
+assertions:
+  - name: old note remains
+    http:
+      url: http://127.0.0.1:18080/api/notes/first
+      status: 200
+      bodyContains: first
 ```
 
-The Compose file is resolved against the manifest directory. The selected
-version is passed in the named environment variable for `docker compose pull`
-and `up -d --wait --remove-orphans`. An existing local image is reused. A missing image tag or
-pull failure is an environment error. On upgrade, Compose recreates changed
-containers and keeps named volumes shared by the old and new definitions.
-Use [per-version Compose files and environment](../guides/changing-compose-files.md)
-when releases need different service definitions. `exec` and `sql` steps run inside
-a named Compose service; an HTTP step can use a host port published by the
-Compose file.
+`versionEnv` supplies `APP_VERSION` to Compose at each version. The Compose
+file resolves from the manifest's directory. `rehearse` reuses local images
+and pulls missing tags. A missing image or failed pull is an environment
+error; it does not prove an application upgrade failed.
 
-Each path gets a random `rehearse-...` Compose project name. Teardown runs
-`down --volumes --remove-orphans` with the files and environment used during
-deployment, including after failures. Paths run one
-after another, so a Compose file may use a fixed host port. Use
-`--keep-on-failure` only when you intend to inspect and remove a failed
-project yourself. The [quickstart](../quickstart.md) walks through the demo's
-skipped-release failure and its required stop.
+## Plan and run
 
-See the [manifest reference](../manifest.md) for steps and timeouts, and the
-[Helm guide](helm.md) for rehearsing a chart in a disposable cluster.
+After replacing the illustrative image and API calls with your application's
+own, run:
+
+```sh
+rehearse doctor -f rehearsal.yaml
+rehearse validate -f rehearsal.yaml
+rehearse plan -f rehearsal.yaml
+rehearse run -f rehearsal.yaml --out rehearsal-out --format json,html
+```
+
+The plan shows the source and target before any deployment. Each path gets a
+unique Compose project. The runner pulls the selected image, starts services,
+checks health, seeds data, upgrades, and checks the result. It runs paths one
+after another, so a fixed local host port can work. On completion or failure,
+it removes the project's containers, networks, and volumes. Read
+`rehearsal-out/report.html` and any failure bundle for the outcome.
+
+Use [per-version Compose files](../guides/changing-compose-files.md) when
+service definitions change. See the [manifest reference](../manifest.md) for
+steps, timeouts, and variants.
+
+## Limits
+
+The example image and API are placeholders for your application. Bind-mounted
+host data needs separate care because Compose cannot remove it as a named
+volume. `--keep-on-failure` leaves a failed project for inspection; remove it
+when you finish.

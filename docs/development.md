@@ -61,6 +61,21 @@ on Ubuntu in CI. End-to-end tests live under `test/e2e`.
 
 CodeQL default setup scans Go on GitHub. Dependabot checks Go modules and GitHub Actions weekly. All workflow actions must be pinned to full commit SHAs; `hack/verify-actions-pinned.sh` enforces that rule.
 
+## Versioned Compose test fixture
+
+The two-file fixture under `test/e2e/testdata/versioned-compose` exercises a
+file switch, renamed variable, and sidecar. With Docker running, use the
+built development binary to inspect it:
+
+```sh
+make build
+bin/rehearse plan -f test/e2e/testdata/versioned-compose/rehearsal.yaml
+bin/rehearse run -f test/e2e/testdata/versioned-compose/rehearsal.yaml \
+  --out rehearsal-out/versioned-compose
+```
+
+The path passes when both definitions retain the expected seed data.
+
 ## Adding a dependency
 
 Prefer the standard library. The approved choices are Cobra, one maintained YAML library, and `go-cmp` for tests. Add an ADR in the same pull request for a dependency outside that set. Use `go get` for the version you need, run `make tidy` and `make verify`, and commit both `go.mod` and `go.sum`. Explain the need and licensing in the pull request.
