@@ -1,13 +1,54 @@
-# Where Upgrade Rehearsal fits
+# Choose an upgrade testing tool
 
-Upgrade Rehearsal answers a narrow question: with this seed data and these checks, which paths from older application versions to a target version pass? It installs and upgrades an application through Docker Compose or Helm, retains its data within each path, and writes a path matrix and failure bundle. A pass describes that scenario, not every customer environment.
+Choose a tool for the upgrade question you need to answer. You need to know
+whether you want to vary environments, analyze database migrations, control
+the migration itself, or test application behavior across versions.
 
-| Approach | What it does well | Where it overlaps | Choose it when |
-|---|---|---|---|
-| [Replicated Compatibility Matrix (CMX)](https://docs.replicated.com/vendor/testing-about) | Provisions short-lived Kubernetes clusters and VMs across customer-representative environments, including air-gapped testing. [Replicated documents CI integration](https://docs.replicated.com/vendor/testing-ci-cd). | Both can run installation or upgrade tests before release. | You need to vary Kubernetes distributions, VM environments or air-gap conditions. CMX supplies those environments; Upgrade Rehearsal supplies a version-path test on a Compose project or an explicitly selected cluster. [CMX usage is billed](https://docs.replicated.com/vendor/testing-pricing), so plan for that cost. |
-| [Terratest Helm helpers](https://pkg.go.dev/github.com/gruntwork-io/terratest/modules/helm) | Let Go tests install, upgrade, roll back and inspect charts, with Kubernetes helpers for custom assertions. | Both can exercise a Helm upgrade. | Your team already writes Go tests or needs custom infrastructure assertions and control over each Helm call. Upgrade Rehearsal gives a manifest, path expansion, seed/check steps and standard reports without writing a Go harness. |
-| [Atlas migration linting](https://atlasgo.io/versioned/lint) | Analyzes migration files for schema risks before deployment and supports CI. | Both can catch an upgrade-related problem before a release. | You want feedback on the migration itself, including unsafe schema changes, before running a full application. Upgrade Rehearsal instead tests application behavior on seeded data after each upgrade path. Atlas documents its [current feature availability](https://atlasgo.io/features); check the edition before depending on `migrate lint`. |
-| [pgroll](https://pgroll.com/docs/latest/tutorial) | Runs PostgreSQL schema changes with old and new schema versions side by side and supports rollback while a migration is active. | Both address failures caused by data and schema changes during upgrades. | You need to execute an online PostgreSQL migration with overlapping application versions or roll it back before completion. Upgrade Rehearsal can test the application's path around that migration, but does not perform the migration or a rollback. |
-| [Hand-written CI scripts](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/add-scripts) | Express exactly the setup, upgrade and assertions your application needs; GitHub Actions can run repository scripts directly. | Both can install old versions, seed data and check the result. | Your scenario has unusual orchestration that a manifest cannot express, or you already have a trusted harness. The tradeoff is owning path selection, cleanup, failure classification and report generation in that script. |
+## Upgrade Rehearsal
 
-These approaches can be combined. For example, a project could run Upgrade Rehearsal against a disposable cluster provisioned through CMX, lint its SQL migrations separately, and use a custom CI step for checks specific to its application. The deciding question is whether you need **an environment matrix**, **migration analysis or execution**, **a custom test harness**, or **a repeatable application version-path matrix**.
+It installs older application releases with Compose or Helm, seeds data, and
+checks selected upgrade paths. Choose it when you want a repeatable path
+matrix and reports from a [manifest](manifest.md) without writing a test
+harness.
+
+## Replicated Compatibility Matrix
+
+[CMX](https://docs.replicated.com/vendor/testing-about) provisions temporary
+Kubernetes clusters and VMs, including environments for air-gap testing.
+Choose it when you need to vary the installation environment or reproduce a
+customer-like cluster. You can run a rehearsal in a cluster it provides.
+
+## Terratest Helm helpers
+
+[Terratest](https://pkg.go.dev/github.com/gruntwork-io/terratest/modules/helm)
+gives Go tests functions to install, upgrade, roll back, and inspect Helm
+releases. Choose it when you already write Go tests or need direct control
+of Helm calls and custom infrastructure assertions.
+
+## Atlas migration linting
+
+[Atlas](https://atlasgo.io/versioned/lint) analyzes migration files for
+schema risks such as destructive or data-dependent changes. Choose it for
+feedback before running a migration. A rehearsal can then test application
+behavior on seeded data after the upgrade.
+
+## pgroll
+
+[pgroll](https://pgroll.com/docs/latest/tutorial) runs PostgreSQL schema
+migrations with old and new schema versions available during the transition.
+Choose it when the application needs an online schema change or a rollback
+while a migration is active. A rehearsal can test the application upgrade
+around that migration.
+
+## Hand-written CI scripts
+
+[CI scripts](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/add-scripts)
+can express setup and checks specific to your application. Choose them when
+the orchestration needs more control than a manifest provides and your team
+can maintain path selection, cleanup, and reports.
+
+## Limits
+
+These tools solve different parts of upgrade testing and can be used together.
+A rehearsal pass covers only the configured data, target, and checks. Check
+each tool's current platform support and terms for your environment.
