@@ -263,112 +263,293 @@ seed:
       command: ["true"]
 ```
 
-## Health, steps and hooks
+## Health
 
-| Field | Type | Required | Default | Example |
-|---|---|---|---|---|
-| `health` | object | no | defaults below | `timeout: 2m` |
-| `health.timeout` | Go duration | no | `2m` | `90s` |
-| `health.checks` | list of steps | no | empty | `- name: api is up` |
-| `seed` | list of steps | no | empty | `- name: add customers` |
-| `seed[].at` | listed version string | no | initial installed version | `"1.5"` |
-| `hooks` | object | no | empty | `beforeUpgrade: []` |
-| `hooks.beforeUpgrade` | list of steps | no | empty | `- name: backup` |
-| `hooks.afterUpgrade` | list of steps | no | empty | `- name: migrate` |
-| `assertions` | list of steps | no | empty | `- name: customers survived` |
-| `*.name` | string | conditional: every step | — | `api is up` |
-| `*.retry` | object | no | one attempt | `{timeout: 5m, interval: 10s}` |
-| `*.retry.timeout` | positive Go duration | yes for `retry` | — | `5m` |
-| `*.retry.interval` | positive Go duration | yes for `retry` | — | `10s` |
-| `*.http` | object | one action per step | — | `url: http://localhost:8080/healthz` |
-| `*.http.url` | absolute HTTP(S) URL | conditional: HTTP | — | `http://localhost:8080/healthz` |
-| `*.http.via` | object | no | — | `service: app` |
-| `*.http.via.service` | Kubernetes service name | yes for `via` | — | `app` |
-| `*.http.via.port` | service port, 1–65535 | yes for `via` | — | `8080` |
-| `*.http.status` | integer | no | `0` | `200` |
-| `*.http.bodyContains` | string | no | empty | `ready` |
-| `*.http.method` | HTTP method | no | `GET` | `POST` |
-| `*.http.headers` | string map | no | empty | `{Accept: application/json}` |
-| `*.http.body` | string | no | empty | `{"ready":true}` |
-| `*.http.timeout` | positive Go duration | no | parent deadline | `5s` |
-| `*.http.bodyMatches` | regular expression | no | empty | `^ready` |
-| `*.exec` | object | one action per step | — | `service: app` |
-| `*.exec.service` | string | no | host command when omitted | `app` |
-| `*.exec.command` | nonempty string list | conditional: exec | — | `["/app/demo", "status"]` |
-| `*.exec.exitCode` | integer | no | `0` | `0` |
-| `*.exec.stdoutContains` | string | no | empty | `ready` |
-| `*.exec.stdoutEquals` | string, trimmed comparison | no | empty | `ready` |
-| `*.exec.stdoutMatches` | regular expression | no | empty | `^ready` |
-| `*.exec.stdinFile` | file path | no | — | `seed/input.txt` |
-| `*.exec.env` | string map | no | empty | `{MODE: check}` |
-| `*.sql` | object | one action per step | — | `service: db` |
-| `*.sql.engine` | `postgres`, `mysql`, or `mariadb` | no | `postgres` | `mariadb` |
-| `*.sql.service` | string | conditional: SQL | — | `db` |
-| `*.sql.user` | string | no | empty | `app` |
-| `*.sql.database` | string | no | empty | `app` |
-| `*.sql.file` | file path | one of file or query | — | `seed/customers.sql` |
-| `*.sql.query` | string | one of file or query | — | `select count(*) from customers` |
-| `*.sql.expect` | string | no | empty | `3` |
-| `*.sql.env` | map of shell variable names to strings | no | empty | `{MYSQL_PWD: "example-only"}` |
+The health gate runs after installation and each upgrade hop. It checks the
+listed steps in order. On failure, it starts again with capped backoff until
+all pass or `health.timeout` expires. The result names the last failing check.
 
-`*` stands for an item in `health.checks`, `seed`, either hook list, or
-`assertions`. Each step needs a name and exactly one of `http`, `exec`, or
-`sql`. A SQL action uses exactly one of `file` or `query`.
-SQL runs `psql`, `mysql`, or `mariadb` inside the named service. The client
-reads SQL from standard input. For a query, the step compares the client's
-trimmed output with `expect`. Use `PGPASSWORD` with PostgreSQL and
-`MYSQL_PWD` with MariaDB or a MySQL client that supports it. MySQL has
-[deprecated `MYSQL_PWD`](https://dev.mysql.com/doc/refman/8.4/en/environment-variables.html),
-so check the client version used by the scenario. The SQL step passes `env`
-through stdin and exports it inside the container before starting the client.
-Password values supplied this way are kept out of command arguments and
-masked in captured output. `sql.env` requires `sh` in the container and
-reserves variable names starting with `rehearse_sql_`. Use disposable
-credentials for rehearsals because container processes with sufficient
-access can read a client's environment.
+| Field | Default | Meaning |
+|---|---|---|
+| `health.checks` | `[]` | Ordered readiness steps |
+| `health.timeout` | `2m` | Gate deadline |
 
-Exec and SQL steps capture up to 1 MiB each of stdout and stderr. If
-either stream is cut, the step reports an error before evaluating its
-expectations. Reduce the command or query output and run the check again.
-For Compose services, `exitCode` applies only after Docker confirms that
-the launched command finished. An unavailable service, invalid Compose
-configuration, or daemon failure is a step error.
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata: {name: healthy-app}
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+health:
+  timeout: 90s
+  checks:
+    - name: API is ready
+      http:
+        url: http://127.0.0.1:8080/healthz
+        status: 200
+```
 
-The health gate reruns its checks in order until all pass or `health.timeout`
-expires. It stops each attempt at the first failing check, waits with capped
-exponential backoff, and reports that check's last message on timeout.
-For seeds, hooks, and assertions, `retry` repeats the action after a fixed
-interval until it passes or the total timeout expires. The parent phase or
-path can end it sooner. The result records the number of attempts and the
-final outcome. Use retry with polling steps or actions that are safe to
-repeat. The health gate uses its own deadline and backoff even when a check
-has a `retry` block.
-Each HTTP attempt sends one request and may follow redirects on the same
-host. Redirects to another host are blocked.
-For a Helm target, `http.via` opens a short-lived port-forward to the named
-service in the path's namespace and rewrites the URL host and port to localhost.
-The forward closes after the check, including on failure or timeout. Use an
-HTTP endpoint or a certificate valid for localhost when the URL uses HTTPS.
-An exec step runs inside `service` when it is set, or on the host when omitted.
-Its `env` values are passed as command environment additions on the host or
-through the container's `env` executable; no shell interprets the command.
+## Steps
 
-## Timeouts and redaction
+A step needs a `name` and exactly one action: `http`, `exec`, or `sql`.
+Steps run in `seed`, `health.checks`, either hook list, or `assertions`.
+Assertions check data and behavior at the target version. See
+[staged seeding](#staged-seeding-and-history) for `seed[].at` and
+[variants](#variants) for `onlyVariants`.
 
-| Field | Type | Required | Default | Example |
-|---|---|---|---|---|
-| `timeouts` | object | no | defaults below | `path: 45m` |
-| `timeouts.install` | positive Go duration | no | `5m` | `8m` |
-| `timeouts.upgrade` | positive Go duration | no | `10m` | `12m` |
-| `timeouts.path` | positive Go duration | no | `30m` | `45m` |
-| `redact` | list of strings | no | empty | `["POSTGRES_PASSWORD"]` |
+| Field | Default | Meaning |
+|---|---|---|
+| `*.name` | — | Step label |
+| `seed` | `[]` | Data creation |
+| `assertions` | `[]` | Target checks |
 
-All durations, including `health.timeout`, must be positive. The strings in
-`redact` name sensitive values to remove from captured output and reports.
-The runner masks the current values of those environment variables, values
-whose variable names contain `PASSWORD`, `SECRET`, `TOKEN`, or `KEY`, and URL
-user information in progress messages, results, logs, and failure bundles.
-It also checks environment maps in manifest steps and Compose settings, and masks the quoted forms
-used in assertion messages. Matching is best effort. Other transformations,
-encodings, and unknown secrets may remain. Avoid putting credentials in
-commands and query text.
+Here `*` means one item in any step list. The HTTP assertion below is a
+complete step example; the following subsections show its fields and other
+actions.
+
+### HTTP
+
+HTTP steps send a request to an absolute HTTP or HTTPS URL. Redirects to a
+different host are blocked. For Helm, `via` forwards a Service port in the
+path's namespace to localhost for that step. HTTPS needs a certificate valid
+for localhost when using `via`.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `*.http.url` | — | Absolute URL |
+| `*.http.method` | `GET` | Request method |
+| `*.http.headers` | `{}` | Request headers |
+| `*.http.body` | empty | Request body |
+| `*.http.status` | `0` | Expected status |
+| `*.http.bodyContains` | empty | Required text |
+| `*.http.bodyMatches` | empty | Required regex |
+| `*.http.timeout` | Parent deadline | Request limit |
+| `*.http.via.service` | — | Helm Service |
+| `*.http.via.port` | — | Service port |
+
+`via` requires both a Service name and a port from 1 to 65535. The forward
+closes after success, failure, timeout, or interrupt.
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata: {name: http-app}
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+assertions:
+  - name: API serves the new version
+    http:
+      url: http://127.0.0.1:8080/version
+      status: 200
+      bodyContains: "2"
+```
+
+### Exec
+
+An exec step runs an argument list, without a shell. Set `service` to run
+inside a Compose service or Helm workload; omit it to run on the host.
+Environment additions use `env`. A file in `stdinFile` resolves from the
+manifest directory.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `*.exec.command` | — | Argument list |
+| `*.exec.service` | Host | Target service |
+| `*.exec.exitCode` | `0` | Expected exit |
+| `*.exec.stdoutContains` | empty | Required text |
+| `*.exec.stdoutEquals` | empty | Exact trimmed text |
+| `*.exec.stdoutMatches` | empty | Required regex |
+| `*.exec.stdinFile` | — | Standard input file |
+| `*.exec.env` | `{}` | Environment additions |
+
+Exec captures up to 1 MiB per output stream. Truncation is an error before
+expectations run. For Compose, exit-code comparison starts only after Docker
+confirms the command finished. Missing services and daemon failures are errors.
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata: {name: exec-app}
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+assertions:
+  - name: schema is current
+    exec:
+      service: app
+      command: ["/app/check-schema"]
+      stdoutEquals: ready
+```
+
+### SQL
+
+A SQL step runs `psql`, `mysql`, or `mariadb` inside its named service. Give
+exactly one of `file` or `query`; the client reads it on standard input.
+`expect` compares the client's trimmed output. SQL captures up to 1 MiB per
+stream and reports truncation as an error.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `*.sql.engine` | `postgres` | Database client |
+| `*.sql.service` | — | Target service |
+| `*.sql.user` | empty | Database user |
+| `*.sql.database` | empty | Database name |
+| `*.sql.file` | — | SQL file |
+| `*.sql.query` | — | SQL text |
+| `*.sql.expect` | empty | Expected output |
+| `*.sql.env` | `{}` | Client environment |
+
+Use `PGPASSWORD` for PostgreSQL or `MYSQL_PWD` with a supporting MySQL or
+MariaDB client. [MySQL deprecates `MYSQL_PWD`](https://dev.mysql.com/doc/refman/8.4/en/environment-variables.html).
+`sql.env` requires `sh` in the container and reserves names beginning with
+`rehearse_sql_`. It keeps passwords out of command arguments, but a process
+with container access may still read its environment. Use disposable credentials.
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata: {name: sql-app}
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+assertions:
+  - name: records survived
+    sql:
+      service: db
+      user: app
+      database: app
+      query: select count(*) from records
+      expect: "3"
+```
+
+## Hooks
+
+Hooks run around every upgrade hop. `beforeUpgrade` runs before the target
+changes; `afterUpgrade` runs after its health gate passes. Use them for work
+such as snapshots or background-migration checks.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `hooks.beforeUpgrade` | `[]` | Before each hop |
+| `hooks.afterUpgrade` | `[]` | After each health gate |
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata: {name: hooked-app}
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+hooks:
+  beforeUpgrade:
+    - name: save baseline
+      exec:
+        command: ["true"]
+  afterUpgrade:
+    - name: migration complete
+      exec:
+        command: ["true"]
+```
+
+## Retry
+
+Use `retry` for a seed, hook, or assertion action that is safe to repeat.
+It waits a fixed interval between attempts until success or timeout; the
+parent phase or path can end it sooner. Results record attempts and the last
+outcome. Health checks use the health gate's deadline and backoff instead.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `*.retry.timeout` | with `retry` | Total deadline |
+| `*.retry.interval` | with `retry` | Delay between tries |
+
+Both values must be positive Go durations.
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata: {name: retry-app}
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+assertions:
+  - name: migration completed
+    retry: {timeout: 5m, interval: 10s}
+    http:
+      url: http://127.0.0.1:8080/migrations
+      status: 200
+      bodyContains: complete
+```
+
+## Timeouts
+
+These limits bound deployment stages and a whole path. The parent path
+limit can stop a step sooner than its own timeout. All durations must be
+positive Go durations.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `timeouts.install` | `5m` | Initial deployment |
+| `timeouts.upgrade` | `10m` | Each upgrade |
+| `timeouts.path` | `30m` | Whole path |
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata: {name: timed-app}
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+timeouts:
+  install: 8m
+  upgrade: 12m
+  path: 45m
+```
+
+## Redaction
+
+Add environment variable names to `redact` to mask their values in progress
+messages, reports, logs, and failure bundles. The runner also masks values
+whose names contain `PASSWORD`, `SECRET`, `TOKEN`, or `KEY`. It checks step
+and Compose environment maps for those names and masks URL user information.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `redact` | `[]` | Variable names to mask |
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata: {name: redacted-app}
+versions: ["1", "2"]
+target: {type: compose, compose: {file: compose.yaml, versionEnv: APP_VERSION}}
+redact: [APP_CREDENTIAL]
+```
+
+### Limits
+
+Redaction is best effort. Encoded, transformed, or unknown secrets may
+remain. Avoid putting credentials in commands and SQL text.
