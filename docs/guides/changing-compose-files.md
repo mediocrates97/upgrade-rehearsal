@@ -93,9 +93,8 @@ uses two BusyBox tags, renames a variable, adds a sidecar, and reads the seed
 data after the switch. From this repository, run:
 
 ```sh
-make build
-bin/rehearse plan -f test/e2e/testdata/versioned-compose/rehearsal.yaml
-bin/rehearse run -f test/e2e/testdata/versioned-compose/rehearsal.yaml \
+rehearse plan -f test/e2e/testdata/versioned-compose/rehearsal.yaml
+rehearse run -f test/e2e/testdata/versioned-compose/rehearsal.yaml \
   --out rehearsal-out/versioned-compose
 ```
 

@@ -1,19 +1,18 @@
 # Docker Compose target
 
-The Compose target runs each path as a separate project, preserving its named
+Rehearse Compose upgrades in a separate project for each path, preserving its named
 volumes through upgrades and removing them after the path. Start with the
 [demo manifest](../../examples/demo-app/rehearsal.yaml) and
 [Compose file](../../examples/demo-app/compose.yaml).
 
 Install Docker with Compose and start its daemon. Check it with
-`bin/rehearse doctor`, or pass `-f rehearsal.yaml` for a Compose manifest.
-Build the tool and demo images, then run:
+`rehearse doctor`, or pass `-f rehearsal.yaml` for a Compose manifest.
+Install `rehearse` and build the demo images, then run:
 
 ```sh
-make build
 make demo-images
-bin/rehearse plan -f examples/demo-app/rehearsal.yaml
-bin/rehearse run -f examples/demo-app/rehearsal.yaml --out rehearsal-out/demo
+rehearse plan -f examples/demo-app/rehearsal.yaml
+rehearse run -f examples/demo-app/rehearsal.yaml --out rehearsal-out/demo
 ```
 
 A minimal target block is:

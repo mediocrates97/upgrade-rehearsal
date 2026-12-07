@@ -10,8 +10,10 @@ needed.
 ## Minimal workflow
 
 Save this as `.github/workflows/rehearsal.yml` in your application repository.
-Replace the action SHA when adopting a newer release. The SHA below is the
-commit that introduced the action; `version` pins the CLI binary separately.
+Find the action on [GitHub Marketplace](https://github.com/marketplace/actions/upgrade-rehearsal).
+The example follows the current action source and CLI release. For a stable
+production workflow, pin the action to a reviewed full commit SHA and set
+`version` to the corresponding release tag.
 Your manifest and application images must already be available to the job.
 
 ```yaml
@@ -24,9 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: mediocrates97/upgrade-rehearsal@6496c798b3bb0add0c04724c1606781d2171bb69
+      - uses: mediocrates97/upgrade-rehearsal@main
         with:
-          version: v0.1.0
+          version: latest
           manifest: rehearsal.yaml
 ```
 
@@ -55,15 +57,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: mediocrates97/upgrade-rehearsal@6496c798b3bb0add0c04724c1606781d2171bb69
+      - uses: mediocrates97/upgrade-rehearsal@main
         with:
-          version: v0.1.0
+          version: latest
           args: ${{ github.event_name == 'pull_request' && '--path path-2-3' || '' }}
 ```
 
 Pin third-party actions to a full commit SHA after reviewing the tag it
-represents. Update `version` and the action SHA together when adopting a new
-release. The action needs the built-in token only to read its public release;
+represents. The action needs the built-in token only to read its public release;
 the workflow's `contents: read` permission is sufficient. For an expected
 failure, use `continue-on-error: true` and inspect the action's `exit-code`,
 `passed`, `failed` and `errored` outputs as the [dogfood job](../../.github/workflows/ci.yml)

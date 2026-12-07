@@ -27,5 +27,5 @@ for every variant.
 
 Existing manifests behave as before. A manifest can express multiple
 deployment configurations while sharing its version history and upgrade
-checks. The planner and runner will consume these declarations when matrix
-expansion is added in the next task.
+checks. The planner and runner expand each selected path across the declared
+variants.

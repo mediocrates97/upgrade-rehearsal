@@ -1,6 +1,6 @@
 # Roadmap
 
-What works today, what is being built, and what may follow. Nothing here is a promise or a date. If something on this page matters to you, open a discussion and say so, because that is what moves it up.
+See what Upgrade Rehearsal can do today and what may follow. Nothing here is a promise or a date. If something on this page matters to you, open a discussion and say so, because that is what moves it up.
 
 ## Available now
 
@@ -23,7 +23,7 @@ What works today, what is being built, and what may follow. Nothing here is a pr
 
 ## Later
 
-- Helm chart upgrades across many chart versions and sets of values.
+- Larger Helm chart and values matrices beyond a single version path.
 - Rollback and restore rehearsal.
 - A mixed-version mode for rolling deployments: the old application against the new schema.
 - Paths run in parallel.
