@@ -1,11 +1,10 @@
 # Command reference
 
-Use this reference to run every `rehearse` command and flag with an installed binary.
-Commands and flag descriptions come from the current CLI help.
+Find the commands and flags for an installed `rehearse` binary.
+The command descriptions come from the CLI help.
 
 The examples assume a `rehearsal.yaml` manifest in the current directory.
-Add a flag example to the command above its table. Run `rehearse plan` first
-to see path IDs and variant names.
+Run `rehearse plan` to find path IDs and variant names for your manifest.
 
 ## Unreleased candidates
 
@@ -34,70 +33,6 @@ rehearse --help
 |---|---|---|
 | `-h`, `--help` | help for rehearse | `--help` |
 
-## `rehearse completion`
-
-Generate the autocompletion script for rehearse for the specified shell.
-
-```sh
-rehearse completion --help
-```
-
-| Flag | Help text | Example |
-|---|---|---|
-| `-h`, `--help` | help for completion | `--help` |
-
-## `rehearse completion bash`
-
-Generate the autocompletion script for the bash shell.
-
-```sh
-rehearse completion bash > rehearse.bash
-```
-
-| Flag | Help text | Example |
-|---|---|---|
-| `-h`, `--help` | help for bash | `--help` |
-| `--no-descriptions` | disable completion descriptions | `--no-descriptions` |
-
-## `rehearse completion fish`
-
-Generate the autocompletion script for the fish shell.
-
-```sh
-rehearse completion fish > rehearse.fish
-```
-
-| Flag | Help text | Example |
-|---|---|---|
-| `-h`, `--help` | help for fish | `--help` |
-| `--no-descriptions` | disable completion descriptions | `--no-descriptions` |
-
-## `rehearse completion powershell`
-
-Generate the autocompletion script for powershell.
-
-```sh
-rehearse completion powershell > rehearse.ps1
-```
-
-| Flag | Help text | Example |
-|---|---|---|
-| `-h`, `--help` | help for powershell | `--help` |
-| `--no-descriptions` | disable completion descriptions | `--no-descriptions` |
-
-## `rehearse completion zsh`
-
-Generate the autocompletion script for the zsh shell.
-
-```sh
-rehearse completion zsh > rehearse.zsh
-```
-
-| Flag | Help text | Example |
-|---|---|---|
-| `-h`, `--help` | help for zsh | `--help` |
-| `--no-descriptions` | disable completion descriptions | `--no-descriptions` |
-
 ## `rehearse doctor`
 
 Check target prerequisites
@@ -111,18 +46,6 @@ rehearse doctor
 | `-f`, `--file` | manifest file to select target checks | `-f rehearsal.yaml` |
 | `-h`, `--help` | help for doctor | `--help` |
 | `--kube-context` | explicit Kubernetes context for Helm checks | `--kube-context kind-test` |
-
-## `rehearse help`
-
-Help provides help for any command in the application.
-
-```sh
-rehearse help run
-```
-
-| Flag | Help text | Example |
-|---|---|---|
-| `-h`, `--help` | help for help | `--help` |
 
 ## `rehearse plan`
 

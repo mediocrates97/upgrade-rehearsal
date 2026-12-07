@@ -81,11 +81,10 @@ def flags(output):
 def render(binary):
     lines = [
         "# Command reference", "",
-        "Use this reference to run every `rehearse` command and flag with an installed binary.",
-        "Commands and flag descriptions come from the current CLI help.", "",
+        "Find the commands and flags for an installed `rehearse` binary.",
+        "The command descriptions come from the CLI help.", "",
         "The examples assume a `rehearsal.yaml` manifest in the current directory.",
-        "Add a flag example to the command above its table. Run `rehearse plan` first",
-        "to see path IDs and variant names.", "",
+        "Run `rehearse plan` to find path IDs and variant names for your manifest.", "",
         "## Unreleased candidates", "",
         "Use `--candidate NAME` with `plan` or `run` to append an unreleased version as the target.",
         "The previous last version may become a source path. The candidate inherits its Compose",
@@ -99,6 +98,8 @@ def render(binary):
         "Code 3 means an environment or execution error prevented a reliable result.", "",
     ]
     for command, output in commands(binary):
+        if command == "help" or command == "completion" or command.startswith("completion "):
+            continue
         if command not in COMMAND_EXAMPLES:
             raise ValueError(f"add an example for command: {command}")
         title = f"rehearse {command}".strip()
