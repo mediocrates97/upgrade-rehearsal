@@ -57,3 +57,4 @@ verify: ## Run all checks that do not require Docker
 	@./hack/verify-headers.sh
 	@./hack/verify-commits.sh
 	@./hack/verify-actions-pinned.sh
+	@./hack/verify-doc-versions.sh

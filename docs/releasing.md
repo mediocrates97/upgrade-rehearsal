@@ -1,5 +1,6 @@
 # Releasing
 
+Publish a verified Upgrade Rehearsal release with the steps on this page.
 GitHub [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases)
 are the changelog. GoReleaser generates notes from Conventional Commits,
 grouped as Features, Fixes and Other. `docs`, `test`, `ci` and `chore`
@@ -31,12 +32,13 @@ either format, and changing a format requires its own migration and notes.
    tagging. Stop if any check fails.
 
 Choose the next unused SemVer tag and create an annotated tag at the checked
-tip of `main`. Replace the example version for each release:
+tip of `main`:
 
 ```sh
 git switch main
 git pull --ff-only
-VERSION=v0.3.0
+printf 'Next unused release tag (vMAJOR.MINOR.PATCH): '
+read -r VERSION
 git tag -a "$VERSION" -m "Upgrade Rehearsal $VERSION"
 git push origin "$VERSION"
 ```
@@ -63,7 +65,6 @@ arm64 example selects one line from the six-entry checksum file. Start in a
 clean directory and use the same `VERSION` value as above:
 
 ```sh
-VERSION=v0.3.1
 ARCHIVE="rehearse_${VERSION#v}_darwin_arm64.tar.gz"
 mkdir -p "/tmp/rehearse-$VERSION"
 gh release download "$VERSION" -R mediocrates97/upgrade-rehearsal \
