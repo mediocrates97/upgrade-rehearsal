@@ -1,6 +1,7 @@
 # Architecture decision records
 
-Accepted decisions are listed in the order of the [architecture decisions](../architecture.md#decisions). New decisions should use [the template](template.md), receive the next number, and update this index.
+All accepted decisions are listed in number order. New decisions use
+[the template](template.md), receive the next number, and update this index.
 
 1. [Record architecture decisions as ADRs](0001-record-architecture-decisions.md)
 2. [Ship Go as a single static binary](0002-ship-go-static-binary.md)
