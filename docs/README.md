@@ -1,5 +1,7 @@
 # Documentation
 
+Find the guide or reference you need to install, run, and interpret Upgrade Rehearsal.
+
 ## Start here
 
 - [Repository overview](../README.md): see what a rehearsal does and what published runs have found.
@@ -23,6 +25,7 @@
 ## Reference
 
 - [Manifest](manifest.md): look up fields, defaults, validation, and examples.
+- [Commands](cli.md): find every command and flag with an example.
 - [Manifest schema](../schemas/rehearsal.v1alpha1.schema.json): inspect the machine-readable manifest contract.
 - [Reports](reports.md): find output formats and fields.
 - [Result schema](../schemas/result.v1.schema.json): inspect the machine-readable result contract.
