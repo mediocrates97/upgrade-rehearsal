@@ -92,6 +92,11 @@ def render(binary):
         "file and environment. Use `--candidate-compose-file` to replace that file or repeat",
         "`--candidate-env KEY=VALUE` to override values. Those overrides require a Compose target.",
         "The manifest on disk stays unchanged; `validate` checks its listed versions only.", "",
+        "## Exit codes", "",
+        "`rehearse` returns 0 when the command succeeds and all run paths pass.",
+        "Code 1 means at least one path failed an application check.",
+        "Code 2 means the command or manifest is invalid.",
+        "Code 3 means an environment or execution error prevented a reliable result.", "",
     ]
     for command, output in commands(binary):
         if command not in COMMAND_EXAMPLES:

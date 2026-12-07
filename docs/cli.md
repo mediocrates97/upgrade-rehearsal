@@ -15,6 +15,13 @@ file and environment. Use `--candidate-compose-file` to replace that file or rep
 `--candidate-env KEY=VALUE` to override values. Those overrides require a Compose target.
 The manifest on disk stays unchanged; `validate` checks its listed versions only.
 
+## Exit codes
+
+`rehearse` returns 0 when the command succeeds and all run paths pass.
+Code 1 means at least one path failed an application check.
+Code 2 means the command or manifest is invalid.
+Code 3 means an environment or execution error prevented a reliable result.
+
 ## `rehearse`
 
 Rehearse self-hosted software upgrades
