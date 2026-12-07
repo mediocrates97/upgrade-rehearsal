@@ -13,8 +13,12 @@ bin/rehearse run -f examples/replays/authentik-migration-order/affected.yaml --o
 bin/rehearse run -f examples/replays/authentik-migration-order/fixed.yaml --out rehearsal-out/authentik-fixed
 ```
 
-The affected final hop reproduced the published Django error about `0064_user_authentik_c_usernam_2f0e4b_idx` and its dependency `0063_actor`. This path did not pass in this scenario. The fixed path passed all API comparisons. An initial affected run timed out downloading 2026.5.7 before it exercised the reported failure. The observed affected run uses the staged images.
+The affected final hop reproduced the published Django error about `0064_user_authentik_c_usernam_2f0e4b_idx` and its dependency `0063_actor`. This path did not pass in this scenario. The fixed path passed all API comparisons.
 
 The [prediction](expected.json) names the original upgrade step and exception. The [observations](observed.json) record the date, version hops, states and image digests from the local run. The synthetic install starts just before the migration that creates the relevant index. It does not replay the reporter's entire older release history, production outposts, or large event tables.
 
 A pass covers that scenario only. Upgrade Rehearsal is not affiliated with authentik.
+
+## Notes
+
+An initial affected run timed out downloading the 2026.5.7 image before it exercised the reported failure. The observed affected run used staged images and reached the migration consistency check.

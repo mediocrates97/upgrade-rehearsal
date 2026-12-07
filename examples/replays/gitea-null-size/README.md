@@ -13,6 +13,8 @@ bin/rehearse run -f examples/replays/gitea-null-size/fixed.yaml --out rehearsal-
 
 The [prediction](expected.json) requires the 1.21.0 path to stop while migration 263 reports the `repository.git_size` constraint error, and the 1.21.2 path to pass. The [observations](observed.json) record the local runs and image digests. On 1.21.0, Compose started the container, then the runner's health gate timed out because Gitea never served. Its logs show migration 263 and the exact error in the public report. The 1.21.2 path passed and the repository remained readable. A failure for another migration step or error does not count as a match.
 
-An initial fixture attempt stopped before the upgrade because a fresh 1.20.5 schema rejects `NULL`. The historical nullable schema adjustment resolved that setup issue. The first 1.21.2 image pull from `docker.gitea.com` returned a missing manifest on this arm64 host; the official Docker Hub image completed the comparison.
-
 This replay covers one synthetic SQLite row and the direct release hop. It does not reproduce the reporter's full database history. Upgrade Rehearsal is not affiliated with Gitea.
+
+## Notes
+
+An initial fixture attempt stopped before the upgrade because a fresh 1.20.5 schema rejects `NULL`. Inspecting that schema showed why it could not represent the reported historical row. Adjusting the disposable schema to model the older nullable column resolved the setup issue. The first 1.21.2 image pull from `docker.gitea.com` returned a missing manifest on this arm64 host; the official Docker Hub image completed the comparison.
