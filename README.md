@@ -103,8 +103,8 @@ To see it work, run the demo. It needs Docker, Go and `make`, and takes about fi
 ```sh
 git clone https://github.com/mediocrates97/upgrade-rehearsal.git
 cd upgrade-rehearsal
-make build demo-images
-bin/rehearse run -f examples/demo-app/rehearsal.yaml --out rehearsal-out/demo
+make demo-images
+rehearse run -f examples/demo-app/rehearsal.yaml --out rehearsal-out/demo
 ```
 
 Two of the three paths fail, on purpose. Version 2.0.0 of the demo depends on a data fix that only version 1.2.0 performed, so anyone who skips 1.2.0 breaks. The [quickstart](docs/quickstart.md) shows how to read the report and make every path pass.
@@ -114,7 +114,7 @@ When you are ready to rehearse your own application, start with [writing a scena
 ## Use it in CI
 
 ```yaml
-- uses: mediocrates97/upgrade-rehearsal@v0.6.1
+- uses: mediocrates97/upgrade-rehearsal@main
   with:
     manifest: rehearsal.yaml
 ```

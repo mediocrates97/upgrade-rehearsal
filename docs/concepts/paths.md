@@ -67,7 +67,7 @@ intermediate version is already visited.
 ## Discover required stops
 
 Start with `direct` and inspect the [planned paths](../manifest.md#upgrade-paths).
-Run the rehearsal when execution is available. If a direct upgrade fails
+Run the rehearsal. If a direct upgrade fails
 because an intermediate release must run a migration, add that release to
 `requiredStops` and plan and run again. Keep the stop only when the new path
 passes and it represents a real upgrade requirement. Use `stepwise` when the

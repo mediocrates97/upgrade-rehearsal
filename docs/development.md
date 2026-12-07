@@ -1,5 +1,8 @@
 # Development
 
+Build and check Upgrade Rehearsal from a repository checkout with the commands
+on this page.
+
 ## Prerequisites
 
 - Go at the version in [`go.mod`](../go.mod) (currently 1.27.4).
@@ -35,14 +38,14 @@ Run `make fmt` after editing Go files and `make verify` before pushing. The
 `verify` target checks commit subjects in `origin/main..HEAD` locally. CI
 supplies the pull request's base-to-head range so GitHub's synthetic merge
 commit is not checked. Run `make test-integration` when Docker is available.
-`make e2e` belongs to a later segment.
+Run `make e2e` to exercise the demo application with Docker.
 
 ## Tests and CI
 
 Unit tests live beside the code in `*_test.go`. They use the standard `testing`
 package and must not require Docker or network access. Docker tests use the
 `integration` build tag, register cleanup before creating resources, and run
-on Ubuntu in CI. End-to-end tests will live under `test/e2e`.
+on Ubuntu in CI. End-to-end tests live under `test/e2e`.
 
 | CI job | Local equivalent or purpose |
 |---|---|

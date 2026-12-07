@@ -1,11 +1,10 @@
 # Helm target
 
-The Helm target rehearses one path in a new Kubernetes namespace. It works with
+Rehearse chart upgrades in a new Kubernetes namespace for each path. The Helm
+target works with
 a local chart, a chart from a repository, or an OCI chart. The
 [demo chart](../../examples/demo-app/chart/) and its
 [manifest](../../examples/demo-app/helm-rehearsal.yaml) are runnable examples.
-Helm support is on `main`. Check the latest release notes to see whether a
-downloaded binary includes it; build from source for the newest changes.
 
 ## Prerequisites and safety
 
@@ -21,7 +20,7 @@ Name the kube context in `target.helm.kubeContext` or pass `--kube-context` to
 current context. Check access first:
 
 ```sh
-bin/rehearse doctor -f examples/demo-app/helm-rehearsal.yaml \
+rehearse doctor -f examples/demo-app/helm-rehearsal.yaml \
   --kube-context kind-my-disposable-cluster
 ```
 
@@ -104,8 +103,8 @@ timeouts:
   path: 5m
 ```
 
-Run `bin/rehearse validate -f examples/demo-app/helm-rehearsal.yaml`, then
-`bin/rehearse plan -f examples/demo-app/helm-rehearsal.yaml` before running.
+Run `rehearse validate -f examples/demo-app/helm-rehearsal.yaml`, then
+`rehearse plan -f examples/demo-app/helm-rehearsal.yaml` before running.
 The same seeded direct matrix as Compose has two failed upgrades and one pass.
 Add `requiredStops: ["1.2.0"]` to make all paths pass. The
 [main branch kind run](https://github.com/mediocrates97/upgrade-rehearsal/actions/runs/47529922241)
@@ -153,11 +152,6 @@ Failure bundles include pod logs and `pods.txt`.
 
 ## CI with a disposable cluster
 
-The [Helm integration workflow](../../.github/workflows/helm-integration.yml)
-creates a kind cluster inside its test job, loads local demo images, runs the
-four matrices, uploads reports and deletes the cluster. It runs on pushes to
-`main` and nightly; pull requests run it when the Helm target or demo chart
-changes. It is intentionally separate from `ci-ok` because it is slower.
-Use the same pattern for your project: build or pull test images, create a
+Build or pull test images, create a
 fresh cluster, pass its named context explicitly, and remove the cluster even
 when the rehearsal fails.

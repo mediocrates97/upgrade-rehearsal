@@ -1,6 +1,6 @@
 # Troubleshooting Docker Compose rehearsals
 
-Run `bin/rehearse doctor` first. It checks the Docker CLI, Compose plugin and
+Run `rehearse doctor` first. It checks the Docker CLI, Compose plugin and
 daemon. For a failing path, open `rehearsal-out/result.json` and its bundle;
 the default output directory is `./rehearsal-out`.
 
@@ -14,7 +14,7 @@ Docker connection error.
 user cannot access it.
 
 **Fix:** Start Docker Desktop (or your Docker daemon), wait until `docker
-info` succeeds, then rerun `bin/rehearse doctor`. If the daemon is running,
+info` succeeds, then rerun `rehearse doctor`. If the daemon is running,
 check the active Docker context and socket permissions.
 
 ## A port is already in use

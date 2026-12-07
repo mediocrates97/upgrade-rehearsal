@@ -1,20 +1,18 @@
 # Install Upgrade Rehearsal
 
-This guide uses the public [v0.2.0 release](https://github.com/mediocrates97/upgrade-rehearsal/releases/tag/v0.2.0)
-as a pinned example. For a newer version, check the
-[latest release](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest)
-and substitute its version in the commands and archive names below. Choose
+Install the [latest release](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest)
+for your machine. You need the GitHub CLI to follow the download commands. Choose
 the archive for your machine. `uname -m` reports `x86_64` for `amd64` and `arm64` or `aarch64`
 for `arm64` on macOS and Linux.
 
 | System | Architecture | Archive |
 |---|---|---|
-| Linux | amd64 | `rehearse_0.2.0_linux_amd64.tar.gz` |
-| Linux | arm64 | `rehearse_0.2.0_linux_arm64.tar.gz` |
-| macOS | amd64 | `rehearse_0.2.0_darwin_amd64.tar.gz` |
-| macOS | arm64 | `rehearse_0.2.0_darwin_arm64.tar.gz` |
-| Windows | amd64 | `rehearse_0.2.0_windows_amd64.zip` |
-| Windows | arm64 | `rehearse_0.2.0_windows_arm64.zip` |
+| Linux | amd64 | `rehearse_${VERSION#v}_linux_amd64.tar.gz` |
+| Linux | arm64 | `rehearse_${VERSION#v}_linux_arm64.tar.gz` |
+| macOS | amd64 | `rehearse_${VERSION#v}_darwin_amd64.tar.gz` |
+| macOS | arm64 | `rehearse_${VERSION#v}_darwin_arm64.tar.gz` |
+| Windows | amd64 | `rehearse_<version>_windows_amd64.zip` |
+| Windows | arm64 | `rehearse_<version>_windows_arm64.zip` |
 
 ## Download and verify an archive
 
@@ -23,14 +21,16 @@ use the GitHub CLI. This example is for macOS arm64; substitute another
 archive name from the table when needed:
 
 ```sh
+VERSION=$(gh release view -R mediocrates97/upgrade-rehearsal --json tagName --jq .tagName)
+ARCHIVE="rehearse_${VERSION#v}_darwin_arm64.tar.gz"
 mkdir rehearse-install && cd rehearse-install
-gh release download v0.2.0 -R mediocrates97/upgrade-rehearsal \
-  -p checksums.txt -p rehearse_0.2.0_darwin_arm64.tar.gz
-grep '  rehearse_0.2.0_darwin_arm64.tar.gz$' checksums.txt | shasum -a 256 -c -
-gh attestation verify rehearse_0.2.0_darwin_arm64.tar.gz \
+gh release download "$VERSION" -R mediocrates97/upgrade-rehearsal \
+  -p checksums.txt -p "$ARCHIVE"
+awk -v name="$ARCHIVE" '$2 == name { print }' checksums.txt | shasum -a 256 -c -
+gh attestation verify "$ARCHIVE" \
   --repo mediocrates97/upgrade-rehearsal \
   --signer-workflow mediocrates97/upgrade-rehearsal/.github/workflows/release.yml
-tar -xzf rehearse_0.2.0_darwin_arm64.tar.gz
+tar -xzf "$ARCHIVE"
 ./rehearse version
 ```
 
@@ -43,7 +43,9 @@ On Windows, download the selected ZIP and `checksums.txt` from the release
 page. In PowerShell, substitute `arm64` if needed:
 
 ```powershell
-$archive = 'rehearse_0.2.0_windows_amd64.zip'
+$version = gh release view -R mediocrates97/upgrade-rehearsal --json tagName --jq .tagName
+$archive = "rehearse_$($version.TrimStart('v'))_windows_amd64.zip"
+gh release download $version -R mediocrates97/upgrade-rehearsal -p checksums.txt -p $archive
 $checksumLines = @(Get-Content checksums.txt | Where-Object { ($_ -split '\s+', 3)[1] -eq $archive })
 if ($checksumLines.Count -ne 1) { throw 'Archive is absent from checksums.txt' }
 $expected = ($checksumLines[0] -split '\s+', 3)[0]
@@ -67,7 +69,7 @@ go install github.com/mediocrates97/upgrade-rehearsal/cmd/rehearse@latest
 ```
 
 Go writes `rehearse` to `GOBIN` if set, otherwise to `$(go env GOPATH)/bin`.
-Add that directory to `PATH` and run `rehearse version`. Use `@v0.2.0`
+Add that directory to `PATH` and run `rehearse version`. Use a release tag
 instead of `@latest` to pin the exact version. This method compiles the
 module locally; the release archive's checksum and attestation apply to the
 downloaded archive, not to your local Go build. A `go install` binary can
