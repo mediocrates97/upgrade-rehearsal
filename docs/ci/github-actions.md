@@ -33,6 +33,7 @@ links to the composite action. It downloads the selected `rehearse` release,
 checks its checksum, runs the manifest, writes a path table to the job summary,
 and uploads `rehearsal-*` with `result.json`, HTML, JUnit XML, and failure
 bundles when available. The step fails when `rehearse run` exits nonzero.
+See the [exit codes](../cli.md#exit-codes) to interpret that status.
 Give the job enough time to pull images, seed data, and run every path.
 
 For a stable workflow, replace `@main` with a reviewed full action commit SHA

@@ -58,8 +58,9 @@ upgrade_rehearsal:
       junit: rehearsal-out/junit.xml
 ```
 
-The job exits with the rehearsal's status. GitLab keeps `rehearsal-out/`
-after a failed path and shows `junit.xml` in the pipeline's Tests view.
+The job exits with the rehearsal's status. See the
+[exit codes](../cli.md#exit-codes) to interpret it. GitLab keeps
+`rehearsal-out/` after a failed path and shows `junit.xml` in the pipeline's Tests view.
 If installation fails before the CLI writes a report, GitLab may say that the
 JUnit file is missing. Use a reviewed release tag in place of the latest
 release lookup when repeatable downloads matter.

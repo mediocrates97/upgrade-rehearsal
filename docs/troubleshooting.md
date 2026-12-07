@@ -7,6 +7,9 @@ access to the Docker daemon or Kubernetes context used by the run. Start with
 and the path's failure bundle. Use your actual output directory if you set
 `--out`.
 
+The [exit codes](cli.md#exit-codes) distinguish failed application checks from
+invalid input and execution errors.
+
 ## Docker Compose
 
 ### Docker is unavailable
