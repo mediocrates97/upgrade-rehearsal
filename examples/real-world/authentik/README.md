@@ -8,7 +8,7 @@ The server, worker and PostgreSQL 16 layout follows the tagged `lifecycle/contai
 
 ## Versions and why
 
-Both variants start from 2026.5.9. `direct.yaml` skips 2026.8.7 on the way to 2026.11.0. `rehearsal.yaml` includes the intermediate release. [expected.json](expected.json) records the prediction from the documentation before dispatch. Run both using the manually dispatched Known-answer rehearsals workflow. The weekly real-world workflow runs the documented variant as a heavy scenario.
+Both variants start from 2026.5.9. `direct.yaml` skips 2026.8.7 on the way to 2026.11.0. `rehearsal.yaml` includes the intermediate release. [expected.json](expected.json) records the prediction from the documentation before dispatch.
 
 ## Seed data and assertions
 

@@ -29,8 +29,8 @@ The direct matrix observed locally on 2026-12-05 was:
 | v6.0.0 | v6.2.0 | passed |
 | v6.1.0 | v6.2.0 | passed |
 
-The initial probe failed during seeding because it referenced a nonexistent
-`lists.status` column in v5. Removing that field from the fixture made the
-v5-to-v6 path pass. This was a scenario error, not evidence of an application
-defect. No intermediate stop was needed in the corrected scenario. The local
-run left no Compose containers, networks or volumes behind.
+No intermediate stop was needed in the corrected scenario. The local run left no Compose containers, networks or volumes behind.
+
+## Notes
+
+The initial probe failed during seeding because it referenced a nonexistent `lists.status` column in v5. Inspecting that schema in a disposable Listmonk container identified the fixture mistake. Removing the column made every path pass. This was a scenario error, not evidence of an application defect.

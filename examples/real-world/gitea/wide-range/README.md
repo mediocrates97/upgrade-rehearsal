@@ -23,8 +23,6 @@ The earlier releases cover the final 1.26 patch and the first and last 1.27 rele
 
 Every path creates its maintainer, organisation, public and private repositories with HTTP-pushed commits, three labelled issues with comments, a pull request, a release with an attachment, a webhook, and an SSH public key at **1.26.4**. `paths.history` carries that data to later `from` versions before the rehearsed upgrade starts. The scenario snapshots the objects through the API, then checks their fields, commit history and the attachment hash at the target. It checks SQLite row counts or database repository counts at both ends and runs Gitea's default doctor checks. It covers webhook configuration and key registration. Webhook delivery and SSH login are outside the assertions.
 
-The seed waits for Gitea's pull-request endpoint after pushing the initial branches. On two initial trials, the first Git push had returned when the pull-request route still considered the repository empty. Both failures occurred before any upgrade. The seed now polls the read endpoint before submitting the creation request. [Tagged Gitea repository gate](https://github.com/go-gitea/gitea/blob/95ba37d9af58db7d9163f9e92e07b5eb4f792bbc/models/repo/repo.go)
-
 Run the routes serially because they share a local port.
 
 ```bash
@@ -34,3 +32,7 @@ bin/rehearse run -f examples/real-world/gitea/wide-range/stepwise.yaml --out reh
 ```
 
 Each strategy has 21 paths: seven start versions across SQLite, PostgreSQL and MariaDB. Repeat `--variant sqlite`, `--variant postgres` or `--variant mariadb` to run one backend. The data is synthetic and deliberately small. External database hosts, LFS, package registries, mirrors, Actions runners and large repository migrations are outside this fixture.
+
+## Notes
+
+Two preliminary direct paths from 1.26.4 and 1.27.3 stopped while seeding a pull request. Git receive-pack returned 200, but `POST /api/v1/repos/field-operations/field-guide/pulls` returned 404 from `mustAllowPulls` because the repository was still marked empty. This was a scenario issue before any upgrade. The seed now polls the read endpoint before creating the pull request; both clean reruns passed. [Correction and verification](https://github.com/mediocrates97/upgrade-rehearsal/pull/197) · [Tagged repository gate](https://github.com/go-gitea/gitea/blob/95ba37d9af58db7d9163f9e92e07b5eb4f792bbc/models/repo/repo.go)

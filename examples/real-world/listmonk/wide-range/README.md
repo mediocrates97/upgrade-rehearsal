@@ -24,8 +24,6 @@ Through Listmonk's admin session and API, each path creates two lists, 24 subscr
 
 Start-up applies Listmonk's idempotent database upgrade command. Assertions compare the 31 API records, membership and delivery metadata, SQL row counts and the target CLI version. The public lists endpoint gates HTTP readiness. The CLI has no separate doctor command. [Command usage](https://listmonk.app/docs/upgrade/) · [Campaign API](https://listmonk.app/docs/apis/campaigns/)
 
-The SMTP settings change triggers an asynchronous application reload. Two early smoke attempts reached writes before the reload had completed. The seed now waits for Listmonk's log identifying the local SMTP messenger. Older versions say it was loaded, and newer ones say it was initialized. Campaigns and subscribers are created only after this check passes.
-
 ```bash
 source scripts/known-answer-env.sh
 bin/rehearse run -f examples/real-world/listmonk/wide-range/direct.yaml --out rehearsal-out/listmonk/direct
@@ -33,3 +31,7 @@ bin/rehearse run -f examples/real-world/listmonk/wide-range/stepwise.yaml --out 
 ```
 
 This fixture leaves external mail delivery, editing custom static subscription forms, SSO, custom user roles, production-scale campaigns, and PostgreSQL major upgrades outside the comparison.
+
+## Notes
+
+Two preliminary direct probes from v4.1.0 reached API writes while an asynchronous SMTP-settings reload was still running. One `POST /api/subscribers` ended with `Remote end closed connection without response`. The seed now waits for the local SMTP messenger before creating subscribers or campaigns. Preliminary v5.0.0 and v5.0.1 paths stopped at SMTP readiness because those versions logged `initialized email (SMTP) messenger: @mail` where the fixture expected the v4 verb `loaded`. Matching the messenger address fixed both paths, which passed on clean reruns. These were scenario issues. [Readiness correction and verification](https://github.com/mediocrates97/upgrade-rehearsal/pull/199)

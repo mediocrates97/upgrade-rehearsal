@@ -26,7 +26,7 @@ The upstream examples advance the PostgreSQL image and change its volume mount f
 
 ## Data and checks
 
-Each start creates a second user, two categories, two subscriptions to static local RSS documents, twelve entries with Unicode and empty content, two read states, two stars and one API key. The upgraded service must refresh both local feeds, accept the original key and return the same account, category, feed and entry data. The fixture checks PostgreSQL row counts at both ends and uses Miniflux's built-in health check at the target. Token values stay outside the output directory. The initial smoke attempt used a category-by-ID route that 2.2.9 lacks. Switching to the categories list made the snapshot usable across the range.
+Each start creates a second user, two categories, two subscriptions to static local RSS documents, twelve entries with Unicode and empty content, two read states, two stars and one API key. The upgraded service must refresh both local feeds, accept the original key and return the same account, category, feed and entry data. The fixture checks PostgreSQL row counts at both ends and uses Miniflux's built-in health check at the target. Token values stay outside the output directory.
 
 ```bash
 source scripts/known-answer-env.sh
@@ -35,3 +35,7 @@ bin/rehearse run -f examples/real-world/miniflux/wide-range/stepwise.yaml --out 
 ```
 
 The fixture leaves OPML import, legacy PHP data import, WebAuthn, third-party integrations, production-scale subscriptions and PostgreSQL major upgrades outside the comparison.
+
+## Notes
+
+A preliminary direct probe from 2.2.9 stopped in `beforeUpgrade` because `GET categories/3` returned 404. That release exposes category details through the list. Selecting the original ID from that list let the same path pass. This was a scenario issue. [Correction and verification](https://github.com/mediocrates97/upgrade-rehearsal/pull/198)
