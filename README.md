@@ -1,115 +1,150 @@
 # Upgrade Rehearsal
 
-Upgrade Rehearsal runs data-filled upgrade paths of a self-hosted application and shows which paths break.
-
-**Status:** Docker Compose and Helm rehearsals are available in [releases for Linux, macOS and Windows](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest). The [public matrices](https://mediocrates97.github.io/upgrade-rehearsal/) show results from five self-hosted applications.
+Rehearse your application's upgrades from older releases, with data, before your customers run them.
 
 [![CI](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml/badge.svg)](https://github.com/mediocrates97/upgrade-rehearsal/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/mediocrates97/upgrade-rehearsal/badge)](https://scorecard.dev/viewer/?uri=github.com/mediocrates97/upgrade-rehearsal) [![OpenSSF Best Practices: Passing](https://www.bestpractices.dev/projects/17533/badge)](https://www.bestpractices.dev/projects/17533) [![Latest release](https://img.shields.io/github/v/release/mediocrates97/upgrade-rehearsal)](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-## The problem
+Most upgrade testing covers one path: the previous release to the new one, on an empty database. Your users take other paths. They skip releases, they carry years of old rows, and they are the ones who find the migration that breaks.
 
-A release can pass its own tests yet fail when a customer upgrades from an older version with data. Maintainers often test only the previous release or an empty database, while customers skip versions and retain old rows. A rehearsal runs the paths those customers may take, then records the exact upgrade or assertion that fails.
+`rehearse` installs an older release of your application, loads data into it, upgrades it the way a user would, and checks that the data survived. It tells you which upgrade paths fail, and at which step.
 
-## What the demo finds
+![Upgrade matrix for the demo application: two paths fail and one passes](docs/assets/demo-matrix.png)
 
-This is a trimmed terminal capture from `bin/rehearse run -f examples/demo-app/rehearsal.yaml --out rehearsal-out/readme-capture --format json,html` on 2026-12-05. The command exited **1** as expected:
+## It catches failures that reached real users
 
-```text
-path-0-3 upgrade 2.0.0 failed
-path-1-3 upgrade 2.0.0 failed
-path-2-3 upgrade 2.0.0 passed
-ID        FROM   TO     STATUS  FAILURE
-path-0-3  1.0.0  2.0.0  failed  upgrade
-path-1-3  1.1.0  2.0.0  failed  upgrade
-path-2-3  1.2.0  2.0.0  passed
+We took upgrade failures that well-known projects shipped and later fixed, and ran those same upgrades through `rehearse`. Each one failed at the step the original report describes, and passed on the release that fixed it.
+
+| Project | Upgrade | What went wrong | Fixed in |
+|---|---|---|---|
+| authentik | 2026.5.6 through 2026.5.7 to 2026.8.2 | Startup stopped at a migration consistency check | 2026.8.3 |
+| Gitea | 1.20.5 to 1.21.0 | A migration failed where a repository's size was empty | 1.21.2 |
+| Miniflux | 2.2.19 to 2.3.0 | A migration failed on entries whose feed was missing | 2.3.3 |
+
+None of these appears on a fresh install. Each depends on data that older releases left behind, and a rehearsal carries that data with it. [How these were reproduced](docs/findings/replays.md)
+
+It also reproduces the upgrade rules that projects document. Nextcloud and authentik both refuse to skip a major version, and the matrix shows the direct path failing and the documented path passing.
+
+Results for every application we rehearse are on the [results site](https://mediocrates97.github.io/upgrade-rehearsal/), with the versions, the data and the image digests behind each one. Upgrade Rehearsal is not affiliated with those projects.
+
+## How it works
+
+You describe your releases, and what must still be true after an upgrade:
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: my-app
+versions: ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  from:
+    last: 3
+  strategy: direct
+health:
+  checks:
+    - name: api is up
+      http:
+        url: http://localhost:8080/healthz
+        status: 200
+seed:
+  - name: create customers
+    sql:
+      service: db
+      user: app
+      database: app
+      file: seed/customers.sql
+assertions:
+  - name: customers survived
+    sql:
+      service: db
+      user: app
+      database: app
+      query: select count(*) from customers
+      expect: "3"
 ```
 
-The demo seeds three customers before upgrading. Version `1.2.0` backfills a new column; `2.0.0` requires it but no longer performs the backfill. [The quickstart](docs/quickstart.md) shows why adding `1.2.0` as a required stop makes every path pass.
+For every path, `rehearse run` then:
 
-## Tried on real software
+1. starts the old release in its own isolated environment,
+2. loads your seed data,
+3. upgrades to the target, through any stops you require,
+4. waits for the application to be healthy and runs your checks,
+5. records what happened and removes the environment.
 
-On 2026-12-05 UTC, 48 of 50 proof paths passed, two failed and zero errored. The seeded scenarios exercised repositories and collaboration records in Gitea, feeds and user state in Miniflux, campaigns and subscribers in Listmonk, files in Nextcloud, and users, groups and applications in authentik. The [public matrices](https://mediocrates97.github.io/upgrade-rehearsal/) show the exact versions, datasets, run dates and resolved image digests.
+You can get an HTML matrix, a JUnit file for CI, a JSON result, and a "supported upgrade paths" table you can paste into your own documentation. When a path fails, a bundle holds the logs and names the step.
 
-For the direct major skip in each of Nextcloud and authentik, this path did not pass in this scenario. Both were classified as documented requirements rediscovered, and both passed through the documented stop. The proof phase found no undocumented upgrade failures. A pass covers that scenario only. Upgrade Rehearsal is not affiliated with the projects rehearsed. [Evidence summary](docs/findings/README.md)
+It handles:
 
-The [historical bug replays](docs/findings/replays.md) compare affected and corrected releases of authentik, Gitea and Miniflux. Scheduled results and exact migration signatures appear on the [public results page](https://mediocrates97.github.io/upgrade-rehearsal/).
+- Docker Compose applications and Helm charts
+- a different compose file or settings for each release
+- the release you have not shipped yet, with `--candidate`
+- several database backends or configurations in one run
+- data that has lived through older releases
+- checks over HTTP, shell commands, PostgreSQL, MySQL and MariaDB
+- how long the application was down at each upgrade step
 
-Maintain a self-hosted application? [Request an upgrade rehearsal](docs/rehearse-my-project.md).
+## Try it
 
-## Install
-
-Download the archive for your system from [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest) and verify its checksum. For example, on an Apple Silicon Mac with the GitHub CLI, start in an empty directory:
-
-```sh
-tag=$(gh release view -R mediocrates97/upgrade-rehearsal --json tagName --jq .tagName)
-archive="rehearse_${tag#v}_darwin_arm64.tar.gz"
-gh release download "$tag" -R mediocrates97/upgrade-rehearsal \
-  -p checksums.txt -p "$archive"
-awk -v name="$archive" '$2 == name { print }' checksums.txt | shasum -a 256 -c -
-tar -xzf "$archive"
-./rehearse version
-```
-
-Or install the latest published module with Go 1.27.4 or newer:
+Download `rehearse` for Linux, macOS or Windows from [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases). Every release carries checksums and signed provenance. Or install with Go:
 
 ```sh
 go install github.com/mediocrates97/upgrade-rehearsal/cmd/rehearse@latest
 ```
 
-The [installation guide](docs/install.md) covers all platforms, PATH setup and release attestation verification.
+The [installation guide](docs/install.md) covers verifying a download.
 
-## Five-minute quickstart
-
-With Go 1.27.4, Docker Compose and `make` installed, run these commands from a clone of this repository:
+To see it work, run the demo. It needs Docker, Go and `make`, and takes about five minutes:
 
 ```sh
 git clone https://github.com/mediocrates97/upgrade-rehearsal.git
 cd upgrade-rehearsal
 make build demo-images
-bin/rehearse doctor
-bin/rehearse plan -f examples/demo-app/rehearsal.yaml
 bin/rehearse run -f examples/demo-app/rehearsal.yaml --out rehearsal-out/demo
-open rehearsal-out/demo/report.html # macOS; use xdg-open on Linux
 ```
 
-The run exits **1** because the two skipped-release paths fail on purpose. The HTML report and `result.json` are in `rehearsal-out/demo/`. Follow the [longer walkthrough](docs/quickstart.md) to add a required stop, rerun and see all three paths pass. See [troubleshooting](docs/troubleshooting.md) if Docker or a health check fails.
+Two of the three paths fail, on purpose. Version 2.0.0 of the demo depends on a data fix that only version 1.2.0 performed, so anyone who skips 1.2.0 breaks. The [quickstart](docs/quickstart.md) shows how to read the report and make every path pass.
 
-## How it works
+When you are ready to rehearse your own application, start with [writing a scenario](docs/guides/writing-scenarios.md).
 
-The manifest names versions, a target, health checks, seed steps and assertions. Each path gets an isolated Compose project or Helm namespace; data survives its upgrade hops and the environment is removed afterward. Reports are rendered from a versioned `result.json`.
+## Use it in CI
 
-- Switch Compose files and environment variables as the application changes between releases. [Changing Compose files](docs/guides/changing-compose-files.md)
-- Retry a hook or assertion while a background migration finishes. [Steps and hooks](docs/manifest.md#health-steps-and-hooks)
-- Seed and check PostgreSQL, MySQL or MariaDB through the database service. [SQL steps](docs/manifest.md#health-steps-and-hooks)
-- See resolved image digests and runtime identities for install and upgrade phases in JSON and HTML. [Reports](docs/reports.md)
-
-```mermaid
-flowchart LR
-  M[rehearsal.yaml] --> L[manifest: load and validate]
-  L --> P[plan: expand paths]
-  P --> R[runner: one path at a time]
-  R --> T[target: compose or helm]
-  R --> S[steps: http, exec, sql]
-  R --> J[result.json]
-  J --> H[HTML matrix]
-  J --> X[JUnit XML]
-  J --> D[Markdown table]
+```yaml
+- uses: mediocrates97/upgrade-rehearsal@v0.6.1
+  with:
+    manifest: rehearsal.yaml
 ```
 
-The [manifest reference](docs/manifest.md), [path strategies](docs/concepts/paths.md) and [report guide](docs/reports.md) explain the inputs and outputs. Read the [Compose](docs/targets/compose.md) or [Helm](docs/targets/helm.md) guide for target-specific setup and safety.
+The action puts the supported upgrade paths table in the job summary and uploads the reports, including when a path fails. It is on the [GitHub Marketplace](https://github.com/marketplace/actions/upgrade-rehearsal). See the guides for [GitHub Actions](docs/ci/github-actions.md) and [GitLab CI](docs/ci/gitlab.md). The GitLab template has not yet been verified on GitLab.com.
 
-## Using it in CI
+## What a pass means
 
-The [GitHub Action](docs/ci/github-actions.md) downloads a checksummed release, writes a job summary and uploads reports even when a path fails. The [GitLab CI template](docs/ci/gitlab.md) uses Docker-in-Docker and publishes JUnit; it has not yet been verified on GitLab.com. The [public matrices](https://mediocrates97.github.io/upgrade-rehearsal/) refresh from separate rehearsal workflows that use third-party registries.
+A passing rehearsal is evidence about the versions, data and checks in your manifest. It is not a guarantee for every environment. The closer your seed data is to what your users hold, the more a pass is worth.
 
-## What it does not do
+Upgrade Rehearsal does not provision clusters or cloud infrastructure, test multi-node deployments, repair a broken upgrade, or touch production data. It sends no telemetry.
 
-A pass covers the named versions, seed data, checks and environment only; it is not a guarantee for every installation. Rehearsals do not test rollback or mixed-version rolling deployments. The Helm target requires an explicit kube context and creates a new namespace per path; use a disposable cluster when testing an unfamiliar chart.
+## Documentation
 
-## Links
+- [Quickstart](docs/quickstart.md)
+- [Writing a scenario](docs/guides/writing-scenarios.md)
+- [Manifest reference](docs/manifest.md) and [path strategies](docs/concepts/paths.md)
+- [Reports](docs/reports.md)
+- [Docker Compose](docs/targets/compose.md) and [Helm](docs/targets/helm.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [How it compares with other tools](docs/comparison.md)
+- [Roadmap](docs/roadmap.md)
+- [All documentation](docs/README.md)
 
-- [Documentation index](docs/README.md), [tool comparison](docs/comparison.md) and [roadmap](docs/roadmap.md)
-- [Contributing](CONTRIBUTING.md), [support](SUPPORT.md), [governance](GOVERNANCE.md) and [security policy](SECURITY.md)
-- [License](LICENSE) (Apache-2.0)
+## Maintain a self-hosted application?
 
-GitHub [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases) are the changelog.
+If you would like your project's upgrade paths rehearsed, [tell us about it](docs/rehearse-my-project.md).
+
+## Contributing
+
+Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
+
+Upgrade Rehearsal is licensed under [Apache-2.0](LICENSE).
