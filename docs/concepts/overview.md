@@ -49,6 +49,8 @@ path, such as when an image or deployment prerequisite was unavailable.
 `skipped` means the path was not run, for example after `--fail-fast`.
 Inspect the [reports](../reports.md) and failure bundle for the phase, hop,
 step, and logs behind a non-passing result.
+Then use the [classification guide](../guides/classifying-results.md) to
+decide what the evidence supports.
 
 A pass applies to the versions, data, environment, and checks in that run.
 It does not establish that every customer upgrade will pass.

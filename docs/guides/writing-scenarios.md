@@ -160,6 +160,8 @@ check; an error may mean the image, deployment, command, or environment was
 unavailable. Repeat a surprising result with the same seed and inspect the
 application's upgrade notes before drawing a conclusion. Record the versions,
 variant, data covered, and any required stop alongside the result.
+Use the [classification guide](classifying-results.md) to identify the
+evidence needed for a non-passing path.
 
 ## Limits
 
