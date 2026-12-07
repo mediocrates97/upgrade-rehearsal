@@ -20,7 +20,7 @@ We took upgrade failures that well-known projects shipped and later fixed, and r
 | Gitea | 1.20.5 to 1.21.0 | A migration failed where a repository's size was empty | 1.21.2 |
 | Miniflux | 2.2.19 to 2.3.0 | A migration failed on entries whose feed was missing | 2.3.3 |
 
-None of these appears on a fresh install. Each depends on data that older releases left behind, and a rehearsal carries that data with it. [How these were reproduced](docs/findings/replays.md)
+None of these appears on a fresh install. Each depends on data that older releases left behind, and a rehearsal carries that data with it. [How these were reproduced](docs/findings/reproduced-failures.md)
 
 It also reproduces the upgrade rules that projects document. Nextcloud and authentik both refuse to skip a major version, and the matrix shows the direct path failing and the documented path passing.
 

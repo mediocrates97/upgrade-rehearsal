@@ -8,9 +8,9 @@ Three synthetic scenarios reproduced failures reported in project histories. Eac
 
 | Application | Affected upgrade | Reported failure | Corrected release | Evidence |
 | --- | --- | --- | --- | --- |
-| authentik | 2026.5.6 → 2026.5.7 → 2026.8.2 | Migration dependency check | 2026.8.3 | [Report](https://github.com/goauthentik/authentik/issues/25996) · [Replay](replays.md) |
-| Gitea | 1.20.5 → 1.21.0 | Migration 263, nullable repository size | 1.21.2 | [Report](https://forum.gitea.com/t/failed-upgrade-from-1-20-5-1-21-0/8151) · [Replay](replays.md) |
-| Miniflux | 2.2.19 → 2.3.0 | Migration 127, orphaned entry | 2.3.3 | [Report](https://github.com/miniflux/v2/issues/4432) · [Replay](replays.md) |
+| authentik | 2026.5.6 → 2026.5.7 → 2026.8.2 | Migration dependency check | 2026.8.3 | [Report](https://github.com/goauthentik/authentik/issues/25996) · [Replay](reproduced-failures.md) |
+| Gitea | 1.20.5 → 1.21.0 | Migration 263, nullable repository size | 1.21.2 | [Report](https://forum.gitea.com/t/failed-upgrade-from-1-20-5-1-21-0/8151) · [Replay](reproduced-failures.md) |
+| Miniflux | 2.2.19 → 2.3.0 | Migration 127, orphaned entry | 2.3.3 | [Report](https://github.com/miniflux/v2/issues/4432) · [Replay](reproduced-failures.md) |
 
 ## Documented upgrade rules
 

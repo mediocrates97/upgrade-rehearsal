@@ -54,7 +54,7 @@ DATASETS = {
 }
 FINDINGS = {
     "real-world": "2026-12.md", "wide-range": "2026-12-wide-range.md",
-    "known-answers": "known-answers.md", "replays": "replays.md",
+    "known-answers": "known-answers.md", "replays": "reproduced-failures.md",
 }
 RULES = {
     "nextcloud": (
