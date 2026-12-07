@@ -6,7 +6,7 @@ Upgrade Rehearsal reproduced two documented upgrade requirements. It found no un
 - [Known answers](known-answers.md) compare Nextcloud and authentik against their published upgrade rules.
 - [Wide ranges](2026-12-wide-range.md) compare direct and stepwise paths with richer data.
 - [Gitea database matrix](2026-12-wide-range.md#gitea-database-matrix-segment-21) adds SQLite, PostgreSQL and MariaDB with staged seeding and history hops.
-- [Public matrices](https://mediocrates97.github.io/upgrade-rehearsal/) show the datasets, dates, resolved image digests and per-path results. See [how the reports are published](publication.md).
+- [Public matrices](https://mediocrates97.github.io/upgrade-rehearsal/) show the datasets, dates, resolved image digests and per-path results. See [how the reports are published](../project/publication.md).
 
 ## Verified counts
 

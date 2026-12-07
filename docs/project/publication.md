@@ -6,4 +6,4 @@ The publisher links each report to the scenario at the run's commit. It regenera
 
 A pass covers that scenario only. Upgrade Rehearsal is not affiliated with the projects rehearsed.
 
-The [historical replay evidence](replays.md) adds affected and corrected runs for authentik, Gitea and Miniflux. The replay workflow accepts an expected nonzero exit only when the reviewed failure phase, hop, exit code and migration signature match. Each report publishes one path execution and the GitHub workflow attempt number. The complete artifacts remain linked from the source run.
+The [historical replay evidence](../findings/replays.md) adds affected and corrected runs for authentik, Gitea and Miniflux. The replay workflow accepts an expected nonzero exit only when the reviewed failure phase, hop, exit code and migration signature match. Each report publishes one path execution and the GitHub workflow attempt number. The complete artifacts remain linked from the source run.
