@@ -1,18 +1,39 @@
 # Request an upgrade rehearsal
 
-If you maintain or publish a self-hosted application, tell us which upgrade paths you want to exercise. A rehearsal report records the releases and image digests exercised, the seeded data and checks, and the outcome of each path. It links to the scenario so you can run the same checks yourself. If a path does not pass in the scenario, the report records the phase and how the result was classified. See the [existing public matrices](https://mediocrates97.github.io/upgrade-rehearsal/) for examples.
+Request a public rehearsal of an application you maintain or use. You need
+links to its public release images or charts, deployment instructions, and
+a way to create synthetic data. See the
+[public path matrices](https://mediocrates97.github.io/upgrade-rehearsal/)
+for the kind of report a scenario produces.
 
-A pass covers that scenario only. Upgrade Rehearsal is an independent project and is not affiliated with the applications it rehearses.
+## Describe the application and paths
 
-## What to provide
+Name the application and link its repository and upgrade instructions. List
+the source and target versions you care about, plus any documented required
+stops. Link the Compose files or chart versions for those releases. Mention
+changes in services, environment values, or persistent storage.
 
-- **Versions and upgrade rules.** Give the starting and target releases, public image tags, and links to any documented intermediate stops.
-- **Compose files.** Link to the files at each relevant release tag. Call out changes in services, environment, persistence or startup requirements.
-- **A way to create realistic data.** Share a documented API, CLI or synthetic fixture and say which objects and behaviours to compare after upgrading. Include steps for determining when background migrations finish.
-- **Expected outcomes.** Say what must survive the upgrade and what a failed or incomplete path looks like. Link to any existing procedure for reproducing it.
+For example, a notes service request might ask whether notes created on
+`1.9` remain readable after a direct upgrade to `2.0`, using its published
+Compose files and image tags. Add a link to the API or CLI that creates a
+note, and describe the response or command that proves it survived.
 
-The [scenario authoring guide](guides/writing-scenarios.md) has a complete example. Use public images and synthetic data in your request. Keep credentials and private customer data out of the discussion.
+## Describe the data and checks
 
-## How to ask
+List the objects and behaviors that matter to users. Include a safe way to
+create synthetic records, and explain how to tell when background migrations
+finish. State the expected outcome for each path. The
+[scenario guide](guides/writing-scenarios.md) shows variants, staged seeding,
+history, and unreleased candidates if your case needs them.
 
-Open a discussion in [Rehearsal requests](https://github.com/mediocrates97/upgrade-rehearsal/discussions/categories/rehearsal-requests). Give the project name, link to its repository and tell us which versions and data matter to your users. Use the discussion to agree on the scope and evidence before a scenario is published.
+## Send the request
+
+Open a discussion in
+[Rehearsal requests](https://github.com/mediocrates97/upgrade-rehearsal/discussions/categories/rehearsal-requests)
+with those links and checks. Use public images and synthetic data. Keep
+credentials and customer records out of the discussion.
+
+## Limits
+
+The project is independent of the applications it rehearses. A report
+describes only the versions, data, and checks in its scenario.

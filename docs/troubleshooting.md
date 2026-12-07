@@ -1,80 +1,55 @@
-# Troubleshooting Docker Compose rehearsals
+# Troubleshooting
 
-Run `rehearse doctor` first. It checks the Docker CLI, Compose plugin and
-daemon. For a failing path, open `rehearsal-out/result.json` and its bundle;
-the default output directory is `./rehearsal-out`.
+Find why an upgrade path stopped and decide what to fix before rerunning it.
+You need an [installed `rehearse` binary](install.md), your manifest, and
+access to the Docker daemon or Kubernetes context used by the run. Start with
+`rehearse doctor -f rehearsal.yaml`, then read `rehearsal-out/result.json`
+and the path's failure bundle. Use your actual output directory if you set
+`--out`.
 
-## Docker is not running
+## Docker Compose
 
-**Symptom:** `rehearse doctor` prints `FAIL daemon: unavailable; start Docker
-Desktop or the Docker daemon and check access`, or a run exits **3** with a
-Docker connection error.
+### Docker is unavailable
 
-**Cause:** The CLI is installed, but the daemon is stopped or the current
-user cannot access it.
+If `doctor` reports that the daemon is unavailable, start Docker and wait for
+`docker info` to succeed. Check the selected Docker context and your access
+to its socket. Then rerun `rehearse doctor -f rehearsal.yaml`. A stopped
+daemon prevents the path from exercising the application.
 
-**Fix:** Start Docker Desktop (or your Docker daemon), wait until `docker
-info` succeeds, then rerun `rehearse doctor`. If the daemon is running,
-check the active Docker context and socket permissions.
+### A port is already in use
 
-## A port is already in use
+If Compose reports `port is already allocated`, another process owns a host
+port in your Compose file. For a notes service published on `127.0.0.1:18080`,
+inspect the listener with `lsof -nP -iTCP:18080 -sTCP:LISTEN` and `docker ps`.
+Stop your own conflicting service or change the published port. Update the
+manifest's HTTP URLs to match, then run `rehearse validate -f rehearsal.yaml`.
+Paths run sequentially, so they can reuse one host port.
 
-**Symptom:** Install fails at `docker compose up` with a bind or `port is
-already allocated` message. The demo uses host port `127.0.0.1:18080`.
+### An image tag cannot be pulled
 
-**Cause:** Another process or container already owns the published host
-port. Each rehearsal path runs sequentially, so the clash is external to
-that run.
+If `install image pull` or `upgrade image pull` fails, check the image name
+and the variable that selects its tag. For a notes image selected by
+`APP_VERSION`, run `docker image inspect registry.example.org/notes:1.9`
+with your real registry and version. Confirm that Docker can access a private
+registry before rerunning. An absent tag or denied pull is an environment
+error; the upgrade has not been tested.
 
-**Fix:** Find the listener with `lsof -nP -iTCP:18080 -sTCP:LISTEN` or
-`docker ps`, then stop your own conflicting service. Alternatively change
-the host port in `compose.yaml` and the matching URLs under `health.checks`
-and `assertions` in `rehearsal.yaml`. Run `rehearse validate` before retrying.
+### A health check times out
 
-## An image tag cannot be found
+Read the path bundle's `logs.txt` and `compose-ps.txt`. Compare the health URL
+with the Compose port mapping and check whether the service starts. Fix an
+incorrect endpoint or a startup failure. Increase `health.timeout` only if
+the service is healthy but needs more time. The health gate retries its
+checks until that deadline.
 
-**Symptom:** A path exits **3** at `install image pull` or `upgrade image
-pull` and names the version or image tag; Docker may say `pull access
-denied` or `manifest unknown`.
+If the application connects to PostgreSQL over TCP, probe its TCP address.
+A local socket check can pass while PostgreSQL's temporary initialization
+server is running, before the application can connect.
 
-**Cause:** The tag is absent locally and Docker cannot pull it from its
-registry. A misspelled tag, private registry access, or an unbuilt local
-image can all cause this.
+### Resources remain after an interrupted run
 
-**Fix:** Check the image name and `${APP_VERSION}` substitution in the
-Compose file. For the demo, run `make demo-images` and confirm the tag with
-`docker image inspect demo-app:2.0.0`. For a registry image, make sure the
-tag exists and Docker has access, then rerun. Compose reuses local images
-before trying a pull.
-
-## A health check times out
-
-**Symptom:** The failure says `health check "api is up" timed out after
-1m:` followed by the last HTTP or command error.
-
-**Cause:** The service did not answer the configured check before
-`health.timeout`. The URL may point to the wrong port, the service may be
-unhealthy, or startup may be slower than the limit.
-
-**Fix:** Read the path's `logs.txt` and `compose-ps.txt` bundle files. Check
-the URL and the Compose port mapping, then fix the service startup or
-health response. Increase `health.timeout` only when the service is healthy
-but legitimately needs more time. The gate retries checks until the limit.
-
-If the application connects to PostgreSQL over TCP, use a TCP health probe
-such as `pg_isready -h 127.0.0.1`. A socket probe can pass against PostgreSQL's
-temporary initialization server before the application can connect.
-
-## Resources remain after a killed run
-
-**Symptom:** `docker ps -a`, `docker network ls`, or `docker volume ls`
-still shows a `rehearse-...` Compose project after the process was forcibly
-killed.
-
-**Cause:** A normal interrupt gives the runner time to tear down. `SIGKILL`,
-a machine shutdown, or a crashed Docker daemon can prevent cleanup.
-
-**Fix:** Identify the exact project name from its Compose label:
+A forced kill or daemon crash can leave a rehearsal project behind. Find its
+exact Compose project name before removing anything:
 
 ```sh
 docker ps -a --filter label=com.docker.compose.project \
@@ -83,35 +58,67 @@ docker volume ls --filter label=com.docker.compose.project \
   --format '{{.Label "com.docker.compose.project"}}'
 ```
 
-For a project belonging to the demo, replace `PROJECT` below with that
-name. `down --volumes` removes its rehearsal database too:
+For a project that belongs to your notes rehearsal, set `PROJECT` to that
+name and run the command from the directory containing its Compose file:
 
 ```sh
-APP_VERSION=2.0.0 docker compose -p PROJECT \
-  -f examples/demo-app/compose.yaml \
-  --project-directory examples/demo-app \
+APP_VERSION=1.9 docker compose -p PROJECT -f compose.yaml \
   down --volumes --remove-orphans
 ```
 
-For another manifest, use its Compose file and directory, and set its
-`versionEnv` variable. Repeat only for the rehearsal projects you intend
-to remove. Check containers, networks and volumes again afterward.
+Include any version or variant override files used by the run. `down
+--volumes` deletes that project's rehearsal data. Check its containers,
+networks, and volumes again afterward.
+
+## Helm
+
+### The context or cluster is unavailable
+
+`rehearse` needs an explicit context in `target.helm.kubeContext` or
+`--kube-context`. Check the name with `kubectl config get-contexts` and test
+access with `kubectl --context CONTEXT cluster-info`. Run
+`rehearse doctor -f rehearsal.yaml --kube-context CONTEXT` before retrying.
+The runner does not silently use your current context.
+
+### A chart or image cannot be fetched
+
+Check the chart name and repository or OCI reference in the manifest. For a
+published chart, use `helm show chart CHART --version VERSION` with the chart
+and version you intend to run; add `--repo URL` for a chart repository. For
+a private registry, verify that both Helm and the cluster can authenticate.
+A chart fetch or pod image pull error means the deployment environment could
+not reach the requested artifact.
+
+### Pods do not become ready
+
+Open the bundle's `pods.txt` and pod logs, then inspect the named rehearsal
+namespace with `kubectl --context CONTEXT -n NAMESPACE get pods`. Look for
+image pull, scheduling, storage, and crash-loop messages. Fix the cluster or
+chart condition before increasing a timeout. An application crash may be an
+application failure; a scheduling or pull problem is an environment error.
+
+### A service check cannot connect
+
+For an HTTP step with `via`, confirm that its Service name and port match
+the chart. The runner opens a port-forward for that step and closes it
+afterward. Check the Service and endpoints in the rehearsal namespace with
+`kubectl --context CONTEXT -n NAMESPACE get services,endpoints`. If you used
+`--keep-on-failure`, inspect the namespace and its ownership label before
+removing it manually. See the [Helm guide](targets/helm.md#safety-and-limits).
 
 ## Read a failure bundle
 
-**Symptom:** The summary says `failed` or `error`, but the short line does
-not explain the cause.
+The short summary says whether a path passed, failed, or ended in error.
+`result.json` names its `failedPhase`, `failedHop`, `failedStep`, and `bundle`.
+In that bundle, read `timeline.tsv` for phase order, `step-*.txt` for check
+output, `logs.txt` for application logs, and `resolved-manifest.yaml` for
+effective file paths. Compose adds `compose-ps.txt`; Helm adds `pods.txt`.
+The bundle is collected before teardown, so logs remain after the target is
+removed. See [reports](reports.md) for the report formats.
 
-**Cause:** The summary is deliberately compact. Detailed diagnostics are
-stored under `<out>/<path-id>/`, and `result.json` records the `bundle`
-location for each path.
+## Limits
 
-**Fix:** Open `result.json` for the `failedPhase`, `failedHop`, `failedStep`
-and message. In the matching bundle, read `timeline.tsv` for phase order,
-`logs.txt` for application and database errors, `compose-ps.txt` for
-container state, `step-*.txt` for check output, and
-`resolved-manifest.yaml` for the effective file paths and defaults. For the
-demo's direct failure, `logs.txt` shows PostgreSQL rejecting null
-`email_normalized` values during the `2.0.0` migration. The bundle is
-collected before teardown, so logs remain even though Docker resources are
-removed. See [reports](reports.md) for the four report formats.
+A failed assertion describes the behavior checked by that scenario. An
+environment error may stop the upgrade before the application can be judged.
+Use the path's versions, target, variant, and seed data when reproducing a
+result; a different deployment can behave differently.
