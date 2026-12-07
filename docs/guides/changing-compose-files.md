@@ -1,103 +1,112 @@
-# Rehearse releases with different Compose files
+# Change Compose files across releases
 
-Use one Compose file when releases share the same service and volume layout
-and a version variable is enough to select the image. Use a per-version file
-when a release adds or removes a service, renames an environment variable,
-or changes how it runs a dependency such as a database.
+Rehearse upgrades that need different Compose definitions while retaining
+the same application data. You need an [installed `rehearse` binary](../install.md),
+Docker with Compose, and the files and images for both application releases.
+Keep the manifest and copied Compose files together in one scenario directory.
 
-## Start with the definitions released upstream
+## Copy each release's definition
 
-Use a checkout of the application's repository with its release tags
-available. Find the Compose file path in each tag and copy the contents
-into your scenario directory. The path can differ between tags. For example,
-from your scenario directory:
+Use the Compose files shipped with your application. Copy any local files
+they reference and record the source tags in your scenario notes. This
+example uses a notes service that renamed `STORE_MODE` to `STORAGE_MODE`.
+Save the older definition as `compose.old.yaml`:
 
-```sh
-git -C ../app show v1.9.0:deploy/compose.yaml > compose.v1.yaml
-git -C ../app show v2.0.0:compose.yaml > compose.v2.yaml
+```yaml
+services:
+  notes:
+    image: registry.example.org/notes:${APP_VERSION}
+    environment:
+      STORE_MODE: ${STORE_MODE}
+    ports: ["127.0.0.1:18080:8080"]
+    volumes: [notes-data:/data]
+volumes:
+  notes-data: {}
 ```
 
-Copy any referenced local files too. `rehearse` resolves the `file` entries
-relative to the manifest and uses that directory as the Compose project
-directory. Make the referenced paths work from there. Record the source tags
-and commit IDs in the scenario's notes, along with any changes made for the
-rehearsal, such as supplying isolated ports or volume names.
+Save the newer definition as `compose.new.yaml`:
 
-## Set the file and environment by version
+```yaml
+services:
+  notes:
+    image: registry.example.org/notes:${APP_VERSION}
+    environment:
+      STORAGE_MODE: ${STORAGE_MODE}
+    ports: ["127.0.0.1:18080:8080"]
+    volumes: [notes-data:/data]
+volumes:
+  notes-data: {}
+```
+
+Both files use `notes-data` and mount it at `/data`. Keep the service name
+stable when possible. The same Compose project name applies across hops, so
+both versions address the same project-scoped named volume.
+
+## Select the file by version
+
+Save this as `rehearsal.yaml` in the same directory. Replace the illustrative
+image and endpoints with your application's own:
 
 ```yaml
 apiVersion: rehearsal/v1alpha1
 kind: Rehearsal
 metadata:
-  name: app-upgrade
+  name: notes-file-change
 versions:
   - "1.9.0"
   - name: "2.0.0"
     compose:
-      file: compose.v2.yaml
+      file: compose.new.yaml
     env:
-      DB_IMAGE_TAG: "16"
-      NEW_DB_NAME: app
+      STORAGE_MODE: local
 target:
   type: compose
   compose:
-    file: compose.v1.yaml
+    file: compose.old.yaml
     versionEnv: APP_VERSION
     env:
-      DB_IMAGE_TAG: "15"
-      OLD_DB_NAME: app
-```
-
-The first version uses the default file and environment. Version `2.0.0`
-uses its own file, overrides `DB_IMAGE_TAG`, and adds `NEW_DB_NAME`. The
-new file should use the variable it expects. Keep `APP_VERSION` out of both
-environment maps because `rehearse` sets it from the version name. Treat
-these values as you would the environment for a local `docker compose` run.
-
-The project name stays the same from install through teardown. For data to
-survive, both files must resolve the shared named volume to the same name
-and mount it where the new application expects the data. The target removes
-retired containers and cleans up volumes declared only in an earlier file.
-See [the manifest reference](../manifest.md#identity-and-versions) for the
-full syntax and [reports](../reports.md) for the image evidence fields.
-
-## Wait for background work
-
-Run a retrying `afterUpgrade` hook when a release starts a background
-migration and a later hop depends on it. Poll an observable completion
-condition, such as this status endpoint:
-
-```yaml
+      STORE_MODE: local
+health:
+  checks:
+    - name: notes API is ready
+      http:
+        url: http://127.0.0.1:18080/healthz
+        status: 200
 hooks:
   afterUpgrade:
     - name: background migration completed
       http:
         url: http://127.0.0.1:18080/migrations/status
         status: 200
-        bodyContains: '"state":"complete"'
-      retry:
-        timeout: 5m
-        interval: 10s
+        bodyContains: complete
+      retry: {timeout: 5m, interval: 10s}
 ```
 
-This hook runs after each hop's health gate and before the path advances.
-Choose a check that is safe to repeat and available on the releases covered
-by the hook. The step returns when it passes or its timeout expires. The
-parent path deadline can end it sooner. The result records the attempts and
-the last outcome. The health gate uses its own backoff.
+The first version uses `compose.old.yaml` and `STORE_MODE`. The second uses
+`compose.new.yaml` and adds `STORAGE_MODE`. `rehearse` sets `APP_VERSION` from
+the version name, so leave it out of both environment maps. Version values
+override matching target values. The `afterUpgrade` hook waits for background
+work after the new version's health check and before another hop.
 
-## Run the repository fixture
+## Check the change
 
-The [two-file fixture](../../test/e2e/testdata/versioned-compose/rehearsal.yaml)
-uses two BusyBox tags, renames a variable, adds a sidecar, and reads the seed
-data after the switch. From this repository, run:
+Validate the manifest and inspect its path before running:
 
 ```sh
-rehearse plan -f test/e2e/testdata/versioned-compose/rehearsal.yaml
-rehearse run -f test/e2e/testdata/versioned-compose/rehearsal.yaml \
-  --out rehearsal-out/versioned-compose
+rehearse validate -f rehearsal.yaml
+rehearse plan -f rehearsal.yaml
+rehearse run -f rehearsal.yaml --out rehearsal-out
 ```
 
-The single path should pass. Open `rehearsal-out/versioned-compose/report.html`
-and expand **Image evidence** in the install and upgrade phases to compare
-the tags and resolved identities.
+Open `rehearsal-out/report.html` and expand **Image evidence** to compare the
+installed and upgraded containers. The [reports reference](../reports.md)
+explains image identities, while the [manifest reference](../manifest.md#versions)
+lists the per-version fields.
+
+## Limits
+
+A named volume only preserves data when both definitions resolve to the same
+project volume and the new service mounts it where the application expects
+it. Copy referenced bind-mount files into the scenario directory and adjust
+the paths there. A background-work check must be safe to retry and available
+on the release where it runs.
