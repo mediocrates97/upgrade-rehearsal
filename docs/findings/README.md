@@ -1,43 +1,33 @@
-# Proof-phase evidence
+# Results
 
-Upgrade Rehearsal reproduced two documented upgrade requirements. It found no undocumented upgrade failures. A pass covers that scenario only. Upgrade Rehearsal is not affiliated with the projects rehearsed.
+Find the upgrade failures `rehearse` reproduced, the documented rules it confirmed, and the application paths it checked.
 
-- [Original real-world rehearsals](2026-12.md) describe the smaller Gitea, Miniflux and Listmonk scenarios.
-- [Known answers](known-answers.md) compare Nextcloud and authentik against their published upgrade rules.
-- [Wide ranges](2026-12-wide-range.md) compare direct and stepwise paths with richer data.
-- [Gitea database matrix](2026-12-wide-range.md#gitea-database-matrix-segment-21) adds SQLite, PostgreSQL and MariaDB with staged seeding and history hops.
-- [Public matrices](https://mediocrates97.github.io/upgrade-rehearsal/) show the datasets, dates, resolved image digests and per-path results. See [how the reports are published](../project/publication.md).
+## Reproduced upgrade failures
 
-## Verified counts
+Three synthetic scenarios reproduced failures reported in project histories. Each affected release failed at the reported migration or startup check. Each corrected release passed with the same prepared data. These are historical failures fixed by the projects.
 
-The proof snapshot uses the post-fix AMD64 [wide-range run](https://github.com/mediocrates97/upgrade-rehearsal/actions/runs/47582770305) and [paired known-answer run](https://github.com/mediocrates97/upgrade-rehearsal/actions/runs/47582775859) of 2026-12-05 UTC. Each direct or stepwise execution counts once. The [separate weekly regression run](https://github.com/mediocrates97/upgrade-rehearsal/actions/runs/47582764793) passed 13 paths, with zero failures or errors.
+| Application | Affected upgrade | Reported failure | Corrected release | Evidence |
+| --- | --- | --- | --- | --- |
+| authentik | 2026.5.6 → 2026.5.7 → 2026.8.2 | Migration dependency check | 2026.8.3 | [Report](https://github.com/goauthentik/authentik/issues/25996) · [Replay](replays.md) |
+| Gitea | 1.20.5 → 1.21.0 | Migration 263, nullable repository size | 1.21.2 | [Report](https://forum.gitea.com/t/failed-upgrade-from-1-20-5-1-21-0/8151) · [Replay](replays.md) |
+| Miniflux | 2.2.19 → 2.3.0 | Migration 127, orphaned entry | 2.3.3 | [Report](https://github.com/miniflux/v2/issues/4432) · [Replay](replays.md) |
 
-| Application or measure | Versions and tested data | Run | Passed | Failed | Errored | Evidence |
-| --- | --- | ---: | ---: | ---: | ---: | --- |
-| Gitea | 8 versions, 1.26.4–28.4.0. An organisation, two repositories and their collaboration objects, release attachment, webhook and SSH key. | 14 | 14 | 0 | 0 | [Direct](https://mediocrates97.github.io/upgrade-rehearsal/wide-range-gitea-direct.html) · [Stepwise](https://mediocrates97.github.io/upgrade-rehearsal/wide-range-gitea-stepwise.html) |
-| Miniflux | 9 versions, 2.2.9–2.3.6. Two local feeds, 12 entries, read and starred states, categories, a second user and an API key. | 16 | 16 | 0 | 0 | [Direct](https://mediocrates97.github.io/upgrade-rehearsal/wide-range-miniflux-direct.html) · [Stepwise](https://mediocrates97.github.io/upgrade-rehearsal/wide-range-miniflux-stepwise.html) |
-| Listmonk | 9 versions, v4.1.0–v6.2.0. Two lists, 24 subscribers, two templates and three campaigns, including delivery to local Mailpit. | 16 | 16 | 0 | 0 | [Direct](https://mediocrates97.github.io/upgrade-rehearsal/wide-range-listmonk-direct.html) · [Stepwise](https://mediocrates97.github.io/upgrade-rehearsal/wide-range-listmonk-stepwise.html) |
-| Nextcloud | 32.0.15, 33.0.11 and 34.0.6. 27 synthetic files seeded and checked through WebDAV. | 2 | 1 | 1 | 0 | [Direct](https://mediocrates97.github.io/upgrade-rehearsal/known-answers-nextcloud-direct.html) · [Documented stop](https://mediocrates97.github.io/upgrade-rehearsal/known-answers-nextcloud-rehearsal.html) |
-| authentik | 2026.5.9, 2026.8.7 and 2026.11.0. 15 users, three groups and three applications seeded and checked through the API. | 2 | 1 | 1 | 0 | [Direct](https://mediocrates97.github.io/upgrade-rehearsal/known-answers-authentik-direct.html) · [Documented stop](https://mediocrates97.github.io/upgrade-rehearsal/known-answers-authentik-rehearsal.html) |
-| **Proof snapshot** | **5 applications, 32 application-version entries** | **50** | **48** | **2** | **0** | No skipped paths |
-| Documented requirement rediscovered | 2. For each direct known-answer route, this path did not pass in this scenario. The application logged its published skip guard. | | | | | [Logs and rules](known-answers.md) |
-| Other non-passing classifications | 0 suspected application defects, 0 tool limitations and 0 scenario problems in this snapshot. Seven preliminary runs did not pass because of scenario problems, corrected before the snapshot. | | | | | [Preliminary results](2026-12-wide-range.md) |
-| Engine findings | 0 new defects identified by these application trials. Two findings from the independent review were fixed before the snapshot: cut-off assertion output and Docker failures accepted as expected command exits. | | | | | [Output handling](https://github.com/mediocrates97/upgrade-rehearsal/pull/202) · [Docker exit handling](https://github.com/mediocrates97/upgrade-rehearsal/pull/203) |
+## Documented upgrade rules
 
-## What this shows
+The [Nextcloud manual](https://docs.nextcloud.com/server/stable/admin_manual/maintenance/upgrade.html#approaching-upgrades) requires each major release in sequence. A direct 32.0.15 → 34.0.6 upgrade failed with the application's skip guard. The route through 33.0.11 passed and preserved the 27 checked files.
 
-- Both known-answer fixtures rejected the direct major skip in the upgrade phase and preserved the checked data through the documented stop.
-- All 46 wide-range paths preserved the objects each fixture checked. Gitea and Listmonk crossed major boundaries. Miniflux covered an 18-month range within major version 2.
-- The post-fix Actions matrices matched the earlier matrices. The wide-range trials also completed on a Mac with Docker Desktop.
+The [authentik release notes](https://docs.goauthentik.io/releases/2026.11/#upgrading) also require sequential major releases. A direct 2026.5.9 → 2026.11.0 upgrade failed with its skip guard. The route through 2026.8.7 passed and matched all 21 checked API records. [Read both route comparisons](known-answers.md).
 
-## What remains untested
+## Applications rehearsed
 
-- Production data volumes, rolling deployments, external integrations and database major upgrades.
-- The Miniflux 1.x-to-2.x migration, which uses a separate import and is limited to bookmarked entries. The available 1.x image uses an obsolete manifest format.
-- Whether a realistic, currently supported application scenario can expose an undocumented upgrade failure.
+The [application results](2026-12-wide-range.md) cover Gitea, Miniflux and Listmonk across selected versions, synthetic data and direct and stepwise upgrades. The earlier [smaller scenarios](2026-12.md) checked direct paths. In the proof snapshot, 46 wide-range paths passed on Docker Desktop and 46 passed on GitHub Actions. A separate weekly regression run passed 13 paths. The two documented direct-route stops made the combined proof snapshot 48 passes, two failures and no errors across 50 executions and 32 application-version entries.
 
-## What would extend the evidence
+The later Gitea database matrix used SQLite, PostgreSQL 17 and MariaDB 11.4. All 42 local and 42 Actions paths passed with staged data and history hops. Its [matrix fixture](../../examples/real-world/gitea/wide-range/README.md) and [public reports](https://mediocrates97.github.io/upgrade-rehearsal/) show the checked objects and per-path details.
 
-- Repeat with representative anonymized data, production-like persistence and application-specific assertions.
-- Add engine-specific database major migration fixtures and verify their documented backup and restore procedures.
-- Agree on the scenario and expected outcomes with a maintainer, then reproduce unexpected results independently on clean runners.
+## What these results show
+
+Each result covers its named versions, synthetic data, database and assertions. A pass does not establish support for production data volumes, rolling deployments, external integrations or database major upgrades. The Miniflux 1.x-to-2.x move uses a separate import limited to bookmarked entries; the archived 1.2.4 image could not be used as a Compose upgrade on the tested Docker Desktop. The runs do not establish whether a currently supported application scenario exposes an undocumented failure. Upgrade Rehearsal is not affiliated with the projects rehearsed.
+
+## Live results
+
+The [public results site](https://mediocrates97.github.io/upgrade-rehearsal/) shows reports, source runs, image digests and per-path evidence. See [how reports are published](../project/publication.md).
