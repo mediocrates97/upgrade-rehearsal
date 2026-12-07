@@ -36,9 +36,9 @@ Find the guide or reference you need to install, run, and interpret Upgrade Rehe
 
 - [Findings index](findings/README.md): find published evidence and its limits.
 - [Historical bug replays](findings/reproduced-failures.md): compare affected and corrected upgrades.
-- [Known-answer rehearsals](findings/known-answers.md): compare predicted and observed upgrade rules.
-- [Real-world findings](findings/2026-12.md): read the first application rehearsals and their limits.
-- [Wide-range findings](findings/2026-12-wide-range.md): compare routes across major versions.
+- [Known-answer rehearsals](findings/documented-rules.md): compare predicted and observed upgrade rules.
+- [Real-world findings](findings/applications.md): read the first application rehearsals and their limits.
+- [Wide-range findings](findings/applications.md): compare routes across major versions.
 - [Gitea scenario](../examples/real-world/gitea/README.md): inspect the Gitea input and observations.
 - [Miniflux scenario](../examples/real-world/miniflux/README.md): inspect the Miniflux input and observations.
 - [Listmonk scenario](../examples/real-world/listmonk/README.md): inspect the Listmonk input and observations.
