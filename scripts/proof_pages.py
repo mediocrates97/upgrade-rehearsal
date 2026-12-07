@@ -53,8 +53,8 @@ DATASETS = {
     ("replays", "miniflux-orphaned-entries"): "One removed entry whose feed is absent in PostgreSQL.",
 }
 FINDINGS = {
-    "real-world": "2026-12.md", "wide-range": "2026-12-wide-range.md",
-    "known-answers": "known-answers.md", "replays": "reproduced-failures.md",
+    "real-world": "applications.md", "wide-range": "applications.md",
+    "known-answers": "documented-rules.md", "replays": "reproduced-failures.md",
 }
 RULES = {
     "nextcloud": (
