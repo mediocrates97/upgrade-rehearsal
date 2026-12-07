@@ -1,8 +1,22 @@
 # Manifest reference
 
-Save this complete minimal manifest as `rehearsal.yaml` next to your Compose
-file, then run `rehearse validate`. At least one version must precede the
-target version; the default source selector uses all older versions.
+Use this reference to describe a rehearsal for an installed `rehearse` binary.
+Save `rehearsal.yaml` beside the files it names, then run `rehearse validate`.
+Paths in file fields resolve from that directory. Durations use Go notation,
+such as `90s` or `2m`.
+
+## Smallest manifest
+
+This manifest rehearses a direct upgrade from `1` to `2` with Compose. The
+schema comment enables editor completion; the CLI checks semantic rules too.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `apiVersion` | yes | Manifest format |
+| `kind` | yes | `Rehearsal` |
+| `metadata.name` | yes | Scenario name |
+| `versions` | yes | Oldest first |
+| `target` | yes | Deployment method |
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mediocrates97/upgrade-rehearsal/main/schemas/rehearsal.v1alpha1.schema.json
@@ -10,7 +24,7 @@ apiVersion: rehearsal/v1alpha1
 kind: Rehearsal
 metadata:
   name: my-app
-versions: ["1.0", "2.0"]
+versions: ["1", "2"]
 target:
   type: compose
   compose:
@@ -18,52 +32,180 @@ target:
     versionEnv: APP_VERSION
 ```
 
-The schema header enables YAML Language Server completion and structural
-checks. `rehearse validate` also checks version order, referenced files and
-other semantic rules. Paths in `file` fields are relative to the manifest's
-directory. Durations use Go notation, such as `90s`, `2m`, or `1h30m`.
+## Versions
 
-In the tables, **conditional** means required when the containing block is
-selected. A dash means there is no default; optional fields can be omitted.
-The examples are short values to place at the indicated YAML path.
+List unique versions oldest first. Their positions set upgrade order; labels
+need not be semantic versions. Object entries can replace a Compose file or
+override target environment values for one version.
 
-## Identity and versions
+| Field | Default | Meaning |
+|---|---|---|
+| `versions` | — | Names or objects |
+| `versions[].name` | — | Object label |
+| `versions[].compose.file` | Target file | Version's Compose file |
+| `versions[].env` | Target environment | Variable overrides |
 
-| Field | Type | Required | Default | Example |
-|---|---|---|---|---|
-| `apiVersion` | string | yes | — | `rehearsal/v1alpha1` |
-| `kind` | string | yes | — | `Rehearsal` |
-| `metadata` | object | yes | — | `name: my-app` |
-| `metadata.name` | string | yes | — | `my-app` |
-| `versions` | nonempty list of strings or objects with unique names | yes | — | `["1.0", {name: "2.0"}]` |
-| `versions[].name` | string | for object entries | — | `"2.0"` |
-| `versions[].compose` | object | no | use the target file | `file: versioned/compose.v2.yaml` |
-| `versions[].compose.file` | file path | when `compose` is set | — | `versioned/compose.v2.yaml` |
-| `versions[].env` | map of variable names to strings | no | inherit the target environment | `DB_IMAGE_TAG: "16"` |
+Compose file paths are relative to the manifest. Variable names match
+`[A-Za-z_][A-Za-z0-9_]*`. The target's `versionEnv` name is reserved.
+For an unreleased target, use the [candidate flags](cli.md#unreleased-candidates).
 
-List versions oldest first. Version labels are compared by position in this
-list and can use any version naming scheme. `paths` always refers to names.
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: versioned-app
+versions:
+  - "1"
+  - name: "2"
+    compose:
+      file: compose.yaml
+    env:
+      DB_IMAGE_TAG: "16"
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+    env:
+      DB_IMAGE_TAG: "15"
+```
 
-With Compose, an object entry can replace the default file and override
-individual values from `target.compose.env`. Relative files resolve against
-the manifest directory. Compose variable names match `[A-Za-z_][A-Za-z0-9_]*`.
-Both environment maps reserve `versionEnv` for `rehearse`.
+## Target
+
+Choose exactly one target block matching `target.type`. See the
+[Compose](targets/compose.md) and [Helm](targets/helm.md) guides for setup.
+
+### Compose
+
+Compose uses a file and a variable that selects each application's image.
+The file can reference other environment values in `target.compose.env`.
+
+| Field | Required | Default |
+|---|---|---|
+| `target.type` | yes | — |
+| `target.compose.file` | yes | — |
+| `target.compose.versionEnv` | yes | — |
+| `target.compose.env` | no | `{}` |
+
+Compose file paths resolve from the manifest. Environment variable names
+follow the rule in [Versions](#versions); do not set `versionEnv` in the map.
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: compose-app
+versions: ["1", "2"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+    env:
+      DB_IMAGE_TAG: "16"
+```
+
+### Helm
+
+Helm can use a local chart, a repository chart, or an OCI reference. A run
+needs `kubeContext` here or `--kube-context` at invocation time; it never
+uses the current context implicitly.
+
+| Field | Required | Default |
+|---|---|---|
+| `target.helm.release` | yes | — |
+| `target.helm.chart` | yes | — |
+| `target.helm.kubeContext` | at run time | — |
+| `target.helm.repo` | no | — |
+| `target.helm.versionMode` | no | `chartVersion` |
+| `target.helm.imageTagValue` | for `imageTag` | — |
+| `target.helm.values` | no | `[]` |
+| `target.helm.set` | no | `{}` |
+
+`chartVersion` passes each version to Helm as the chart version. For
+`imageTag`, the chart stays fixed and `imageTagValue` names the values key to
+set. Local chart and values paths resolve from the manifest directory.
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: helm-app
+versions: ["1", "2"]
+target:
+  type: helm
+  helm:
+    chart: chart
+    kubeContext: kind-rehearse
+    release: demo
+    versionMode: imageTag
+    imageTagValue: image.tag
+    values: [chart/values.yaml]
+    set:
+      replicaCount: "1"
+```
+
+## Paths
+
+Choose a target version and source selector. `direct` visits only required
+stops; `stepwise` visits every intermediate version. See [upgrade paths](concepts/paths.md)
+for worked plans.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `paths.to` | Last version | Target |
+| `paths.from.all` | `true` | All older sources |
+| `paths.from.last` | — | Recent source count |
+| `paths.from.versions` | — | Named sources |
+| `paths.strategy` | `direct` | Hop selection |
+| `paths.requiredStops` | `[]` | Ordered stops |
+
+Use one `paths.from` selector. Every source must precede the target.
+Required stops follow version order and cannot come after the target.
+
+```yaml
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: paths-app
+versions: ["1", "2", "3"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: APP_VERSION
+paths:
+  to: "3"
+  from:
+    all: true
+  strategy: direct
+  requiredStops: ["2"]
+```
 
 ## Variants
 
-Variants name configurations to run across the same upgrade paths. Each
-variant can add Compose files after the selected version's file and override
-environment values. Compose resolves files in the listed order, so later
-files take precedence. With no `variants` block, existing path behavior is
-unchanged. Variant names use lowercase letters, digits and hyphens, beginning
-with a letter, and must be unique. Variants require a Compose target.
+Use variants to run the same paths with different Compose files or
+environment values. Names are unique, lowercase path-safe labels. Each
+variant's files follow the version's file in order; its environment values
+override the selected version's values. Variants require a Compose target.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `variants[].name` | — | Matrix label |
+| `variants[].compose.files` | `[]` | Additional files |
+| `variants[].env` | `{}` | Variable overrides |
+| `*.onlyVariants` | all variants | Step selection |
+
+`onlyVariants` applies to seed, health, and assertion steps. It must name
+existing variants and cannot be empty. Hooks run for all variants. `plan`
+and `run` expand each path by variant; repeat `--variant NAME` to filter.
 
 ```yaml
 apiVersion: rehearsal/v1alpha1
 kind: Rehearsal
 metadata:
   name: matrix-app
-versions: ["1.0", "2.0"]
+versions: ["1", "2"]
 variants:
   - name: sqlite
   - name: postgres
@@ -78,96 +220,48 @@ target:
     versionEnv: APP_VERSION
 ```
 
-| Field | Type | Required | Default | Example |
-|---|---|---|---|---|
-| `variants` | list of named variants | no | no variant dimension | `[{name: sqlite}]` |
-| `variants[].name` | unique lowercase name | yes | — | `postgres` |
-| `variants[].compose.files` | nonempty list of extra file paths | when `compose` is set | — | `[compose.postgres.yaml]` |
-| `variants[].env` | map of variable names to strings | no | `{}` | `DB_TYPE: postgres` |
+## Staged seeding and history
 
-Seed steps, health checks and assertions can use `onlyVariants: [postgres]`.
-The named variants must exist, and the list must not be empty. Steps without
-this field run for every variant. Hooks remain common to every variant.
-`plan` and `run` expand each source path once per variant; IDs end in the
-variant name. Repeat `--variant NAME` to select variants. HTML reports show
-one matrix per variant, while Markdown and `result.json` label each path.
+History prepares data on older versions before a path begins. A seed with
+`at` runs when its named version is reached. An untagged seed runs after the
+initial installation. History failures are errors because the rehearsed path
+has not started.
 
-To add an unreleased version at invocation time, use the candidate flags in
-the [command reference](cli.md#unreleased-candidates).
+| Field | Default | Meaning |
+|---|---|---|
+| `paths.history` | `[]` | Older preparation versions |
+| `seed` | `[]` | Data creation steps |
+| `seed[].at` | Initial install | Seed version |
+
+List history versions in order and before the target. A path starting at a
+history version skips that version in preparation.
 
 ```yaml
 apiVersion: rehearsal/v1alpha1
 kind: Rehearsal
 metadata:
-  name: versioned-app
-versions:
-  - "1.9.0"
-  - name: "2.0.0"
-    compose:
-      file: versioned/compose.v2.yaml
-    env:
-      DB_IMAGE_TAG: "16"
+  name: history-app
+versions: ["1", "2", "3"]
 target:
   type: compose
   compose:
     file: compose.yaml
     versionEnv: APP_VERSION
-    env:
-      DB_IMAGE_TAG: "15"
+paths:
+  to: "3"
+  from:
+    versions: ["2"]
+  history: ["1"]
+seed:
+  - name: create old data
+    at: "1"
+    exec:
+      command: ["true"]
+  - name: add recent data
+    at: "2"
+    exec:
+      command: ["true"]
 ```
-
-## Target
-
-| Field | Type | Required | Default | Example |
-|---|---|---|---|---|
-| `target` | object | yes | — | `type: compose` |
-| `target.type` | `compose` or `helm` | yes | — | `compose` |
-| `target.compose` | object | conditional: Compose | — | `file: compose.yaml` |
-| `target.compose.file` | file path | conditional: Compose | — | `compose.yaml` |
-| `target.compose.versionEnv` | string | conditional: Compose | — | `APP_VERSION` |
-| `target.compose.env` | map of variable names to strings | no | `{}` | `DB_IMAGE_TAG: "15"` |
-| `target.helm` | object | conditional: Helm | — | `chart: ./chart` |
-| `target.helm.kubeContext` | string | conditional: no `--kube-context` flag | — | `kind-rehearse` |
-| `target.helm.release` | string | yes for Helm | — | `demo` |
-| `target.helm.chart` | local path, repository chart or OCI reference | yes for Helm | — | `./chart` |
-| `target.helm.repo` | repository URL | no | — | `https://charts.example.org` |
-| `target.helm.versionMode` | `chartVersion` or `imageTag` | no | `chartVersion` | `imageTag` |
-| `target.helm.imageTagValue` | values key | yes for `imageTag` | — | `image.tag` |
-| `target.helm.values` | list of local file paths | no | `[]` | `[values.yaml]` |
-| `target.helm.set` | map of values keys to strings | no | `{}` | `replicaCount: "1"` |
-
-Exactly one target block must match `target.type`. Local chart and values paths
-resolve against the manifest directory. A Helm run requires an explicit kube
-context in the manifest or `--kube-context`; it never uses the current context.
-See the [Compose](targets/compose.md) and [Helm](targets/helm.md) target guides
-for complete scenarios and the Helm namespace safety model.
-
-## Upgrade paths
-
-| Field | Type | Required | Default | Example |
-|---|---|---|---|---|
-| `paths` | object | no | defaults below | `strategy: stepwise` |
-| `paths.to` | listed version string | no | last `versions` entry | `"2.0"` |
-| `paths.from` | object | no | all older versions | `last: 2` |
-| `paths.from.last` | positive integer | selector | — | `2` |
-| `paths.from.all` | boolean | selector | `true` when no selector is given | `true` |
-| `paths.from.versions` | list of listed version strings | selector | — | `["1.0"]` |
-| `paths.strategy` | `direct` or `stepwise` | no | `direct` | `stepwise` |
-| `paths.requiredStops` | list of listed version strings | no | empty | `["1.5"]` |
-| `paths.history` | ordered list of listed older versions | no | empty | `["1.0", "1.5"]` |
-
-Use one `paths.from` selector. Every source must precede `paths.to`. Explicit
-source versions and required stops follow the order of `versions`; required
-stops can equal the target but cannot come after it. `direct` hops from each
-source toward the target, including required stops. `stepwise` visits each
-intermediate version. See [Upgrade paths](concepts/paths.md) for worked plans
-and guidance on choosing a strategy.
-
-`paths.history` prepares older data before each rehearsed path. For a path
-from `2.0` to `3.0` with history `["1.0", "1.5"]`, the runner installs `1.0`,
-upgrades to `1.5` and `2.0`, then rehearses the `2.0` to `3.0` path. A path
-from `1.5` uses only `1.0` as history; a path from `1.0` uses none. History
-failures are reported as errors, not product findings for the rehearsed path.
 
 ## Health, steps and hooks
 
