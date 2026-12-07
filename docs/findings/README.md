@@ -24,7 +24,7 @@ The [application results](applications.md) cover Gitea, Miniflux and Listmonk ac
 
 The later Gitea database matrix used SQLite, PostgreSQL 17 and MariaDB 11.4. All 42 local and 42 Actions paths passed with staged data and history hops. Its [matrix fixture](../../examples/real-world/gitea/wide-range/README.md) and [public reports](https://mediocrates97.github.io/upgrade-rehearsal/) show the checked objects and per-path details.
 
-## What these results show
+## Scope and limits
 
 Each result covers its named versions, synthetic data, database and assertions. A pass does not establish support for production data volumes, rolling deployments, external integrations or database major upgrades. The Miniflux 1.x-to-2.x move uses a separate import limited to bookmarked entries; the archived 1.2.4 image could not be used as a Compose upgrade on the tested Docker Desktop. The runs do not establish whether a currently supported application scenario exposes an undocumented failure. Upgrade Rehearsal is not affiliated with the projects rehearsed.
 

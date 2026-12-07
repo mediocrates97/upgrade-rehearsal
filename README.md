@@ -24,7 +24,7 @@ None of these appears on a fresh install. Each depends on data that older releas
 
 It also reproduces the upgrade rules that projects document. Nextcloud and authentik both refuse to skip a major version, and the matrix shows the direct path failing and the documented path passing.
 
-Results for every application we rehearse are on the [results site](https://mediocrates97.github.io/upgrade-rehearsal/), with the versions, the data and the image digests behind each one. Upgrade Rehearsal is not affiliated with those projects.
+The [results overview](docs/findings/README.md) connects the reproduced failures, documented rules and application matrices. The [live results site](https://mediocrates97.github.io/upgrade-rehearsal/) includes versions, data and image digests. Upgrade Rehearsal is not affiliated with those projects.
 
 ## How it works
 
