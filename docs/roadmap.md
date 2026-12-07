@@ -1,61 +1,41 @@
 # Roadmap
 
-The work is split into segments. Each segment is one GitHub milestone with the same name, and each task in a segment is one issue and one pull request. Live status is on the [milestones page](https://github.com/mediocrates97/upgrade-rehearsal/milestones); this file describes the plan.
+What works today, what is being built, and what may follow. Nothing here is a promise or a date. If something on this page matters to you, open a discussion and say so, because that is what moves it up.
 
-## Segments
+## Available now
 
-| Segment (milestone name) | Outcome | Release |
-|---|---|---|
-| S0 Bootstrap | Repository, settings, branch rules, charter, architecture, community files | |
-| S1 Skeleton and CI | Go module, `rehearse version`, lint, tests and security checks on every pull request | |
-| S2 Manifest | `rehearsal.yaml` types, strict loading, validation, JSON Schema, `rehearse validate` | |
-| S3 Path planner | Versions expanded into upgrade paths, `rehearse plan` | |
-| S4 Compose target | Command runner, target interface, Docker Compose target, `rehearse doctor` | |
-| S5 Steps and assertions | `exec`, `http` and `sql` steps, health gate | |
-| S6 Runner | One path through all phases, failure bundles, redaction, `rehearse run` | |
-| S7 Reports | JSON, JUnit XML, HTML matrix, Markdown upgrade-path table | |
-| S8 Demo app and e2e | Demo application with a skip-version break, end-to-end test, quickstart | |
-| S9 First release | GoReleaser, release workflow with provenance, install docs | v0.1.0 |
-| S10 CI integrations | GitHub Action, GitLab CI template, CI guides | next minor |
-| S11 Real-world rehearsals | Three open-source applications rehearsed, findings published | |
-| S12 Helm target | Helm charts on a local cluster | |
-| S13 Launch readiness | Scorecard, complete README and docs, governance, comparison page | next minor |
+- Rehearse upgrade paths for Docker Compose applications and Helm charts.
+- Direct and step-by-step paths, with required stops.
+- A separate compose file or settings for each release.
+- Unreleased builds, with `--candidate`.
+- Several database backends or configurations in one run.
+- Seed data that has lived through older releases.
+- Checks over HTTP, shell commands, PostgreSQL, MySQL and MariaDB.
+- Reports as an HTML matrix, JUnit, JSON and a Markdown table of supported upgrade paths.
+- A GitHub Action, and a GitLab CI template.
+- Public results for the applications we rehearse.
 
-## Proof phase
+## Next
 
-Run `rehearse` on real software to see whether it reproduces documented upgrade rules and finds undocumented breaks. Publish the scenarios and evidence so readers can distinguish application behavior from limits of the tool and its test data.
+- **Rehearse your own instance.** Copy a running Docker Compose project into an isolated clone, upgrade the clone, and report, without touching the original.
+- **An easier start.** A container image, and a command that writes a first manifest from your compose file.
+- **Daily results for new releases.** The newest releases of popular self-hosted applications, rehearsed every day in public.
 
-| Segment (milestone name) | Outcome | Release |
-|---|---|---|
-| S14 Review and hardening | Independent code review, fixes, provenance file on releases | v0.3.1 |
-| S15 Per-version config | Per-version compose files and environment, step retries, image digests in reports | v0.4.0 |
-| S16 Scenario toolkit | MySQL and MariaDB steps, scenario template, authoring guide | |
-| S17 Known-answer rehearsals | Two applications with documented upgrade rules | |
-| S18 Wide-range rehearsals | Three applications across major versions with realistic data | |
-| S19 Publish proof | Public results site, evidence summary | v0.5.0 |
+## Later
 
-## Value phase
-
-Find upgrade failures that depend on real data and real configuration. Test unreleased builds against those scenarios so maintainers can fix failures before shipping.
-
-| Segment (milestone name) | Outcome |
-| --- | --- |
-| S20 Replay real bugs | Real upgrade bugs from project histories, reproduced |
-| S21 Matrix dimensions | Candidate builds, variants, staged seed data, downtime per hop |
-| S22 Clone mode | Rehearse an upgrade on a copy of a running instance |
-| S23 Upgrade radar | Daily public rehearsal of the newest releases |
-| S24 Chart upgrade paths | Helm chart upgrades across versions and values |
-| S25 Adoption | Container image, `rehearse init`, vendor and update guides |
-
-## Order and dependencies
-
-Segments run in order. Each one leaves `main` green and releasable. S10 needs the release from S9, because the action downloads a released binary.
-
-## After these segments
-
-Ideas that are not planned in detail yet. Each needs an issue and, where it changes the design, an ADR.
-
-- Mixed-version mode for rolling deployments: old application code against the new schema, and application rollback.
-- Parallel path execution.
-- Snapshot-based seed data.
+- Helm chart upgrades across many chart versions and sets of values.
+- Rollback and restore rehearsal.
+- A mixed-version mode for rolling deployments: the old application against the new schema.
+- Paths run in parallel.
+- Seed data taken from snapshots.
 - A check that fails a rehearsal when the application makes unexpected outbound network calls.
+
+## Not planned
+
+- A hosted service that handles production data.
+- Provisioning clusters or cloud infrastructure.
+- Repairing a failed upgrade automatically.
+
+## More
+
+Design decisions are recorded in [docs/adr](adr/). The engineering history of how the project was built is in [docs/project](project/).
