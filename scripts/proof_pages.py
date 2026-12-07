@@ -4,7 +4,6 @@
 
 import argparse
 from collections import Counter
-from datetime import datetime, timezone
 from html import escape
 import json
 from pathlib import Path
@@ -190,8 +189,6 @@ def render(sources, destination, executable):
                     counts, images = prepare_report(report, suite, app, variant, directory)
                     backend_summary = (gitea_backend_summary(report)
                                        if suite == "wide-range" and app == "gitea" else "")
-                    timestamp = re.sub(r"\.\d+", "", report["startedAt"]).replace("Z", "+00:00")
-                    date = datetime.fromisoformat(timestamp).astimezone(timezone.utc).date().isoformat()
                     dataset = DATASETS.get((suite, app), DATASETS.get(("known-answers", app)))
                     scenario_root = "examples/replays" if suite == "replays" else "examples/real-world"
                     scenario = f'{REPOSITORY}/tree/{commit}/{scenario_root}/{app}'
@@ -208,12 +205,10 @@ def render(sources, destination, executable):
                         f'<a href="{findings}">Results</a> · <a href="{run_link}">{trigger}</a>'
                     )
                     rule = ""
-                    attempts = ""
                     if suite == "replays":
                         attempt = int((directory.parent / "run-attempt.txt").read_text().strip())
                         if attempt < 1:
                             raise ValueError("invalid workflow attempt number")
-                        attempts = f"<p>Path executions in this run: 1; workflow attempt: {attempt}.</p>"
                         links += (
                             f' · <a href="{escape(expected["report"])}">Upstream report</a>'
                             f' · <a href="{escape(expected["fix"])}">Upstream fix</a>'
@@ -228,10 +223,9 @@ def render(sources, destination, executable):
                         )
                     panel = (
                         f'<section class="card"><h2>{escape(title)}</h2>'
-                        f'<p>Inspect this upgrade path and its evidence.</p>'
-                        f'<p>{dataset}</p><p>{date} UTC · {links}</p>'
+                        f'<p>{dataset}</p><p>{links}</p>'
                         f'<h3>Limits</h3><p>{SCOPE}</p>'
-                        f'{rule}{attempts}{backend_summary}{details}<p><a href="index.html">All rehearsals</a></p></section>'
+                        f'{rule}{backend_summary}{details}<p><a href="index.html">All rehearsals</a></p></section>'
                     )
                     public_json.write_text(json.dumps(report))
                     html = subprocess.check_output(
@@ -241,6 +235,10 @@ def render(sources, destination, executable):
                     filename = f'{suite}-{app}' + (f'-{variant}' if variant else "") + ".html"
                     if '  <p class="summary">' not in html:
                         raise ValueError("HTML report has no summary insertion point")
+                    html = re.sub(r'<p class="muted">.*?</p>', '', html, count=1)
+                    html = html.replace(
+                        '</header>', '</header>\n<p>Inspect this upgrade path and its evidence.</p>', 1
+                    )
                     (destination / filename).write_text(
                         html.replace("<head>", f"<head>\n{CSP}", 1).replace(
                             '  <p class="summary">', f'{panel}\n  <p class="summary">', 1
@@ -250,7 +248,7 @@ def render(sources, destination, executable):
                     rows.append(
                         f'<tr><th scope="row"><a href="{filename}">{escape(title)}</a></th>'
                         f'<td>{escape(versions)}</td><td>{dataset}<br>{links}</td>'
-                        f'<td>{date}</td>{cells}<td>{rule}{attempts}{backend_summary}{details}</td></tr>'
+                        f'{cells}<td>{rule}{backend_summary}{details}</td></tr>'
                     )
     (destination / "index.html").write_text(f"""<!doctype html>
 <html lang="en">
@@ -276,7 +274,7 @@ thead {{ background: #eaf0f5; }} a {{ color: #124e83; }} code {{ overflow-wrap: 
 <p>Three historical failures reproduced on affected releases and passed on corrected releases. Two documented major-version rules stopped direct routes and passed with the required intermediate releases.</p>
 <h2>Reports</h2>
 <div class="scroll"><table>
-<thead><tr><th>Application and matrix</th><th>Versions</th><th>Dataset and sources</th><th>Date (UTC)</th>
+<thead><tr><th>Application and matrix</th><th>Versions</th><th>Dataset and sources</th>
 <th>Passed</th><th>Failed</th><th>Errored</th><th>Skipped</th><th>Evidence</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></div>
 <h2>Limits</h2>
