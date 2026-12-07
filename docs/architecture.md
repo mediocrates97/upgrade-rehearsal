@@ -90,7 +90,7 @@ schemas/               JSON Schema for the manifest
 examples/demo-app/     small versioned application used in docs and e2e tests
 test/e2e/              end-to-end tests that run the built binary
 hack/                  verification scripts used by make and CI
-docs/                  charter, architecture, ADRs, guides
+docs/                  architecture, ADRs, guides, project records
 ```
 
 Dependency direction: `cli` depends on everything; `runner` depends on `plan`, `target`, `step` and `report`; `manifest`, `plan`, `execx` and `report` depend on nothing else in the module. No package imports `cli`.

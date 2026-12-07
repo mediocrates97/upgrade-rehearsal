@@ -6,7 +6,7 @@ Standing instructions for AI coding agents in this repository. Human contributor
 
 Upgrade Rehearsal is a command-line tool, `rehearse`, written in Go. It installs an older release of a self-hosted application, loads realistic data, performs the upgrade, and reports which upgrade paths break.
 
-- Why it exists: `docs/charter.md`
+- Why it exists: `docs/project/charter.md`
 - How it is built: `docs/architecture.md` (the design you must follow)
 - What is planned: `docs/roadmap.md`
 - Past decisions: `docs/adr/`

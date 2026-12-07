@@ -17,7 +17,7 @@ Start with the [five-minute demo](quickstart.md), then use the references for yo
 - [Comparison with related tools](comparison.md): when to choose an environment matrix, migration tool, custom harness or version-path rehearsal.
 - [Request an upgrade rehearsal](rehearse-my-project.md) for a project you maintain.
 - [Proof-phase evidence and findings index](findings/README.md) summarize the verified matrices and their limits.
-- [Public report publishing](findings/publication.md) explains how workflow artifacts become public pages.
+- [Public report publishing](project/publication.md) explains how workflow artifacts become public pages.
 - [Real-world findings](findings/2026-12.md): rehearsals of Gitea, Miniflux and Listmonk, including limits.
 - [Known-answer rehearsals](findings/known-answers.md) compare predicted and observed upgrade paths for Nextcloud and authentik.
 - [Wide-range rehearsals](findings/2026-12-wide-range.md) compare direct and stepwise results for Gitea, Miniflux and Listmonk.
@@ -43,9 +43,9 @@ Start with the [five-minute demo](quickstart.md), then use the references for yo
 
 ## Project
 
-- [Charter](charter.md): purpose, audience and scope.
+- [Charter](project/charter.md): purpose, audience and scope.
 - [Roadmap](roadmap.md): segment history and future ideas.
-- [Independent engine review](reviews/2026-12-engine-review.md): findings, evidence, and adversarial coverage.
+- [Independent engine review](project/reviews/2026-12-engine-review.md): findings, evidence, and adversarial coverage.
 - [Releasing](releasing.md): release gate, versioning and provenance.
 - [Governance](../GOVERNANCE.md), [maintainers](../MAINTAINERS.md) and [support](../SUPPORT.md).
 - [Contributing](../CONTRIBUTING.md), [Code of Conduct](../CODE_OF_CONDUCT.md), [security policy](../SECURITY.md), [license](../LICENSE) and [agent rules](../AGENTS.md).
