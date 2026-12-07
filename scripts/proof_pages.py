@@ -56,6 +56,10 @@ FINDINGS = {
     "real-world": "applications.md", "wide-range": "applications.md",
     "known-answers": "documented-rules.md", "replays": "reproduced-failures.md",
 }
+SUITE_TITLES = {
+    "real-world": "Applications", "wide-range": "Applications",
+    "known-answers": "Documented rules", "replays": "Reproduced failures",
+}
 RULES = {
     "nextcloud": (
         "32.0.15", "34.0.6", "It is only possible to upgrade one major version at a time.",
@@ -195,13 +199,13 @@ def render(sources, destination, executable):
                         scenario += "/wide-range"
                     findings = f'{REPOSITORY}/blob/main/docs/findings/{FINDINGS[suite]}'
                     app_title = REPLAYS[app] if suite == "replays" else APPLICATIONS[app]
-                    title = f'{app_title} · {suite}' + (f' · {variant}' if variant else "")
+                    title = f'{app_title} · {SUITE_TITLES[suite]}' + (f' · {variant}' if variant else "")
                     versions = ", ".join(report["scenario"]["versions"])
                     digests = "<br>".join(f"<code>{escape(image)}</code>" for image in images)
                     details = f"<details><summary>Image digests</summary>{digests}</details>"
                     links = (
                         f'<a href="{scenario}">Scenario folder</a> · '
-                        f'<a href="{findings}">Findings</a> · <a href="{run_link}">{trigger}</a>'
+                        f'<a href="{findings}">Results</a> · <a href="{run_link}">{trigger}</a>'
                     )
                     rule = ""
                     attempts = ""
@@ -224,7 +228,9 @@ def render(sources, destination, executable):
                         )
                     panel = (
                         f'<section class="card"><h2>{escape(title)}</h2>'
-                        f'<p>{dataset}</p><p>{date} UTC · {links}</p><p>{SCOPE}</p>'
+                        f'<p>Inspect this upgrade path and its evidence.</p>'
+                        f'<p>{dataset}</p><p>{date} UTC · {links}</p>'
+                        f'<h3>Limits</h3><p>{SCOPE}</p>'
                         f'{rule}{attempts}{backend_summary}{details}<p><a href="index.html">All rehearsals</a></p></section>'
                     )
                     public_json.write_text(json.dumps(report))
@@ -261,16 +267,20 @@ thead {{ background: #eaf0f5; }} a {{ color: #124e83; }} code {{ overflow-wrap: 
 </head>
 <body><main>
 <h1>Upgrade Rehearsal results</h1>
-<p>{SCOPE}</p>
+<p>Find reproduced upgrade failures, documented rules, and application paths that passed.</p>
+<p><a href="{REPOSITORY}/blob/main/docs/findings/README.md">Results overview</a> ·
+<a href="{REPOSITORY}/blob/main/docs/findings/reproduced-failures.md">Reproduced failures</a> ·
+<a href="{REPOSITORY}/blob/main/docs/findings/documented-rules.md">Documented rules</a> ·
+<a href="{REPOSITORY}/blob/main/docs/findings/applications.md">Applications</a></p>
 <p><a href="{REPOSITORY}/blob/main/docs/rehearse-my-project.md">Request an upgrade rehearsal</a></p>
-<p>The proof phase reproduced two documented upgrade requirements. Historical bug replays show the affected and corrected releases separately.</p>
-<p>The wide-range matrix uses its latest completed scheduled or manual run.
-Other matrices prefer scheduled runs when available. Manual runs are labelled
-in the table. Known-answer results use a paired run.</p>
+<p>Three historical failures reproduced on affected releases and passed on corrected releases. Two documented major-version rules stopped direct routes and passed with the required intermediate releases.</p>
+<h2>Reports</h2>
 <div class="scroll"><table>
 <thead><tr><th>Application and matrix</th><th>Versions</th><th>Dataset and sources</th><th>Date (UTC)</th>
 <th>Passed</th><th>Failed</th><th>Errored</th><th>Skipped</th><th>Evidence</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></div>
+<h2>Limits</h2>
+<p>{SCOPE}</p>
 </main></body>
 </html>
 """)

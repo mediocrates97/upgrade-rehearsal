@@ -20,8 +20,6 @@ It is only possible to upgrade one major version at a time.
 
 On the documented route, both hops and their background-job passes completed, all 27 file hashes matched, and the endpoint reported 34.0.6. Teardown passed on both routes. The local check also found zero Compose containers, volumes or networks after the trials. See the [ARM64 observation](../../examples/real-world/nextcloud/observed.json), the [AMD64 manual run and reports](https://github.com/mediocrates97/upgrade-rehearsal/actions/runs/47573908196), the [direct report](https://mediocrates97.github.io/upgrade-rehearsal/known-answers-nextcloud-direct.html) and the [documented-route report](https://mediocrates97.github.io/upgrade-rehearsal/known-answers-nextcloud-rehearsal.html).
 
-Coverage is limited to one freshly installed account, these file contents and these release tags. It leaves sharing, federation, third-party apps, encryption, external storage and production-scale migrations untested.
-
 ## authentik
 
 The [2026.11 release notes](https://docs.goauthentik.io/releases/2026.11/#upgrading) say, “Upgrades MUST be performed sequentially by major version.” We tested 2026.5.9 to 2026.11.0 with and without a stop at 2026.8.7. The [scenario](../../examples/real-world/authentik/README.md) uses the application API to create 15 users, three groups and three applications, then compares selected fields and group memberships against a pre-upgrade snapshot.
@@ -39,8 +37,6 @@ Error: python exited with exit status: 1
 ```
 
 The documented route completed both hops, confirmed 2026.11.0 and matched all 21 API records checked. Teardown passed on both routes. See the [AMD64 observation](../../examples/real-world/authentik/observed.json), the [manual run and reports](https://github.com/mediocrates97/upgrade-rehearsal/actions/runs/47574078139), the [direct report](https://mediocrates97.github.io/upgrade-rehearsal/known-answers-authentik-direct.html) and the [documented-route report](https://mediocrates97.github.io/upgrade-rehearsal/known-answers-authentik-rehearsal.html).
-
-Coverage is limited to one instance and the fields in the synthetic API snapshot. It leaves user sign-ins, password devices, provider credentials, policy evaluation, external outposts, multi-tenancy and large event-table migrations untested.
 
 ## Image digests
 
@@ -60,3 +56,5 @@ These are the platform-specific digests captured by `rehearse` during the Linux 
 ## Limits
 
 Both results cover one source-to-target pair and one synthetic dataset per application. The failure bundles distinguished the application's skip guards from registry, fixture and assertion failures. The documented routes reached their target releases and preserved the data they checked.
+
+Nextcloud covered one freshly installed account, the listed file contents and release tags. It did not test sharing, federation, third-party apps, encryption, external storage or production-scale migrations. authentik covered one instance and the fields in its synthetic API snapshot. It did not test user sign-ins, password devices, provider credentials, policy evaluation, external outposts, multi-tenancy or large event-table migrations.
