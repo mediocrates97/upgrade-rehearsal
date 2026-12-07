@@ -8,6 +8,10 @@ Thank you for your interest. The project is young and has one maintainer, so the
 - Report security problems privately, as described in [SECURITY.md](SECURITY.md). Do not open a public issue for them.
 - Your contribution is licensed under Apache-2.0, the project license. No contributor license agreement or sign-off is required at this stage.
 
+## Documentation
+
+Follow the [documentation writing guide](docs/project/style-guide.md) for reader-facing pages.
+
 ## Before you write code
 
 - **Bug:** open an issue with the manifest, the command you ran, the output and `rehearse version`.
