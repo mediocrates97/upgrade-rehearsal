@@ -24,6 +24,10 @@ version = re.compile(
     r'|/upgrade-rehearsal/releases/(?:tag|download)/v[0-9]+\.[0-9]+\.[0-9]+'
 )
 errors = []
+action_examples = {
+    ('README.md', '- uses: mediocrates97/upgrade-rehearsal@v0.6.2'),
+    ('docs/ci/github-actions.md', '- uses: mediocrates97/upgrade-rehearsal@v0.6.2'),
+}
 for path in files:
     name = path.as_posix()
     if (name != 'README.md' and not name.startswith('docs/')) or name.startswith(history):
@@ -31,6 +35,8 @@ for path in files:
     if path.suffix != '.md' or not path.is_file():
         continue
     for number, line in enumerate(path.read_text().splitlines(), 1):
+        if (name, line.strip()) in action_examples:
+            continue
         if version.search(line):
             errors.append(f'{name}:{number}: replace the hand-written project release with a latest-release lookup or one page variable')
 

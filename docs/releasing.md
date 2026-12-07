@@ -26,7 +26,10 @@ either format, and changing a format requires its own migration and notes.
    `e2e` job on that exact commit and record why local testing was skipped.
 4. Read the README as a new user. Confirm every described command, target,
    report and installation method exists at that commit.
-5. Run `gh issue list --state open --label blocked` and confirm there are no
+5. Update the action release tags in the README and GitHub Actions guide
+   to the version being published. Update their exact-line allow-list in
+   `hack/verify-doc-versions.sh` through a pull request.
+6. Run `gh issue list --state open --label blocked` and confirm there are no
    open blocked issues. Confirm the intended tag is absent locally and on
    GitHub. Paste all acceptance evidence into the release issue **before**
    tagging. Stop if any check fails.

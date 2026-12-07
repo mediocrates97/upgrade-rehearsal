@@ -116,11 +116,12 @@ When you are ready to rehearse your own application, start with [writing a scena
 ## Use it in CI
 
 ```yaml
-- uses: mediocrates97/upgrade-rehearsal@main
+- uses: mediocrates97/upgrade-rehearsal@v0.6.2
   with:
     manifest: rehearsal.yaml
 ```
 
+For a stable workflow, pin the action to a reviewed full commit SHA.
 The action puts the supported upgrade paths table in the job summary and uploads the reports, including when a path fails. It is on the [GitHub Marketplace](https://github.com/marketplace/actions/upgrade-rehearsal). See the guides for [GitHub Actions](docs/ci/github-actions.md) and [GitLab CI](docs/ci/gitlab.md). The GitLab template has not yet been verified on GitLab.com.
 
 ## What a pass means

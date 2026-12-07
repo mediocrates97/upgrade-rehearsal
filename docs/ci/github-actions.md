@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: mediocrates97/upgrade-rehearsal@main
+      - uses: mediocrates97/upgrade-rehearsal@v0.6.2
         with:
           version: latest
           manifest: rehearsal.yaml
@@ -36,7 +36,7 @@ bundles when available. The step fails when `rehearse run` exits nonzero.
 See the [exit codes](../cli.md#exit-codes) to interpret that status.
 Give the job enough time to pull images, seed data, and run every path.
 
-For a stable workflow, replace `@main` with a reviewed full action commit SHA
+For a stable workflow, replace the release tag with a reviewed full action commit SHA
 and set `version` to the matching release tag. The action source and binary
 are selected separately. Keep `contents: read`; no long-lived GitHub secret
 is needed for public releases.
@@ -48,7 +48,7 @@ the action's `candidate` input. The manifest's last listed release remains
 on disk; the candidate is appended for this run:
 
 ```yaml
-      - uses: mediocrates97/upgrade-rehearsal@main
+      - uses: mediocrates97/upgrade-rehearsal@v0.6.2
         with:
           version: latest
           manifest: rehearsal.yaml
