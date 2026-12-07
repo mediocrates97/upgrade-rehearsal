@@ -1,20 +1,22 @@
 # Quickstart: find a skipped-release migration bug
 
-Use the [demo app](../examples/demo-app/) to find a skipped-release migration
-bug. Install `rehearse`, clone the demo repository, and start Docker with
-Compose available. The demo images need Go and `make`:
+Find a failing upgrade path in the demo, then add the stop that makes every
+path pass. You need an [installed `rehearse` binary](install.md), Git, Docker
+with Compose and a running daemon, plus Go and `make` to build the demo images.
+The repository checkout supplies only the demo application and its data.
+
+## Prepare the demo
 
 ```sh
 git clone https://github.com/mediocrates97/upgrade-rehearsal.git
 cd upgrade-rehearsal
 make demo-images
 rehearse doctor
+rehearse validate -f examples/demo-app/rehearsal.yaml
 rehearse plan -f examples/demo-app/rehearsal.yaml
 ```
 
-The plan lists three direct paths to `2.0.0`. Each starts a fresh Compose
-project, inserts three customers after the source version starts, then
-upgrades with its database volume intact. The plan lists:
+The plan shows three direct paths to the newest demo release:
 
 ```text
 ID        FROM   TO     HOPS
@@ -23,15 +25,18 @@ path-1-3  1.1.0  2.0.0  2.0.0
 path-2-3  1.2.0  2.0.0  2.0.0
 ```
 
-## Run the failing paths
+Each path starts a fresh Compose project, creates three customers at its
+source version, and keeps the database volume through the upgrade.
+
+## See the failure
 
 ```sh
 rehearse run -f examples/demo-app/rehearsal.yaml \
   --out rehearsal-out/demo --format json,html,markdown
-open rehearsal-out/demo/report.html       # macOS; use xdg-open on Linux
 ```
 
-The command exits **1** because two application upgrades fail. The summary is:
+The command exits with status **1** because two upgrades fail. Its summary
+shows where each path stopped:
 
 ```text
 ID        FROM   TO     STATUS  FAILURE
@@ -40,55 +45,45 @@ path-1-3  1.1.0  2.0.0  failed  upgrade
 path-2-3  1.2.0  2.0.0  passed
 ```
 
-`1.0.0` creates `customers.email`; `1.1.0` adds `orders`. `1.2.0` adds a
-nullable `email_normalized` column and a trigger for future writes, then
-backfills customers that already exist. `2.0.0` requires that column to be
-non-null but no longer runs the backfill. A direct upgrade from either older
-source reaches `2.0.0` with three null values and fails its migration. The
-failure bundle's `logs.txt` names that column and the null values. Starting
-at `1.2.0` passes because the seed rows go through its trigger.
+Open `rehearsal-out/demo/report.html` in a browser. Read
+`rehearsal-out/demo/path-0-3/logs.txt` for the first failure. The old
+customers have a null `email_normalized` value. Release `1.2.0` backfills
+that value, but a direct jump to `2.0.0` skips the backfill. The target
+release then rejects those rows. The report and `result.json` identify the
+failed upgrade phase; the bundle keeps the application logs after cleanup.
 
-The HTML matrix is at `rehearsal-out/demo/report.html`. `result.json` carries
-the same path states for scripts, and `supported-paths.md` is a table ready
-for upgrade documentation. Each path tears down its containers and volumes.
+## Add the required stop
 
-## Add the missing stop
-
-Copy the manifest beside the original so its relative Compose and seed paths
-still resolve, then change `requiredStops: []` to
-`requiredStops: ["1.2.0"]` in the copy:
+Copy the manifest beside the original so its relative file paths still work:
 
 ```sh
 cp examples/demo-app/rehearsal.yaml examples/demo-app/rehearsal.with-stop.yaml
-# Edit examples/demo-app/rehearsal.with-stop.yaml: requiredStops: ["1.2.0"]
+```
+
+In `examples/demo-app/rehearsal.with-stop.yaml`, replace
+`requiredStops: []` with `requiredStops: ["1.2.0"]`. Then run:
+
+```sh
 rehearse plan -f examples/demo-app/rehearsal.with-stop.yaml
 rehearse run -f examples/demo-app/rehearsal.with-stop.yaml \
   --out rehearsal-out/with-stop --format json,html,markdown
 ```
 
 The plan inserts `1.2.0` before `2.0.0` for the two older sources. The run
-exits **0**; the result matrix is:
+exits with status **0** and all three paths pass. Open
+`rehearsal-out/with-stop/report.html` or read
+`rehearsal-out/with-stop/supported-paths.md` to see the passing routes and
+measured downtime.
 
-```text
-ID        FROM   TO     STATUS  FAILURE
-path-0-3  1.0.0  2.0.0  passed
-path-1-3  1.1.0  2.0.0  passed
-path-2-3  1.2.0  2.0.0  passed
-```
+## What to try next
 
-The path results show the passing routes:
+For your application, start with a direct path and realistic old data. Read
+the failure bundle before adding a stop. Keep a stop only when it represents
+a real upgrade requirement. The [scenario guide](guides/writing-scenarios.md)
+shows how to choose seed data and checks; the [manifest reference](manifest.md)
+explains each field.
 
-| From version | To version | Required stops | Result |
-|---|---|---|---|
-| 1.0.0 | 2.0.0 | 1.2.0 | passed |
-| 1.1.0 | 2.0.0 | 1.2.0 | passed |
-| 1.2.0 | 2.0.0 | None | passed |
+## Limit
 
-The generated table also includes the run date and measured downtime for
-each hop. A pass covers this scenario only.
-
-`stepwise` also passes because every intermediate release runs. With the
-`seed` list empty, direct upgrades pass as well: an empty database has no
-old rows to backfill. The [e2e test](../test/e2e/demo_test.go) checks all
-four cases in CI. For your own project, start with `direct`, inspect a
-failure bundle, and add only stops that its migrations actually require.
+A pass covers only the versions, data, and checks in this scenario. It does
+not guarantee every installation can follow the same path.
