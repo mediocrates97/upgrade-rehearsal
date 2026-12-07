@@ -89,6 +89,23 @@ make test-helm-integration
 The user-facing [Helm guide](targets/helm.md) uses a chart supplied by the
 reader instead of this repository fixture.
 
+## Real-world scenario workflow
+
+Place a scenario at `examples/real-world/<name>/rehearsal.yaml`. Directory
+names start with a lowercase letter or digit and may also contain lowercase
+letters, digits, dots, hyphens, and underscores. The workflow discovers these
+folders and skips names beginning with `_`. Ordinary scenarios run on the
+weekly schedule and when manually dispatched, with a 40-minute job budget.
+
+For a scenario that needs more time, add `scenario.json` beside the manifest:
+
+```json
+{"heavy": true}
+```
+
+Heavy scenarios run on the weekly schedule only, with a 90-minute budget.
+Each job uploads a separate report artifact when reports are available.
+
 ## Adding a dependency
 
 Prefer the standard library. The approved choices are Cobra, one maintained YAML library, and `go-cmp` for tests. Add an ADR in the same pull request for a dependency outside that set. Use `go get` for the version you need, run `make tidy` and `make verify`, and commit both `go.mod` and `go.sum`. Explain the need and licensing in the pull request.
