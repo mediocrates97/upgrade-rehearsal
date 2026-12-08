@@ -1,18 +1,23 @@
 # Reports
 
-`rehearse run` writes a versioned `result.json` in `./rehearsal-out` by default.
-It also writes `report.html` by default. Run all four formats with:
+Create reports that show which upgrade paths passed and where others stopped.
+`rehearse run` writes `result.json` and `report.html` to `./rehearsal-out`
+by default. To write all four formats, run:
 
 ```sh
 rehearse run -f rehearsal.yaml --out rehearsal-out --format json,junit,html,markdown
 ```
 
-| File | Use |
+| File | Contents |
 |---|---|
-| `result.json` | Source of truth for later rendering and comparisons. It is always written, even when `json` is omitted from `--format`. |
-| `junit.xml` | One CI test case per upgrade path, with failures, errors and skipped paths distinguished. |
-| `report.html` | Self-contained, accessible path matrix and phase details for maintainers. Open it directly from disk. |
-| `supported-paths.md` | Paste the required-stops table into upgrade documentation. |
+| `result.json` | Versioned path results |
+| `junit.xml` | CI test cases by path |
+| `report.html` | Path matrix and phase details |
+| `supported-paths.md` | Upgrade path table |
+
+`result.json` is always written, even when `json` is absent from `--format`.
+JUnit distinguishes failed, errored, and skipped paths. Open the self-contained
+HTML report from disk. You can paste the Markdown table into upgrade instructions.
 
 `--format` accepts a comma-separated list drawn from `json`, `junit`, `html`
 and `markdown`. The default is `json,html`. Each run preserves `result.json`
@@ -25,11 +30,8 @@ rehearse report --from rehearsal-out/result.json --format markdown -o supported-
 ```
 
 Without `-o`, `rehearse report` writes the rendered format to standard output.
-It accepts only `reportVersion: 1`; an unsupported version is rejected with a
-clear error. JSON durations are nanoseconds. Step outcomes can include
-`attempts`, the number of times the action started. Reports describe the scenario
-tested; dates are shown in UTC, and a passing path is not a guarantee for
-other environments or data.
+JSON durations are nanoseconds. A step's `attempts` field counts how many
+times the action started. Report dates use UTC.
 
 The Markdown upgrade-path table includes downtime for each measured hop.
 The HTML path timeline shows it beside the health phase. It is measured on
@@ -45,3 +47,10 @@ repository digest is used if the container has no manifest descriptor.
 A local build or ambiguous reference may have only a runtime ID. The
 HTML path details show the same evidence. If inspection fails, the phase
 keeps its outcome and records `imageError` so readers can see the gap.
+
+## Limits
+
+`rehearse report` accepts `reportVersion: 1`. It rejects other versions.
+A passing path applies to the scenario's versions, data, and environment.
+It does not guarantee other upgrades will pass. Downtime may be `n/a` when
+the interval cannot be measured.
