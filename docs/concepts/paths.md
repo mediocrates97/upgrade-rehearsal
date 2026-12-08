@@ -5,8 +5,7 @@ row starts at `FROM` and visits the versions in `HOPS` in order, ending at
 `TO`. The ID comes from the source and target positions in `versions`; it is
 stable for the same manifest and safe to use in a URL or directory name.
 
-The examples below use the architecture's version list, with every older
-version selected:
+These examples select every older version:
 
 ```yaml
 versions: ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]
