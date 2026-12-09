@@ -1,6 +1,6 @@
 # Architecture
 
-Understand the design boundaries that contributors must preserve. When the design changes, update this page in the same pull request and record the reason in an [ADR](adr/README.md).
+This page describes how rehearse is built and the boundaries a change must respect. When the design changes, update this page in the same pull request and record the reason in an [ADR](adr/README.md).
 
 ## Overview
 

@@ -1,7 +1,7 @@
 # Helm target
 
-Rehearse your chart's upgrade paths in isolated Kubernetes namespaces. You
-need an [installed `rehearse` binary](../install.md), `helm`, `kubectl`, a
+For an application deployed with a Helm chart, each upgrade path runs in its own Kubernetes namespace. You
+need an [`rehearse` installed](../install.md), `helm`, `kubectl`, a
 reachable cluster, a chart, and images the cluster can pull. Choose a named
 Kubernetes context before running anything.
 

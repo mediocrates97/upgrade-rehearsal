@@ -1,8 +1,6 @@
 # Install Upgrade Rehearsal
 
-Install the [latest release](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest)
-for your machine. You need the GitHub CLI to follow the download commands. Choose
-the archive for your machine. `uname -m` reports `x86_64` for `amd64` and `arm64` or `aarch64`
+rehearse is a single binary. Download the archive for your system from the [latest release](https://github.com/mediocrates97/upgrade-rehearsal/releases/latest), or install it with Go. The download commands below use the GitHub CLI. `uname -m` reports `x86_64` for `amd64` and `arm64` or `aarch64`
 for `arm64` on macOS and Linux.
 
 | System | Architecture | Archive |

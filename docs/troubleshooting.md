@@ -1,7 +1,7 @@
 # Troubleshooting
 
-Find why an upgrade path stopped and decide what to fix before rerunning it.
-You need an [installed `rehearse` binary](install.md), your manifest, and
+When a path does not pass, this page helps you find out why and what to change before you run it again.
+You need [`rehearse` installed](install.md), your manifest, and
 access to the Docker daemon or Kubernetes context used by the run. Start with
 `rehearse doctor -f rehearsal.yaml`, then read `rehearsal-out/result.json`
 and the path's failure bundle. Use your actual output directory if you set

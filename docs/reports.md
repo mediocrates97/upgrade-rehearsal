@@ -1,6 +1,6 @@
 # Reports
 
-Create reports that show which upgrade paths passed and where others stopped.
+A run reports which upgrade paths passed, which did not, and the step where each one stopped.
 `rehearse run` writes `result.json` and `report.html` to `./rehearsal-out`
 by default. To write all four formats, run:
 

@@ -1,6 +1,6 @@
 # Classify a non-passing result
 
-Use the path's evidence to decide what a non-passing rehearsal result means.
+A path that does not pass has one of four causes: a requirement the application documents, a defect in the application, a limitation of rehearse, or a mistake in the scenario. This guide shows how to tell them apart.
 Start with `result.json` and the failure bundle. Read the phase, step, and
 container output. Record the source and target versions, observed images,
 variant, and seed data. Repeat a surprising result with the same inputs.

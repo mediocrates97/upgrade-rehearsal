@@ -1,7 +1,6 @@
 # Quickstart: find a skipped-release migration bug
 
-Find a failing upgrade path in the demo, then add the stop that makes every
-path pass. You need an [installed `rehearse` binary](install.md), Git, Docker
+This walkthrough runs the demo application's upgrade paths, shows one of them failing because it skips a release, and fixes it by adding the required stop. You need [`rehearse` installed](install.md), Git, Docker
 with Compose and a running daemon, plus Go and `make` to build the demo images.
 The repository checkout supplies only the demo application and its data.
 

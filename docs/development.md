@@ -1,7 +1,6 @@
 # Development
 
-Build and check Upgrade Rehearsal from a repository checkout with the commands
-on this page.
+This page covers building, testing and checking Upgrade Rehearsal from a checkout of the repository.
 
 ## Prerequisites
 

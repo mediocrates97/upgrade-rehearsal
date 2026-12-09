@@ -1,7 +1,5 @@
 # Documentation
 
-Find the guide or reference you need to install, run, and interpret Upgrade Rehearsal.
-
 ## Start here
 
 - [Repository overview](../README.md): see what a rehearsal does and what published runs have found.

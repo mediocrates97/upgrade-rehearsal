@@ -1,8 +1,6 @@
 # Request an upgrade rehearsal
 
-Request a public rehearsal of an application you maintain or use. You need
-links to its public release images or charts, deployment instructions, and
-a way to create synthetic data. See the
+If you maintain or use a self-hosted application, you can ask for its upgrades to be rehearsed in public. A request needs links to the application's public release images or charts, its deployment instructions, and a way to create synthetic data. See the
 [public path matrices](https://mediocrates97.github.io/upgrade-rehearsal/)
 for the kind of report a scenario produces.
 

@@ -1,8 +1,6 @@
 # Choose an upgrade testing tool
 
-Choose a tool for the upgrade question you need to answer. You need to know
-whether you want to vary environments, analyze database migrations, control
-the migration itself, or test application behavior across versions.
+Several tools test some part of an upgrade, and they answer different questions: whether an application works across environments, whether a database migration is safe to apply, how to apply one without downtime, and whether an installation with data survives the move between releases. This page says which tool answers which.
 
 ## Upgrade Rehearsal
 

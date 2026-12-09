@@ -1,8 +1,6 @@
 # Composite action reference
 
-Use the [composite action](../../action.yml) to run a released
-`rehearse` binary on a Linux or macOS GitHub Actions runner. It needs Docker
-Compose, the preinstalled `gh` CLI, Python 3 and `contents: read` permission.
+The action runs a released rehearse binary on a Linux or macOS GitHub Actions runner. The runner needs Docker Compose, the gh CLI, Python 3 and contents: read permission.
 
 The action resolves `version: latest` to the latest GitHub release, downloads
 the matching archive and `checksums.txt`, and verifies the archive before

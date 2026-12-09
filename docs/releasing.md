@@ -1,6 +1,6 @@
 # Releasing
 
-Publish a verified Upgrade Rehearsal release with the steps on this page.
+A release is made by pushing a version tag. This page lists what to check before the tag and what happens after it.
 GitHub [Releases](https://github.com/mediocrates97/upgrade-rehearsal/releases)
 are the changelog. GoReleaser generates notes from Conventional Commits,
 grouped as Features, Fixes and Other. `docs`, `test`, `ci` and `chore`
