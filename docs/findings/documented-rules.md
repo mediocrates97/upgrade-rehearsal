@@ -1,6 +1,6 @@
 # Documented upgrade rules
 
-Compare direct upgrades with routes that follow each application's published upgrade instructions.
+Some applications refuse an upgrade that skips a major version, and say so in their upgrade instructions. Each rehearsal below ran the skipped upgrade and the documented route side by side.
 
 ## Nextcloud
 

@@ -1,10 +1,10 @@
 # Application rehearsals
 
-Compare the versions, data, databases, and results of three application scenarios. The [public reports](https://mediocrates97.github.io/upgrade-rehearsal/) show each path, image digest, and source run.
+Three applications were rehearsed across a wide range of releases, upgrading both directly and in steps. Every path passed. The [public reports](https://mediocrates97.github.io/upgrade-rehearsal/) show each path, image digest, and source run.
 
 ## Gitea
 
-- **Versions:** Direct and stepwise routes from 1.26.4 through 28.3.0 to 28.4.0. A smaller direct scenario covered 28.0.0 through 28.4.0.
+- **Versions:** Direct and stepwise routes from 1.26.4 through 28.3.0 to 28.4.0. Gitea dropped the leading 1 from its version numbers at 28.0.0, so 28.0.0 is the release line after 1.27. A smaller direct scenario covered 28.0.0 through 28.4.0.
 - **Data:** A maintainer, organisation, public and private repositories, commits, issues, comments, a pull request, release attachment, webhook, and SSH key. Checks compared API records, Git history, attachment content, repository counts, and Gitea doctor.
 - **Databases:** SQLite, PostgreSQL 17, and MariaDB 11.4, each with separate persistent data. The database matrix prepared data on older releases before each selected starting version.
 - **Result:** All tested direct and stepwise paths passed locally and in [Actions](https://github.com/mediocrates97/upgrade-rehearsal/actions/runs/47687572588). See the [scenario](../../examples/real-world/gitea/wide-range/README.md) and [direct](https://mediocrates97.github.io/upgrade-rehearsal/wide-range-gitea-direct.html) and [stepwise](https://mediocrates97.github.io/upgrade-rehearsal/wide-range-gitea-stepwise.html) reports.
