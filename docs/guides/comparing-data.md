@@ -1,6 +1,6 @@
 # Compare data before and after an upgrade
 
-Compare stable application data before and after an upgrade.
+This example records an application's data before an upgrade and compares it afterwards, leaving out fields that are expected to change.
 
 This example assumes an application with `/healthz`,
 `GET /api/items` returning a list, `POST /api/items` accepting a slug and

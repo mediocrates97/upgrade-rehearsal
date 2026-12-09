@@ -1,8 +1,7 @@
 # Docker Compose target
 
-Rehearse your application's Compose upgrade paths in separate projects while
-keeping each path's data through its hops. You need an
-[installed `rehearse` binary](../install.md), Docker with Compose and a running
+For an application deployed with Docker Compose, each upgrade path runs in its own Compose project and keeps its data from one hop to the next. You need an
+[`rehearse` installed](../install.md), Docker with Compose and a running
 daemon, a Compose file, and images for the versions you want to test.
 
 ## Describe a small application

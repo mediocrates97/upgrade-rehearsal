@@ -81,8 +81,7 @@ def flags(output):
 def render(binary):
     lines = [
         "# Command reference", "",
-        "Find the commands and flags for an installed `rehearse` binary.",
-        "The command descriptions come from the CLI help.", "",
+        "This page lists every rehearse command and its flags, and what each exit code means. The descriptions are the CLI's own help text.", "",
         "The examples assume a `rehearsal.yaml` manifest in the current directory.",
         "Run `rehearse plan` to find path IDs and variant names for your manifest.", "",
         "## Unreleased candidates", "",

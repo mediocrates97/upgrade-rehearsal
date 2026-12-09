@@ -1,8 +1,6 @@
 # How a rehearsal works
 
-Use these concepts to read a path plan, choose checks, and understand a result.
-Install `rehearse` and prepare a manifest for a Compose application or Helm
-chart. Run `rehearse plan -f rehearsal.yaml` to see the paths.
+A rehearsal installs an older release of your application, loads data into it, upgrades it the way a user would, and checks that the data survived. This page defines the terms the rest of the documentation uses. To see them applied to your own manifest, run rehearse plan -f rehearsal.yaml.
 
 A **version** labels an application release or image. List versions oldest
 first; their order matters more than the labels. A **path** begins at one

@@ -1,6 +1,6 @@
 # Roadmap
 
-See what Upgrade Rehearsal can do today and what may follow. Nothing here is a promise or a date. If something on this page matters to you, open a discussion and say so, because that is what moves it up.
+This page lists what Upgrade Rehearsal does today and what may follow. Nothing here is a promise or a date. If something on this page matters to you, open a discussion and say so, because that is what moves it up.
 
 ## Available now
 

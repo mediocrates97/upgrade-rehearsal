@@ -1,7 +1,6 @@
 # GitHub Actions
 
-Run an upgrade rehearsal on every pull request and read its result in the job
-summary. You need a [scenario manifest](../guides/writing-scenarios.md) in
+The Upgrade Rehearsal action runs your scenario on every pull request and shows the result in the job summary. You need a [scenario manifest](../guides/writing-scenarios.md) in
 your application repository, published application images, and a runner with
 Docker Compose, Python 3, and the GitHub CLI. The example uses hosted Ubuntu;
 start Docker on a self-hosted runner before using the action.

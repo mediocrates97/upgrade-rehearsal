@@ -1,7 +1,6 @@
 # Change Compose files across releases
 
-Rehearse upgrades that need different Compose definitions while retaining
-the same application data. You need an [installed `rehearse` binary](../install.md),
+Some releases ship a different Compose file, not only a new image. This guide shows how to use each release's own file while the application's data carries over from one release to the next. You need [`rehearse` installed](../install.md),
 Docker with Compose, and the files and images for both application releases.
 Keep the manifest and copied Compose files together in one scenario directory.
 

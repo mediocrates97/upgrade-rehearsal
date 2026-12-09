@@ -1,6 +1,6 @@
 # GitLab CI
 
-Run an upgrade rehearsal in GitLab CI and collect its report after the job.
+This page gives a GitLab CI job that runs a rehearsal and keeps its report.
 You need a [scenario manifest](../guides/writing-scenarios.md), published
 application images, and a Linux runner that permits a privileged
 [Docker-in-Docker service](https://docs.gitlab.com/ci/docker/docker_in_docker/).

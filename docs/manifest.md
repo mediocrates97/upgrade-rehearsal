@@ -1,6 +1,6 @@
 # Manifest reference
 
-Use this reference to describe a rehearsal for an installed `rehearse` binary.
+A rehearsal is described in one file, rehearsal.yaml. This page documents every field.
 Save `rehearsal.yaml` beside the files it names, then run `rehearse validate`.
 Paths in file fields resolve from that directory. Durations use Go notation,
 such as `90s` or `2m`.

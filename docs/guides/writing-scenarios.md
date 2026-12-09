@@ -1,7 +1,6 @@
 # Write an upgrade scenario
 
-Write a scenario that creates data on an older release and checks it after an
-upgrade. You need an [installed `rehearse` binary](../install.md), a working
+A scenario is a manifest and the steps that create data on an older release and check it after the upgrade. This guide builds one. You need [`rehearse` installed](../install.md), a working
 [Compose target](../targets/compose.md) or [Helm target](../targets/helm.md),
 and an API or command that can create and read your application's data.
 
