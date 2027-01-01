@@ -175,6 +175,11 @@ stable for the same source, target, and variant positions. See
   needs that earlier file during teardown. External volumes are managed by
   their owner.
 - Paths run sequentially, so a Compose file may publish fixed host ports.
+- Clone source discovery uses read-only Docker container and volume inspection.
+  It verifies the Compose project and logical volume labels, and admits only
+  named local volumes without driver options. The
+  [clone decision](adr/0020-clone-compose-volumes.md) defines the source
+  consistency and isolation boundaries.
 
 ## Helm target
 
