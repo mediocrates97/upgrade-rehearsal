@@ -12,9 +12,9 @@ import (
 func TestFreezeCloneModel(t *testing.T) {
 	const raw = `{
 		"name":"rehearse-test",
-		"services":{"app":{"image":"app:1","command":["sh","-c","echo $VERSION"],"networks":{"default":null},
+		"services":{"app":{"image":"app:1","command":["sh","-c","echo $$VERSION"],"networks":{"default":null},
 		                  "volumes":[{"type":"volume","source":"data","target":"/data"}]}},
-		"networks":{"default":{"name":"rehearse-test_default"}},
+		"networks":{"default":{"name":"rehearse-test_default","ipam":{}}},
 		"volumes":{"data":{"name":"rehearse-test_data"}}
 	}`
 	source := []CloneVolume{{Key: "data"}}
@@ -31,12 +31,13 @@ func TestFreezeCloneModel(t *testing.T) {
 		t.Errorf("network is not isolated: %+v", network)
 	}
 	if !strings.Contains(string(got), "$$VERSION") {
-		t.Errorf("command environment reference not escaped: %s", got)
+		t.Errorf("command environment reference not preserved: %s", got)
 	}
 	for _, tc := range []struct{ name, old, replacement, want string }{
 		{"external volume", `"name":"rehearse-test_data"`, `"name":"rehearse-test_data","external":true`, "external"},
 		{"shared volume", "rehearse-test_data", "source_data", "project-scoped name"},
 		{"shared network", "rehearse-test_default", "source_default", "project-scoped bridge"},
+		{"custom IPAM", `"ipam":{}`, `"ipam":{"config":[{"subnet":"172.20.0.0/24"}]}`, "custom network settings"},
 		{"host network", `"image":"app:1"`, `"image":"app:1","network_mode":"host"`, "network_mode"},
 		{"host port", `"image":"app:1"`, `"image":"app:1","ports":[8080]`, "ports"},
 		{"daemon socket", `"image":"app:1"`, `"image":"app:1","use_api_socket":true`, "use_api_socket"},

@@ -95,6 +95,7 @@ type cloneNetwork struct {
 	Driver     string            `json:"driver,omitempty"`
 	Internal   bool              `json:"internal"`
 	DriverOpts map[string]string `json:"driver_opts,omitempty"`
+	IPAM       map[string]any    `json:"ipam,omitempty"`
 }
 
 func freezeCloneModel(raw []byte, project string, volumes []CloneVolume) ([]byte, error) {
@@ -115,8 +116,8 @@ func freezeCloneModel(raw []byte, project string, volumes []CloneVolume) ([]byte
 	}
 	for key, network := range model.Networks {
 		if !validDockerVolumeName(key) || network.Name != project+"_"+key ||
-			(network.Driver != "" && network.Driver != "bridge") || len(network.DriverOpts) != 0 {
-			return nil, fmt.Errorf("network %q must use a project-scoped bridge without driver options", key)
+			(network.Driver != "" && network.Driver != "bridge") || len(network.DriverOpts) != 0 || len(network.IPAM) != 0 {
+			return nil, fmt.Errorf("network %q must use a project-scoped bridge without custom network settings", key)
 		}
 		network.Driver = "bridge"
 		network.Internal = true
@@ -128,13 +129,13 @@ func freezeCloneModel(raw []byte, project string, volumes []CloneVolume) ([]byte
 		if err := checkCloneService(service, mounted); err != nil {
 			return nil, fmt.Errorf("service %q: %w", name, err)
 		}
-		escapeCloneValue(service)
 	}
 	for _, volume := range volumes {
 		if _, ok := model.Volumes[volume.Key]; !ok || !mounted[volume.Key] {
 			return nil, fmt.Errorf("source volume %q must be mounted in every clone version", volume.Key)
 		}
 	}
+	// Compose's config output already escapes literal dollar signs for reloading.
 	return json.Marshal(model)
 }
 
@@ -159,22 +160,4 @@ func checkCloneService(service map[string]any, mounted map[string]bool) error {
 		mounted[source] = true
 	}
 	return nil
-}
-
-// Compose interpolates the frozen model a second time when it reads the file.
-// Escape literal dollars in values so no setting can change after validation.
-func escapeCloneValue(value any) any {
-	switch value := value.(type) {
-	case string:
-		return strings.ReplaceAll(value, "$", "$$")
-	case map[string]any:
-		for key, child := range value {
-			value[key] = escapeCloneValue(child)
-		}
-	case []any:
-		for i, child := range value {
-			value[i] = escapeCloneValue(child)
-		}
-	}
-	return value
 }
