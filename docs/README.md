@@ -11,6 +11,7 @@
 
 - [Writing scenarios](guides/writing-scenarios.md): choose data, paths, and checks for an application.
 - [Changing Compose files](guides/changing-compose-files.md): handle release-specific deployment settings.
+- [Clone a Compose project](guides/clone-compose.md): rehearse an upgrade on a copy of a running project's data.
 - [Upgrade paths](concepts/paths.md): choose direct, stepwise, or required-stop paths.
 - [How a rehearsal works](concepts/overview.md): understand versions, phases, steps, and results.
 - [Docker Compose](targets/compose.md): set up and clean up isolated Compose rehearsals.
@@ -48,7 +49,7 @@
 - [Replay candidates](project/candidates.md): read the historical bug candidate catalogue.
 - [Publication record](project/publication.md): see how public reports are selected.
 - [Architecture](architecture.md): read the design and safety model.
-- [ADR index](adr/README.md): browse all 19 recorded decisions and the template.
+- [ADR index](adr/README.md): browse the recorded decisions and the template.
 - [Development](development.md): run local checks and development tasks.
 - [Releasing](releasing.md): follow the release process.
 - [Contributing](../CONTRIBUTING.md): follow contribution and review rules.

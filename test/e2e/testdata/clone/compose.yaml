@@ -1,0 +1,8 @@
+services:
+  app:
+    image: busybox:${REHEARSE_CLONE_TEST_VERSION:-1.36}
+    command: [sleep, "3600"]
+    volumes:
+      - data:/data
+volumes:
+  data: {}

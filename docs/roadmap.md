@@ -5,6 +5,7 @@ This page lists what Upgrade Rehearsal does today and what may follow. Nothing h
 ## Available now
 
 - Rehearse upgrade paths for Docker Compose applications and Helm charts.
+- [Rehearse an upgrade on a copy of a running Compose project's data](guides/clone-compose.md).
 - Direct and step-by-step paths, with required stops.
 - A separate compose file or settings for each release.
 - Unreleased builds, with `--candidate`.
@@ -17,7 +18,6 @@ This page lists what Upgrade Rehearsal does today and what may follow. Nothing h
 
 ## Next
 
-- **Rehearse your own instance.** Copy a running Docker Compose project into an isolated clone, upgrade the clone, and report, without touching the original.
 - **An easier start.** A container image, and a command that writes a first manifest from your compose file.
 - **Daily results for new releases.** The newest releases of popular self-hosted applications, rehearsed every day in public.
 

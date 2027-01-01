@@ -1,0 +1,26 @@
+apiVersion: rehearsal/v1alpha1
+kind: Rehearsal
+metadata:
+  name: compose-clone
+versions: ["1.36", "1.37"]
+target:
+  type: compose
+  compose:
+    file: compose.yaml
+    versionEnv: REHEARSE_CLONE_TEST_VERSION
+hooks:
+  beforeUpgrade:
+    - name: verify and update the copied file
+      exec:
+        service: app
+        command: [sh, -ec, 'test "$(cat /data/source-only)" = original; printf clone-only >/data/source-only']
+assertions:
+  - name: the clone kept its changed file
+    exec:
+      service: app
+      command: [cat, /data/source-only]
+      stdoutEquals: clone-only
+  - name: the clone has no default network route
+    exec:
+      service: app
+      command: [sh, -ec, 'route="$(ip route)"; ! printf "%s\n" "$route" | grep -q "^default "']

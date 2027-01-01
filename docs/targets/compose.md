@@ -86,6 +86,9 @@ Use [per-version Compose files](../guides/changing-compose-files.md) when
 service definitions change. See the [manifest reference](../manifest.md) for
 steps, timeouts, and variants.
 
+[Clone mode](../guides/clone-compose.md) uses copies of a running Compose
+project's named volumes as the starting data for an upgrade path.
+
 ## Limits
 
 The example image and API are placeholders for your application. Bind-mounted
