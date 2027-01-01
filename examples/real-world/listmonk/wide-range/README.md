@@ -20,7 +20,7 @@ Both variants use the official rootful application image and PostgreSQL 17. The 
 
 ## Data and checks
 
-Through Listmonk's admin session and API, each path creates two lists, 24 subscribers with membership and attributes, two templates, and one campaign each in draft, scheduled and finished states. The seed exercises Unicode, an empty subscriber name, null attributes and a blocklisted subscriber. The finished campaign sends twelve messages to Mailpit, using reserved synthetic email addresses. The scheduled campaign is set for a week after the run starts.
+Through Listmonk's admin session and API, each path creates two lists, 24 subscribers with membership and attributes, two templates, and one campaign each in draft, scheduled and finished states. The seed exercises Unicode, an empty subscriber name, null attributes and a blocklisted subscriber. After the campaign finishes, the fixture checks Mailpit for one message per expected recipient across twelve reserved synthetic addresses. The scheduled campaign is set for a week after the run starts.
 
 Start-up applies Listmonk's idempotent database upgrade command. Assertions compare the 31 API records, membership and delivery metadata, SQL row counts and the target CLI version. The public lists endpoint gates HTTP readiness. The CLI has no separate doctor command. [Command usage](https://listmonk.app/docs/upgrade/) · [Campaign API](https://listmonk.app/docs/apis/campaigns/)
 
