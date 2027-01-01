@@ -15,15 +15,17 @@ import (
 	"github.com/mediocrates97/upgrade-rehearsal/internal/execx"
 )
 
-const cloneContainerFormat = `{"project":{{json (index .Config.Labels "com.docker.compose.project")}},"service":{{json (index .Config.Labels "com.docker.compose.service")}},"oneOff":{{json (index .Config.Labels "com.docker.compose.oneoff")}},"running":{{json .State.Running}},"mounts":{{json .Mounts}}}`
+const cloneContainerFormat = `{"id":{{json .Id}},"project":{{json (index .Config.Labels "com.docker.compose.project")}},"service":{{json (index .Config.Labels "com.docker.compose.service")}},"oneOff":{{json (index .Config.Labels "com.docker.compose.oneoff")}},"running":{{json .State.Running}},"mounts":{{json .Mounts}}}`
 
 // CloneVolume identifies a source volume and its logical Compose key.
 type CloneVolume struct {
-	Key  string
-	Name string
+	Key       string
+	Name      string
+	Container string
 }
 
 type sourceContainer struct {
+	ID      string
 	Project string
 	Service string
 	OneOff  string
@@ -66,18 +68,18 @@ func DiscoverCloneVolumes(ctx context.Context, runner execx.Runner, project stri
 	if err != nil {
 		return nil, err
 	}
-	names := make(map[string]bool)
+	holders := make(map[string]string)
+	seen := make(map[string]bool)
 	running := false
-	inspected := 0
 	for line := range strings.SplitSeq(strings.TrimSpace(string(raw)), "\n") {
 		var container sourceContainer
 		if err := json.Unmarshal([]byte(line), &container); err != nil {
 			return nil, fmt.Errorf("decode clone source container: %w", err)
 		}
-		if container.Project != project || container.Service == "" {
+		if container.Project != project || container.Service == "" || !slices.Contains(ids, container.ID) || seen[container.ID] {
 			return nil, fmt.Errorf("clone source %q: container has unexpected Compose labels", project)
 		}
-		inspected++
+		seen[container.ID] = true
 		if strings.EqualFold(container.OneOff, "true") {
 			continue
 		}
@@ -88,26 +90,27 @@ func DiscoverCloneVolumes(ctx context.Context, runner execx.Runner, project stri
 				continue // Ephemeral storage has no volume to copy.
 			case "volume":
 				if validDockerVolumeName(mount.Name) {
-					names[mount.Name] = true
+					holders[mount.Name] = container.ID
 					continue
 				}
 			}
 			return nil, fmt.Errorf("clone source service %q: unsupported %s mount at %q", container.Service, mount.Type, mount.Destination)
 		}
 	}
-	if inspected != len(ids) {
+	if len(seen) != len(ids) {
 		return nil, fmt.Errorf("clone source %q: incomplete container inspection", project)
 	}
 	if !running {
 		return nil, fmt.Errorf("clone source %q: no running Compose services found", project)
 	}
-	if len(names) == 0 {
+	if len(holders) == 0 {
 		return nil, fmt.Errorf("clone source %q: no named volumes found", project)
 	}
-	return inspectCloneVolumes(ctx, runner, project, slices.Sorted(maps.Keys(names)))
+	return inspectCloneVolumes(ctx, runner, project, holders)
 }
 
-func inspectCloneVolumes(ctx context.Context, runner execx.Runner, project string, names []string) ([]CloneVolume, error) {
+func inspectCloneVolumes(ctx context.Context, runner execx.Runner, project string, holders map[string]string) ([]CloneVolume, error) {
+	names := slices.Sorted(maps.Keys(holders))
 	raw, err := cloneDocker(ctx, runner, append([]string{"volume", "inspect", "--"}, names...)...)
 	if err != nil {
 		return nil, err
@@ -124,7 +127,7 @@ func inspectCloneVolumes(ctx context.Context, runner execx.Runner, project strin
 	result := make([]CloneVolume, 0, len(names))
 	for _, volume := range volumes {
 		key := volume.Labels["com.docker.compose.volume"]
-		if !slices.Contains(names, volume.Name) || seenNames[volume.Name] ||
+		if holders[volume.Name] == "" || seenNames[volume.Name] ||
 			volume.Labels["com.docker.compose.project"] != project || !validDockerVolumeName(key) {
 			return nil, fmt.Errorf("clone volume %q: expected a named volume owned by Compose project %q", volume.Name, project)
 		}
@@ -135,7 +138,7 @@ func inspectCloneVolumes(ctx context.Context, runner execx.Runner, project strin
 			return nil, fmt.Errorf("clone source %q: multiple volumes use Compose key %q", project, key)
 		}
 		seenNames[volume.Name], seenKeys[key] = true, true
-		result = append(result, CloneVolume{Key: key, Name: volume.Name})
+		result = append(result, CloneVolume{Key: key, Name: volume.Name, Container: holders[volume.Name]})
 	}
 	slices.SortFunc(result, func(a, b CloneVolume) int { return strings.Compare(a.Key, b.Key) })
 	return result, nil
