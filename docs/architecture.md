@@ -184,6 +184,12 @@ stable for the same source, target, and variant positions. See
   mount before copying. The helper has no network and cannot copy files back
   into the source. The destination is verified by its ownership label before
   any data is written. Cleanup removes helpers before copied volumes.
+- Clone runs select one path and install over the copied data. Compose
+  resolves every version before any copy. The target validates the resolved
+  resources, freezes the files in a private temporary directory, and uses
+  them through teardown. Clone services use project-scoped internal bridge
+  networks with isolated gateways. Host-level steps and host port publishing
+  are excluded so checks and services stay in the clone.
 
 ## Helm target
 

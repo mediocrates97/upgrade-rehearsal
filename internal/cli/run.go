@@ -38,6 +38,7 @@ type runOptions struct {
 	kubeContext   string
 	candidate     candidateOptions
 	variants      []string
+	cloneSource   string
 }
 
 type targetMaker func(*manifest.Manifest, plan.Path, string) (target.Target, error)
@@ -54,6 +55,7 @@ func newRunCommand() *cobra.Command {
 	cmd.Flags().Bool("keep-on-failure", false, "keep a failed target for inspection")
 	cmd.Flags().String("format", "json,html", "comma-separated reports: json,junit,html,markdown")
 	cmd.Flags().String("kube-context", "", "explicit Kubernetes context for a Helm target")
+	cmd.Flags().String("clone-from", "", "copy named volumes from a running Compose project")
 	addCandidateFlags(cmd)
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		file, _ := cmd.Flags().GetString("file")
@@ -64,7 +66,14 @@ func newRunCommand() *cobra.Command {
 		keep, _ := cmd.Flags().GetBool("keep-on-failure")
 		formats, _ := cmd.Flags().GetString("format")
 		kubeContext, _ := cmd.Flags().GetString("kube-context")
-		code := runFile(cmd.Context(), file, runOptions{out: out, paths: paths, variants: variants, failFast: failFast, keepOnFailure: keep, formats: formats, kubeContext: kubeContext, candidate: candidateFlags(cmd)}, cmd.OutOrStdout(), cmd.ErrOrStderr(), selectedTarget)
+		cloneSource, _ := cmd.Flags().GetString("clone-from")
+		if cmd.Flags().Changed("clone-from") && strings.TrimSpace(cloneSource) == "" {
+			return fmt.Errorf("clone-from: name a running Docker Compose project")
+		}
+		maker := func(m *manifest.Manifest, path plan.Path, dir string) (target.Target, error) {
+			return selectedTarget(m, path, dir, cloneSource)
+		}
+		code := runFile(cmd.Context(), file, runOptions{out: out, paths: paths, variants: variants, failFast: failFast, keepOnFailure: keep, formats: formats, kubeContext: kubeContext, candidate: candidateFlags(cmd), cloneSource: cloneSource}, cmd.OutOrStdout(), cmd.ErrOrStderr(), maker)
 		if code != 0 {
 			return commandExit(code)
 		}
@@ -73,15 +82,19 @@ func newRunCommand() *cobra.Command {
 	return cmd
 }
 
-func selectedTarget(m *manifest.Manifest, path plan.Path, dir string) (target.Target, error) {
+func selectedTarget(m *manifest.Manifest, path plan.Path, dir, cloneSource string) (target.Target, error) {
 	if m.Target.Type == "helm" {
 		config := m.Target.Helm
 		return helm.New(execx.Real{}, helm.Config{ManifestDir: dir, KubeContext: config.KubeContext, Release: config.Release, Chart: config.Chart, Repo: config.Repo, VersionMode: config.VersionMode, ImageTagValue: config.ImageTagValue, Values: config.Values, Set: config.Set, PathID: path.ID, InstallTimeout: runnerTimeout(m.Timeouts.Install), UpgradeTimeout: runnerTimeout(m.Timeouts.Upgrade)})
 	}
-	return composeTarget(m, path, dir)
+	var clone *compose.CloneConfig
+	if cloneSource != "" {
+		clone = &compose.CloneConfig{Source: cloneSource, Versions: append([]string{path.From}, path.Hops...)}
+	}
+	return composeTarget(m, path, dir, clone)
 }
 
-func composeTarget(m *manifest.Manifest, path plan.Path, dir string) (target.Target, error) {
+func composeTarget(m *manifest.Manifest, path plan.Path, dir string, clone *compose.CloneConfig) (target.Target, error) {
 	if m.Target.Compose == nil {
 		return nil, fmt.Errorf("target.compose: provide a Compose target")
 	}
@@ -111,6 +124,7 @@ func composeTarget(m *manifest.Manifest, path plan.Path, dir string) (target.Tar
 	return compose.New(execx.Real{}, compose.Config{
 		ManifestDir: dir, File: config.File, VersionEnv: config.VersionEnv, Env: config.Env, Versions: versions, VariantFiles: variantFiles, VariantEnv: variantEnv,
 		PathID: path.ID, InstallTimeout: runnerTimeout(m.Timeouts.Install), UpgradeTimeout: runnerTimeout(m.Timeouts.Upgrade),
+		Clone: clone,
 	})
 }
 
@@ -130,6 +144,10 @@ func runFile(ctx context.Context, file string, opts runOptions, stdout, stderr i
 	m, code := validatedManifestCandidate(ctx, file, opts.candidate, stderr)
 	if code != 0 {
 		return code
+	}
+	if opts.cloneSource != "" && m.Target.Type != "compose" {
+		_, _ = fmt.Fprintln(stderr, "clone-from: requires a Compose target")
+		return 2
 	}
 	if m.Target.Type == "helm" {
 		if opts.kubeContext != "" {
@@ -161,6 +179,12 @@ func runFile(ctx context.Context, file string, opts runOptions, stdout, stderr i
 			return 2
 		}
 		selected[id] = true
+	}
+	if opts.cloneSource != "" {
+		if err := validateCloneRun(m, paths, selected, opts.keepOnFailure); err != nil {
+			_, _ = fmt.Fprintln(stderr, err)
+			return 2
+		}
 	}
 	if opts.out == "" {
 		_, _ = fmt.Fprintln(stderr, "out: provide a result directory")

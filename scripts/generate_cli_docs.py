@@ -35,6 +35,7 @@ FLAG_EXAMPLES = {
     "candidate-compose-file": "--candidate nightly --candidate-compose-file compose.nightly.yaml",
     "candidate-env": "--candidate nightly --candidate-env APP_IMAGE=app:nightly",
     "variant": "--variant postgres",
+    "clone-from": "--clone-from notes",
     "kube-context": "--kube-context kind-test",
     "fail-fast": "--fail-fast",
     "format": "--format junit",

@@ -49,7 +49,7 @@ func TestRunDockerScenarios(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "results")
 			var stdout, stderr bytes.Buffer
 			code := runFile(t.Context(), filepath.Join("testdata", "run", tt.file), runOptions{out: out, formats: "json,junit,html,markdown"}, &stdout, &stderr, func(m *manifest.Manifest, path plan.Path, dir string) (target.Target, error) {
-				instance, err := composeTarget(m, path, dir)
+				instance, err := composeTarget(m, path, dir, nil)
 				if err == nil {
 					instances = append(instances, instance.(*compose.Compose))
 				}

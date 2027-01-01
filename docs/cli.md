@@ -92,6 +92,7 @@ rehearse run -f rehearsal.yaml
 | `--candidate` | append this version as the target | `--candidate nightly` |
 | `--candidate-compose-file` | Compose file for the candidate version | `--candidate nightly --candidate-compose-file compose.nightly.yaml` |
 | `--candidate-env` | candidate environment KEY=VALUE; repeat for more | `--candidate nightly --candidate-env APP_IMAGE=app:nightly` |
+| `--clone-from` | copy named volumes from a running Compose project | `--clone-from notes` |
 | `--fail-fast` | skip remaining paths after a failure | `--fail-fast` |
 | `-f`, `--file` | manifest file (default "rehearsal.yaml") | `-f rehearsal.yaml` |
 | `--format` | comma-separated reports: json,junit,html,markdown (default "json,html") | `--format junit` |
