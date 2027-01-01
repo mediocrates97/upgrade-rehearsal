@@ -22,3 +22,4 @@ All accepted decisions are listed in number order. New decisions use
 17. [Represent variants as Compose layers](0017-compose-variants.md)
 18. [Seed at visited versions and separate history](0018-stage-seeds-and-history.md)
 19. [Measure Compose downtime from stop to health](0019-compose-downtime.md)
+20. [Rehearse with copies of Compose volumes](0020-clone-compose-volumes.md)
