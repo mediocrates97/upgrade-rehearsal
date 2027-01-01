@@ -33,6 +33,7 @@ type Config struct {
 	PathID         string
 	InstallTimeout time.Duration
 	UpgradeTimeout time.Duration
+	Clone          *CloneConfig
 }
 
 // VersionConfig replaces the Compose file and merges environment for one version.
@@ -49,6 +50,7 @@ type Compose struct {
 	lastVersion string
 	stoppedAt   time.Time
 	started     []string
+	clone       *cloneState
 }
 
 // New creates a target with a unique project name derived from the path ID.
@@ -107,6 +109,14 @@ func (c *Compose) ProjectName() string { return c.project }
 // Install pulls the version's image, then starts and waits for services.
 func (c *Compose) Install(ctx context.Context, version string) error {
 	c.stoppedAt = time.Time{}
+	if c.config.Clone != nil {
+		ctx, cancel := context.WithTimeout(ctx, c.config.InstallTimeout)
+		defer cancel()
+		if err := c.prepareClone(ctx, version); err != nil {
+			return &target.Failure{Kind: target.EnvironmentFailure, Operation: "prepare clone", Err: err}
+		}
+		return c.deploy(ctx, version, c.config.InstallTimeout, "install")
+	}
 	return c.deploy(ctx, version, c.config.InstallTimeout, "install")
 }
 
@@ -121,6 +131,9 @@ func (c *Compose) Upgrade(ctx context.Context, version string) error {
 }
 
 func (c *Compose) deploy(ctx context.Context, version string, timeout time.Duration, operation string) error {
+	if c.config.Clone != nil && (c.clone == nil || c.clone.files[version] == "") {
+		return &target.Failure{Kind: target.EnvironmentFailure, Operation: operation, Err: fmt.Errorf("clone version %q has no frozen configuration", version)}
+	}
 	previous := c.lastVersion
 	c.lastVersion = version
 	ctx, cancel := context.WithTimeout(ctx, timeout)
@@ -211,6 +224,13 @@ func (c *Compose) Teardown(ctx context.Context) error {
 			problems = append(problems, fmt.Errorf("version %q: %w", version, err))
 		}
 	}
+	if c.clone != nil {
+		problems = append(problems, c.clone.storage.Cleanup(ctx))
+		if errors.Join(problems...) == nil {
+			c.started = nil
+			problems = append(problems, c.clone.removeFiles())
+		}
+	}
 	if err := errors.Join(problems...); err != nil {
 		return &target.Failure{Kind: target.EnvironmentFailure, Operation: "teardown", Err: err}
 	}
@@ -223,8 +243,10 @@ func (c *Compose) run(ctx context.Context, action ...string) (execx.Result, erro
 
 func (c *Compose) runVersion(ctx context.Context, version string, action ...string) (execx.Result, error) {
 	args := []string{"compose", "-p", c.project, "-f", c.file(version)}
-	for _, file := range c.config.VariantFiles {
-		args = append(args, "-f", file)
+	if c.clone == nil || c.clone.files[version] == "" {
+		for _, file := range c.config.VariantFiles {
+			args = append(args, "-f", file)
+		}
 	}
 	args = append(args, "--project-directory", c.config.ManifestDir)
 	args = append(args, action...)
@@ -244,6 +266,9 @@ func (c *Compose) runVersion(ctx context.Context, version string, action ...stri
 }
 
 func (c *Compose) file(version string) string {
+	if c.clone != nil && c.clone.files[version] != "" {
+		return c.clone.files[version]
+	}
 	file := c.config.Versions[version].File
 	if file == "" {
 		return c.config.File

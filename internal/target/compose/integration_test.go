@@ -38,22 +38,23 @@ func requireDocker(t *testing.T, runner execx.Runner) {
 	}
 }
 
-func TestCopyRunningComposeVolumes(t *testing.T) {
+func TestUpgradeRunningComposeClone(t *testing.T) {
 	runner := execx.Real{}
 	requireDocker(t, runner)
 	source, err := New(runner, integrationConfig(t, "compose.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	clone, err := New(runner, integrationConfig(t, "compose.yaml"))
+	config := integrationConfig(t, "compose.yaml")
+	config.Clone = &CloneConfig{Source: source.ProjectName(), Versions: []string{"1", "2"}}
+	clone, err := New(runner, config)
 	if err != nil {
 		t.Fatal(err)
 	}
-	storage := NewCloneStorage(runner, clone.ProjectName())
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		for _, err := range []error{clone.Teardown(ctx), storage.Cleanup(ctx), source.Teardown(ctx)} {
+		for _, err := range []error{clone.Teardown(ctx), source.Teardown(ctx)} {
 			if err != nil {
 				t.Error(err)
 			}
@@ -67,24 +68,17 @@ func TestCopyRunningComposeVolumes(t *testing.T) {
 	if err != nil || initial.ExitCode != 0 || string(initial.Stdout) != "1\n" {
 		t.Fatalf("initial source files = %q, exit = %d, error = %v", initial.Stdout, initial.ExitCode, err)
 	}
-	volumes, err := DiscoverCloneVolumes(ctx, runner, source.ProjectName())
-	if err != nil {
+	if err := clone.Install(ctx, "1"); err != nil {
 		t.Fatal(err)
 	}
-	if err := storage.Copy(ctx, volumes); err != nil {
-		t.Fatal(err)
-	}
-	if err := clone.Install(ctx, "2"); err != nil {
+	if err := clone.Upgrade(ctx, "2"); err != nil {
 		t.Fatal(err)
 	}
 	copied, err := clone.Exec(ctx, "app", []string{"cat", "/data/versions"}, nil)
-	if err != nil || copied.ExitCode != 0 || string(copied.Stdout) != "1\n2\n" {
+	if err != nil || copied.ExitCode != 0 || string(copied.Stdout) != "1\n1\n2\n" {
 		t.Fatalf("clone files = %q, exit = %d, error = %v", copied.Stdout, copied.ExitCode, err)
 	}
 	if err := clone.Teardown(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if err := storage.Cleanup(ctx); err != nil {
 		t.Fatal(err)
 	}
 	assertNoResources(t, runner, clone.ProjectName())
