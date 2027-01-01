@@ -17,9 +17,9 @@ func TestDiscoverCloneVolumes(t *testing.T) {
 	fake := &execx.Fake{Responses: []execx.Response{
 		{Result: execx.Result{Stdout: []byte("abc\ndef\nghi\n")}},
 		{Result: execx.Result{Stdout: []byte(
-			`{"project":"live","service":"db","running":true,"mounts":[{"Type":"volume","Name":"live_data"},{"Type":"tmpfs"}]}
-{"project":"live","service":"app","running":false,"mounts":[{"Type":"volume","Name":"live_data"},{"Type":"volume","Name":"live_media"}]}
-{"project":"live","service":"task","running":true,"oneOff":"True","mounts":[{"Type":"bind"}]}`)}},
+			`{"id":"abc","project":"live","service":"db","running":true,"mounts":[{"Type":"volume","Name":"live_data"},{"Type":"tmpfs"}]}
+{"id":"def","project":"live","service":"app","running":false,"mounts":[{"Type":"volume","Name":"live_data"},{"Type":"volume","Name":"live_media"}]}
+{"id":"ghi","project":"live","service":"task","running":true,"oneOff":"True","mounts":[{"Type":"bind"}]}`)}},
 		{Result: execx.Result{Stdout: []byte(`[
 {"Name":"live_media","Driver":"local","Scope":"local","Labels":{"com.docker.compose.project":"live","com.docker.compose.volume":"media"}},
 {"Name":"live_data","Driver":"local","Scope":"local","Labels":{"com.docker.compose.project":"live","com.docker.compose.volume":"data"}}
@@ -29,7 +29,7 @@ func TestDiscoverCloneVolumes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []CloneVolume{{Key: "data", Name: "live_data"}, {Key: "media", Name: "live_media"}}
+	want := []CloneVolume{{Key: "data", Name: "live_data", Container: "def"}, {Key: "media", Name: "live_media", Container: "def"}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("volumes (-want +got):\n%s", diff)
 	}
@@ -44,7 +44,7 @@ func TestDiscoverCloneVolumes(t *testing.T) {
 }
 
 func TestDiscoverCloneVolumesRefusesUnsupportedSources(t *testing.T) {
-	const container = `{"project":"live","service":"db","running":true,"mounts":[{"Type":"volume","Name":"live_data"}]}`
+	const container = `{"id":"abc","project":"live","service":"db","running":true,"mounts":[{"Type":"volume","Name":"live_data"}]}`
 	const volume = `[{"Name":"live_data","Driver":"local","Scope":"local","Labels":{"com.docker.compose.project":"live","com.docker.compose.volume":"data"}}]`
 	for _, tc := range []struct {
 		name, project, containers, volumes, want string

@@ -180,6 +180,10 @@ stable for the same source, target, and variant positions. See
   named local volumes without driver options. The
   [clone decision](adr/0020-clone-compose-volumes.md) defines the source
   consistency and isolation boundaries.
+- Clone storage holds a read-only Docker reference to the existing source
+  mount before copying. The helper has no network and cannot copy files back
+  into the source. The destination is verified by its ownership label before
+  any data is written. Cleanup removes helpers before copied volumes.
 
 ## Helm target
 
