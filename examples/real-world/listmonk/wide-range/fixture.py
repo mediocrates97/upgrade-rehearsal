@@ -13,9 +13,10 @@ import sys
 from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
-from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, Request, build_opener, urlopen
 
 BASE = "http://127.0.0.1:18183"
+MAILPIT_MESSAGES = "http://127.0.0.1:18184/api/v1/messages"
 FIELDS = {
     "lists": ("id", "uuid", "name", "type", "optin", "tags"),
     "subscribers": ("id", "uuid", "email", "name", "status", "attribs"),
@@ -88,16 +89,32 @@ def configure_mail(client):
     client.api("settings", "PUT", settings)
 
 
+def verify_delivery(subject, recipients):
+    # Older Listmonk releases can mark a campaign finished before counting its final send.
+    with urlopen(MAILPIT_MESSAGES, timeout=15) as response:
+        messages = json.load(response)["messages"] or []
+    delivered = [
+        [address["Address"] for address in message["To"]]
+        for message in messages if message["Subject"] == subject
+    ]
+    if sorted(delivered) != [[address] for address in sorted(recipients)]:
+        sys.exit(f"Mailpit expected one message per recipient in {sorted(recipients)}, got {delivered}")
+
+
 def seed(client):
     refs = {kind: [] for kind in FIELDS}
+    dispatch_recipients = []
     for name, visibility in (("Dispatch", "public"), ("Logistics", "private")):
         row = client.api("lists", "POST", {"name": f"Wide {name}", "type": visibility, "optin": "single",
                                           "tags": ["field"], "description": "Operations — 東京"})
         refs["lists"].append(row["id"])
     for index in range(24):
         geometry = index % 2
+        email = f"station-{index:02}@station.example.invalid"
+        if geometry == 0:
+            dispatch_recipients.append(email)
         row = client.api("subscribers", "POST", {
-            "email": f"station-{index:02}@station.example.invalid",
+            "email": email,
             "name": f"Équipe 東京 {index:02}" if index != 4 else "",
             "status": "blocklisted" if index == 7 else "enabled",
             "lists": [refs["lists"][geometry]], "preconfirm_subscriptions": True,
@@ -131,9 +148,7 @@ def seed(client):
                 if monotonic() >= deadline:
                     sys.exit("campaign did not finish sending into the local SMTP sink")
                 sleep(1)
-            delivered = client.api(campaign)["sent"]
-            if delivered != 12:
-                sys.exit(f"expected 12 locally dispatched messages, got {delivered}")
+            verify_delivery(payload["subject"], dispatch_recipients)
     return {"refs": refs}
 
 

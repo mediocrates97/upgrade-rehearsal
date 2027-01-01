@@ -33,6 +33,18 @@ jobs:
           source scripts/known-answer-env.sh
           trap 'rm -f "$REHEARSAL_BASELINE_FILE"' EXIT
           root="examples/real-world/$APPLICATION/wide-range"
+          if [[ "$APPLICATION" == gitea ]]; then
+            # Pull the database before opening any rehearsal paths so a registry
+            # outage can be retried without rerunning a partially completed matrix.
+            for attempt in 1 2 3; do
+              if APP_VERSION=1.26.4 docker compose -f "$root/compose.yaml" \
+                -f "$root/compose.mariadb.yaml" pull --policy missing db; then
+                break
+              fi
+              if (( attempt == 3 )); then exit 1; fi
+              sleep "$((attempt * 5))"
+            done
+          fi
           failure=0
           for strategy in direct stepwise; do
             out="rehearsal-out/$APPLICATION/$strategy"

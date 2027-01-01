@@ -35,4 +35,6 @@ Each strategy has 21 paths: seven start versions across SQLite, PostgreSQL and M
 
 ## Notes
 
+The scheduled workflow pulls the MariaDB image before starting the matrix and retries a failed pull up to twice. Both strategies then use the locally available image and record the digest they ran.
+
 Two preliminary direct paths from 1.26.4 and 1.27.3 stopped while seeding a pull request. Git receive-pack returned 200, but `POST /api/v1/repos/field-operations/field-guide/pulls` returned 404 from `mustAllowPulls` because the repository was still marked empty. This was a scenario issue before any upgrade. The seed now polls the read endpoint before creating the pull request; both clean reruns passed. [Correction and verification](https://github.com/mediocrates97/upgrade-rehearsal/pull/197) · [Tagged repository gate](https://github.com/go-gitea/gitea/blob/95ba37d9af58db7d9163f9e92e07b5eb4f792bbc/models/repo/repo.go)
