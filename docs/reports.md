@@ -19,6 +19,8 @@ rehearse run -f rehearsal.yaml --out rehearsal-out --format json,junit,html,mark
 JUnit distinguishes failed, errored, and skipped paths. Open the self-contained
 HTML report from disk. You can paste the Markdown table into upgrade instructions.
 
+## Regenerate a report
+
 `--format` accepts a comma-separated list drawn from `json`, `junit`, `html`
 and `markdown`. The default is `json,html`. Each run preserves `result.json`
 so the other formats can be regenerated without Docker:
@@ -33,20 +35,27 @@ Without `-o`, `rehearse report` writes the rendered format to standard output.
 JSON durations are nanoseconds. A step's `attempts` field counts how many
 times the action started. Report dates use UTC.
 
+## Downtime
+
 The Markdown upgrade-path table includes downtime for each measured hop.
 The HTML path timeline shows it beside the health phase. It is measured on
 the run's data set and machine, from completion of the old Compose stop to
 the new health gate passing. `n/a` means the interval was unavailable, such
 as a failed health gate or a Helm upgrade without an explicit stop event.
 
-Install and upgrade phases include `images` when the target observes running
-or previously started containers. Entries record the Compose service or Helm
-pod, the container, the image name and tag, its runtime `imageID`, and the
-manifest `digest` when the runtime identifies one. On Docker, a unique
-repository digest is used if the container has no manifest descriptor.
-A local build or ambiguous reference may have only a runtime ID. The
-HTML path details show the same evidence. If inspection fails, the phase
-keeps its outcome and records `imageError` so readers can see the gap.
+## Which images ran
+
+A tag can be moved to a different image, so a report also records the images observed on each path. In `result.json`, install and upgrade phases list observed containers under `images` when that evidence is available.
+
+| Recorded | Meaning |
+|---|---|
+| `service` | The Compose service or Helm pod the container belongs to |
+| `container` | The name of the container |
+| `name` and `tag` | The requested image name and, when available, its tag |
+| `imageID` | The identifier the container runtime reports for the image it ran |
+| `digest` | The registry digest of that image, when the runtime can identify one |
+
+A local build without a registry digest still records `imageID` and the other available fields. If image inspection reports an error, the phase keeps its result and records the reason in `imageError`. The HTML report shows the same details for each path.
 
 ## Limits
 
